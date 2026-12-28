@@ -188,6 +188,7 @@ export default function LearnScreen({ onBack }) {
     const time = new Date();
     setNow(time);
     setNotice(null);
+    setReporting(null); // Süresi geçen derste açık kalmış olabilir.
     requestPersistence();
     const next = startLesson(open, state, time, kind);
     if (next.lesson && (next === state || commit(next))) setInLesson(true);
@@ -356,7 +357,7 @@ function Overview({ open, state, now, packState, onBegin }) {
           {resumable
             ? "Yarıda kalan dersin var"
             : daily
-              ? doneToday
+              ? state.newDay === today
                 ? "Bugün için kalan tekrarlar"
                 : "Bugünkü ders"
               : "Bugünlük bitti"}

@@ -81,6 +81,18 @@ test('ilk ders baştan sona biter, ertesi gün tekrarı gelir', async ({ page })
   expect(new Set(lesson.steps.map((s) => s.i)).size).toBe(4)
 })
 
+test('kısa dersten sonra günün yeni konulu dersi "kalan tekrar" gibi görünmez', async ({ page }) => {
+  await page.clock.setFixedTime(evening(3))
+  await page.goto('./')
+  await seed(page, { ...ENABLED, [KEY]: recordAfter(3, null) })
+  await page.reload()
+  await openLearn(page)
+  await page.getByRole('button', { name: /^Kısa ders/ }).click()
+  while (await lessonOf(page)) await doStep(page)
+  await expect(page.getByRole('heading', { name: 'Bugünkü ders' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Derse başla/ })).toBeVisible()
+})
+
 test('yarıda kapatılan ders aynı adımdan, aynı seçeneklerle sürer', async ({ page }) => {
   await page.clock.setFixedTime(evening(0))
   await page.goto('./')
@@ -158,6 +170,7 @@ test('uygulama ertesi gün arkadan dönünce yeni günün dersi görünür', asy
   await openLearn(page)
   await start(page)
   for (let i = 0; i < 6; i++) await doStep(page)
+  await page.getByRole('button', { name: 'Hata bildir' }).click()
   // Aynı akşam dönünce ders açık kalır.
   await comeBack(new Date(evening(0).getTime() + 3_600_000))
   await expect(page.getByText('7 / 16')).toBeVisible()
@@ -165,6 +178,7 @@ test('uygulama ertesi gün arkadan dönünce yeni günün dersi görünür', asy
   await comeBack(evening(1))
   await expect(page.getByRole('heading', { name: 'Bugünkü ders' })).toBeVisible()
   await start(page)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   // Olay hiç gelmese de eski derse yanıt yazılmaz.
   const before = (await records(page))[KEY]
   await page.clock.setFixedTime(evening(3))
@@ -263,11 +277,13 @@ test.describe('çevrimdışı', () => {
   test('metin, tekrar ve indirilen sesler internetsiz çalışır; eksik ses söylenir', async ({ page, context }) => {
     await approve(context)
     let online = true
-    await context.route('**/*.mp3', (route) =>
-      online
-        ? route.fulfill({ contentType: 'audio/wav', headers: { 'access-control-allow-origin': '*' }, body: silentWav(15) })
-        : route.abort('internetdisconnected'),
-    )
+    await context.route('**/*.mp3', async (route) => {
+      if (!online) return route.abort('internetdisconnected')
+      await new Promise((done) => setTimeout(done, 300))
+      return route.fulfill({
+        contentType: 'audio/wav', headers: { 'access-control-allow-origin': '*' }, body: silentWav(15),
+      })
+    })
     await page.clock.setFixedTime(evening(6))
     await page.goto('./')
     await page.evaluate(() => navigator.serviceWorker.ready)
@@ -276,7 +292,9 @@ test.describe('çevrimdışı', () => {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await install(page)
     await openLearn(page)
+    // Ders hemen başlatılsa da indirme arkada tamamlanır.
     await page.getByRole('button', { name: /Dersin seslerini indir/ }).click()
+    await start(page)
     const cached = () =>
       page.evaluate(async () => (await (await caches.open('surah-audio')).keys()).map((r) => r.url))
     await expect.poll(async () => (await cached()).length).toBe(5)
@@ -291,7 +309,7 @@ test.describe('çevrimdışı', () => {
     await context.setOffline(true)
     await page.reload()
     await openLearn(page)
-    await start(page)
+    await page.getByRole('button', { name: /^Derse devam et/ }).click()
     const heard = []
     while (await lessonOf(page)) {
       const { steps, at } = await lessonOf(page)

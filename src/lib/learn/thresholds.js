@@ -1,5 +1,5 @@
 import { POSITIONS } from "./content.js";
-import { FORGOT, review } from "./schedule.js";
+import { FORGOT, isDue, review } from "./schedule.js";
 import { SETTINGS } from "./settings.js";
 
 /**
@@ -10,12 +10,14 @@ import { SETTINGS } from "./settings.js";
  *   ok, good — önceki günlerden, doğruluğu / doğruluğu ve hızı tutan gün sayısı,
  *   learned  — "öğrendim" eşiğinin aşıldığı gün ya da null (geri alınmaz),
  *   t        — son çalışılan gün: { d: gün, n: soru, k: doğru, ms: doğruların süresi,
- *              w: en kötü yanıt, p: sorulan konumlar, b: günün başındaki kart, due }
+ *              w: en kötü yanıt, p: sorulan konumlar, b: günün başındaki kart,
+ *              g: ondan önce çalışılan gün ya da null, due: zamanı gelmiş miydi }
  *   x, w     — yalnızca kural: görülen örnek sayısı ve son örneklerin sonucu (1/0)
  * }
  * Günün bütün yanıtları tek tekrar sayılır: kart her yanıtta, günün başındaki
  * hâlinden en kötü yanıtla yeniden hesaplanır. Ders nerede kesilirse kesilsin
- * kayıt böylece tutarlı kalır.
+ * kayıt böylece tutarlı kalır. Zamanı gelmeden doğru yanıtlanan ögenin (ölçüm,
+ * kelime alıştırması) tekrar günü değişmez; yoksa hatırlama oranı ölçülemezdi.
  */
 const { learned: LIMIT } = SETTINGS;
 
@@ -37,7 +39,7 @@ function meets(record, type, day) {
         record.w.reduce((a, b) => a + b, 0) >= LIMIT.ruleRight
       );
     case "anlam":
-      return t.w !== FORGOT && t.b !== null && day - t.b.last >= LIMIT.meaningGapDays;
+      return t.w !== FORGOT && t.g !== null && day - t.g >= LIMIT.meaningGapDays;
   }
 }
 
@@ -61,10 +63,11 @@ export function recordAnswer(old, { type, day, rating, ms, p }) {
       record.ok++;
       if (quick(record.t)) record.good++;
     }
+    const previous = record.t?.d ?? null;
     record.t = {
-      d: day, n: 0, k: 0, ms: 0, w: 3, p: [],
+      d: day, g: previous, n: 0, k: 0, ms: 0, w: 3, p: [],
       b: record.card,
-      due: record.card !== null && record.card.due <= day,
+      due: record.card !== null && isDue(record.card, day),
     };
   }
   const right = rating !== FORGOT;
@@ -90,7 +93,8 @@ export function recordAnswer(old, { type, day, rating, ms, p }) {
     : record.ready
       ? SETTINGS.unlearnedInterval
       : SETTINGS.startingInterval;
-  record.card = review(record.t.b, record.t.w, day, maxDays);
+  const early = record.t.b !== null && !record.t.due && record.t.w !== FORGOT;
+  record.card = early ? record.t.b : review(record.t.b, record.t.w, day, maxDays);
   return record;
 }
 

@@ -373,6 +373,16 @@ describe('tekrar zamanı', () => {
     expect(review(card, FORGOT, day, SETTINGS.maxInterval).due - day).toBeLessThan(gaps.at(-1) / 10)
   })
 
+  it('zamanı gelmeden doğru yanıt tekrar gününü değiştirmez, yanlış öne çeker', () => {
+    const base = [1, 2].reduce((r, day) => recordAnswer(r, { type: 'kelime', day, rating: 3, ms: 1, p: 0 }), null)
+    expect(base.card.due).toBeGreaterThan(3)
+    expect(recordAnswer(base, { type: 'kelime', day: 3, rating: 3, ms: 1, p: 0 }).card).toEqual(base.card)
+    expect(recordAnswer(base, { type: 'kelime', day: 3, rating: 1, ms: 1, p: 0 }).card).toMatchObject({ last: 3, due: 4 })
+    // Anlam eşiğindeki 7 gün, araya giren alıştırmadan sayılır.
+    const meaning = [1, 2, 8].reduce((r, day) => recordAnswer(r, { type: 'anlam', day, rating: 3, ms: 1, p: 0 }), null)
+    expect(isLearned(meaning)).toBe(false)
+  })
+
   it('gün içindeki yanıtlar tek tekrar sayılır; en kötüsü geçerlidir', () => {
     const first = recordAnswer(null, { type: 'hece', day: 1, rating: 3, ms: 1, p: 0 })
     const again = recordAnswer(first, { type: 'hece', day: 1, rating: 1, ms: 1, p: 0 })
@@ -420,6 +430,38 @@ describe('özet günlük', () => {
     expect(row.due).toBe(4 * itemSeconds(open.get('harf-0644'), {}))
     state = play(open, state, later(1))
     expect(state.log[D0 + 1]).toMatchObject({ rev: 4, rem: 3 })
+  })
+
+  it('yeniden sorulan adım ölçümü ve ikilileri iyi göstermez', () => {
+    let state = createState(D0)
+    for (let d = 0; d < 7; d++) state = lesson(open, state, later(d))
+    state = startLesson(open, state, later(7), 'gunluk')
+    expect(state.lesson.measure).toBe(true)
+    const asked = state.lesson.steps.filter((s) => s.b === 'olcum').length
+    while (state.lesson) {
+      const { steps, at } = state.lesson
+      const step = steps[at]
+      const options = step.b === 'olcum' ? [step.i, 'x'] : undefined
+      const wrong = !step.r
+      state = finishStep(open, state, later(7), step.k === 'soru'
+        ? { rating: wrong ? FORGOT : REMEMBERED, ms: 1000, options, chosen: wrong ? 'x' : step.i } : null)
+    }
+    const row = state.log[D0 + 7]
+    expect(row.ok).toBeGreaterThan(0)
+    expect(row.m).toEqual([asked, 0])
+    expect(Object.values(row.x).every(([n, wrong]) => n === wrong)).toBe(true)
+  })
+
+  it('ölçülecek öge yoksa ölçüm atlanmaz, sonraki güne kalır', () => {
+    let state = createState(D0)
+    for (let d = 0; d < 3; d++) state = lesson(open, state, later(d))
+    const back = 200 // her şeyin zamanı gelmiş
+    state = lesson(open, state, later(back))
+    expect(state.log[D0 + back].m).toBeUndefined()
+    expect(state.measured).toBe(D0)
+    for (let d = 1; d < 4 && state.measured === D0; d++) state = lesson(open, state, later(back + d))
+    expect(state.measured).toBeGreaterThan(D0 + back)
+    expect(state.log[state.measured].m[0]).toBeGreaterThan(0)
   })
 
   it('bir yıldan uzun kullanımda küçük kalır; eski günler haftalık toplama iner', () => {

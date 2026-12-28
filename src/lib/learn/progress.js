@@ -1,5 +1,5 @@
 import {
-  backlogSeconds, currentStage, isMeasureDay, planLesson, stepSeconds,
+  backlogSeconds, currentStage, planLesson, stepSeconds,
 } from "./lesson.js";
 import { FORGOT, HARD, REMEMBERED, dayOf } from "./schedule.js";
 import { SETTINGS } from "./settings.js";
@@ -89,7 +89,7 @@ export function startLesson(open, old, now, kind) {
   return {
     ...state,
     newDay: full ? day : state.newDay,
-    measured: full && isMeasureDay(state, day) ? day : state.measured,
+    measured: plan.measure ? day : state.measured,
     lesson: { ...plan, day, at: 0, touched: now.getTime(), n: 0, ok: 0, neu: 0 },
   };
 }
@@ -130,7 +130,8 @@ export function finishStep(open, state, now, answer = null) {
         if (right) row.rem++;
       } else if (!right && before.t.w !== FORGOT) row.rem--;
     }
-    if (answer.options) {
+    // Yeniden sorulan adımın doğrusu az önce gösterildi: ölçümü ve ikilileri iyi göstermesin.
+    if (answer.options && !step.r) {
       row.x = { ...row.x };
       for (const other of answer.options) {
         if (other === step.i) continue;
@@ -139,7 +140,7 @@ export function finishStep(open, state, now, answer = null) {
         row.x[pair] = [n + 1, wrong + (answer.chosen === other ? 1 : 0)];
       }
     }
-    if (step.b === "olcum") {
+    if (step.b === "olcum" && !step.r) {
       const [n, ok] = row.m ?? [0, 0];
       row.m = [n + 1, ok + (right ? 1 : 0)];
     }

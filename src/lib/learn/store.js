@@ -21,7 +21,7 @@ const isCard = (c) =>
 
 const isRecord = (r) =>
   isObject(r) && isCard(r.card) && isCount(r.ok) && isCount(r.good) && isDayOrNull(r.learned) &&
-  typeof r.ready === "boolean" && isObject(r.t) && isInt(r.t.d) && isCount(r.t.n) && r.t.n > 0 &&
+  typeof r.ready === "boolean" && isObject(r.t) && isInt(r.t.d) && isDayOrNull(r.t.g) && isCount(r.t.n) && r.t.n > 0 &&
   isCount(r.t.k) && Number.isFinite(r.t.ms) && [1, 2, 3].includes(r.t.w) && Array.isArray(r.t.p) &&
   (r.t.b === null || isCard(r.t.b)) &&
   ((r.x === undefined && r.w === undefined) || (isCount(r.x) && Array.isArray(r.w)));

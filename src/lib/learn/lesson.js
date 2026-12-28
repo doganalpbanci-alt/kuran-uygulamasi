@@ -107,10 +107,6 @@ export function planLesson(open, state, day, kind) {
   if (short) {
     take("isinma", due);
   } else {
-    // Ölçülecek hiçbir şey yokken ölçüm günü yeni konuyu da durdurursa ders hiç kurulamazdı.
-    const measure = isMeasureDay(state, day) && Object.keys(state.items).length > 0;
-    // Günde bir kez yeni konu; ölçüm gününde ve birikim varken hiç.
-    const allowNew = !measure && state.newDay !== day && !isHalted(open, state, day);
     const unseen = open.items.filter(
       (it) =>
         !state.items[it.id] &&
@@ -119,9 +115,16 @@ export function planLesson(open, state, day, kind) {
         it.needs.every((id) => isReady(state.items[id])),
     );
     const rested = open.items
-      .filter((it) => open.usable(it.id) && state.items[it.id] && state.items[it.id].card.last !== day)
-      .sort((a, b) => state.items[a.id].card.last - state.items[b.id].card.last);
+      .filter((it) => open.usable(it.id) && state.items[it.id] && state.items[it.id].t.d !== day)
+      .sort((a, b) => state.items[a.id].t.d - state.items[b.id].t.d);
     const only = (type) => (it) => it.type === type;
+    // Kelimeler okuma bölümünde zaten sorulur; ölçüm onları oradan almaz. Ölçülecek
+    // öge yoksa (hepsinin tekrar zamanı gelmiş) ölçüm sonraki güne kalır.
+    const measured = isMeasureDay(state, day)
+      ? rested.filter((it) => !due.includes(it) && it.type !== "kelime")
+      : [];
+    // Günde bir kez yeni konu; ölçüm gününde ve birikim varken hiç.
+    const allowNew = !measured.length && state.newDay !== day && !isHalted(open, state, day);
 
     // Kelimelerin tekrarı okuma, anlamların tekrarı anlama bölümündedir.
     take(
@@ -133,10 +136,7 @@ export function planLesson(open, state, day, kind) {
       const topics = unseen.filter((it) => it.type !== "kelime" && it.type !== "anlam");
       take("yeni", topics.filter((it) => it.part === topics[0].part), share.yeni);
     }
-    if (measure) {
-      // Kelimeler okuma bölümünde zaten sorulur; ölçüm onları oradan almaz.
-      take("olcum", rested.filter((it) => !due.includes(it) && it.type !== "kelime"), share.yeni);
-    }
+    take("olcum", measured, share.yeni);
     take("okuma", due.filter(only("kelime")), share.okuma);
     if (allowNew) take("okuma", unseen.filter(only("kelime")), share.okuma);
     take("anlama", due.filter(only("anlam")), share.anlama);

@@ -68,7 +68,10 @@ Gerçek paketle hangi kelimelerin gizlendiğini görmek ve ekran görüntüsü a
   tekrarlara gider.
 - **Sınır:** Bir günün bütün dersleri birlikte 900 saniyeyi aşmaz (adım başına tahmini süreyle).
 - **Kısa ders:** en çok 180 saniye, yalnızca zamanı gelen tekrarlar.
-- **Ölçüm:** 7 günde bir, yeni konu yerine uzun süredir sorulmamış ögeler (kelime dışında).
+- **Ölçüm:** 7 günde bir, yeni konu yerine uzun süredir sorulmamış ögeler (kelime dışında). Ölçülecek öge
+  yoksa sonraki güne kalır.
+- **Zamanı gelmeden sorulan öge** (ölçüm, kelime alıştırması) doğru yanıtlanırsa tekrar günü değişmez;
+  yanlışsa ertesi gün gelir.
 - **Yanlış yanıt:** süre kaldıysa ders sonunda bir kez daha sorulur.
 - **Birikim:** en çok bekleyen önce sorulur, günlük sınır kalanı ertesi günlere bırakır. Birikim iki
   dersin tekrar süresini (ısınma + okuma + anlama) aşınca yeni konu durur.
@@ -105,7 +108,7 @@ Gün sayıları 1970-01-01'den bu yana yerel takvim günüdür:
 |---|---|
 | `v` | Biçim sürümü: 1. Biçim değişirse artırılır ve `store.js`'e eski sürümden geçiş yazılır |
 | `stage`, `measured`, `newDay` | Basamak, son ölçüm günü, yeni konu verilen son gün |
-| `items[id]` | `card` {`s` kalıcılık, `d` zorluk, `last`, `due` gün, `r` tekrar, `l` unutma}; `ok`/`good` önceki doğru / doğru ve hızlı gün sayısı; `ready`; `learned` gün ya da null; `t` son çalışılan gün {`d` gün, `n` soru, `k` doğru, `ms` doğruların süresi, `w` en kötü yanıt, `p` konumlar, `b` günün başındaki kart, `due`}; kuralda `x` görülen örnek, `w` son 10 sonuç |
+| `items[id]` | `card` {`s` kalıcılık, `d` zorluk, `last`, `due` gün, `r` tekrar, `l` unutma}; `ok`/`good` önceki doğru / doğru ve hızlı gün sayısı; `ready`; `learned` gün ya da null; `t` son çalışılan gün {`d` gün, `n` soru, `k` doğru, `ms` doğruların süresi, `w` en kötü yanıt, `p` konumlar, `b` günün başındaki kart, `g` ondan önce çalışılan gün, `due` zamanı gelmiş miydi}; kuralda `x` görülen örnek, `w` son 10 sonuç |
 | `lesson` | Yarım ders: `kind`, `measure`, `day`, `steps`, `at`, `touched` (ms), `cap`/`sec` sınır ve plan süresi, `n`/`ok`/`neu`. Adım: `b` bölüm, `k` tanit/soru/dinle, `i` öge, `p` konum ya da örnek, `v` ayet, `r` yeniden sorulan |
 | `last` | Biten son dersin özeti |
 | `log[gün]` | Son 120 gün, aşağıda |
@@ -121,6 +124,7 @@ kendiliğinden girer. Başka sekmede değişen kaydın üstüne yazılmaz.
 `l` biten ders, `half` kapanan yarım ders, `load` verilen yük (tahmini sn), `sec` geçen süre, `rev` zamanı
 gelen tekrar, `rem` bunlardan hatırlanan, `neu` yeni öge, `q`/`ok` soru/doğru, `due` günün başındaki
 birikim (sn), `m` ölçüm [soru, doğru], `x` ikililer `"id|id"` → [birlikte sorulma, karıştırma].
+Ders sonunda yeniden sorulan adım `m` ve `x`'e girmez (doğrusu az önce gösterilmiştir).
 
 | Soru | Nereden |
 |---|---|

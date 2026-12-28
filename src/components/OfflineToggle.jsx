@@ -44,9 +44,10 @@ export default function OfflineToggle({ urls, label = "Offline'a indir", forLess
 
     return () => {
       cancelled = true;
-      abortRef.current?.abort();
+      // Ders başlayınca bu bölüm ekrandan kalkar; indirme arkada sürmeli.
+      if (!forLesson) abortRef.current?.abort();
     };
-  }, [urlsKey]);
+  }, [urlsKey, forLesson]);
 
   const handleDownload = async () => {
     setError(null);
