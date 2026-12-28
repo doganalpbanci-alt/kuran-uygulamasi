@@ -14,7 +14,7 @@ export function toggleFavorite(surahId) {
   const ids = getFavoriteIds();
   const next = ids.includes(surahId)
     ? ids.filter((id) => id !== surahId)
-    : [...ids, surahId];
+    : ids;
   writeJson(KEY, next);
   return next;
 }
