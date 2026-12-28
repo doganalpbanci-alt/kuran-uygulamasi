@@ -13,7 +13,7 @@ düzen, kayıtları kaybetmeyen yedekleme.
 - `.github/workflows/deploy.yml`, `src/lib/storage.js` ve onu kullanan `src/lib/*.js`, `src/components/SettingsScreen.jsx`
 
 ## Yapılacaklar
-- [ ] Başlangıç durumu: `npm ci`, lint ve build geçiyor mu; ana ekran, sure okuma (3 sekme), ayarlar, yer işaretleri ve günlük okumaların telefon boyutunda "önce" görüntüleri
+- [x] Başlangıç durumu: `npm ci`, lint ve build geçiyor mu; ana ekran, sure okuma (3 sekme), ayarlar, yer işaretleri ve günlük okumaların telefon boyutunda "önce" görüntüleri
 - [ ] `npm run check`: lint + birim testleri + build + tarayıcı testleri tek komutta. Araçları sen seç (öneri: Vitest ve Playwright); tarayıcı testleri derlenmiş sürümü `BASE_PATH=/kuran-uygulamasi/` altında açsın
 - [ ] Tarayıcı testleri: ana ekran ve arama, sure açma ve sekmeler, Arapça metnin göründüğü, kâri sesinin doğru adresle başlatıldığı ve ayetin ilerlediği (dış ses adresleri testte taklit edilir), favori, yer işareti, okundu/seri, ayarların kalıcılığı
 - [ ] Kayıt mantığının birim testleri (seri, tarih, ilerleme, yer işareti, favori, ayar)

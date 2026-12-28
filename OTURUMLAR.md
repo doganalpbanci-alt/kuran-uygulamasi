@@ -14,7 +14,7 @@ ekranları bozulmaz. Oturumların tam planı ve "bitti" ölçütleri:
 | No | Oturum | Riskli adım | Durum |
 |---|---|---|---|
 | 00 | [Oturum düzeni ve plan](handoff/HANDOFF-00.md) | yok | bitti |
-| 01 | [Test ve yedekleme](handoff/HANDOFF-01.md) | deploy | planlı |
+| 01 | [Test ve yedekleme](handoff/HANDOFF-01.md) | deploy | aktif |
 | 02 | [Doğrulanmış metin ve kelime verisi](handoff/HANDOFF-02.md) | deploy | planlı |
 | 03 | Öğrenme motoru | deploy | taslak |
 | 04 | Okuma müfredatı Ar-Ge'si | yok | taslak |
