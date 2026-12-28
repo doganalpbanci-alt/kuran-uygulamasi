@@ -25,3 +25,7 @@ dist-ssr
 
 # Sure çekiminin devam bilgisi (scripts/fetch-surahs.mjs)
 .cache
+
+# Test çıktıları
+test-results
+playwright-report

@@ -14,9 +14,9 @@ düzen, kayıtları kaybetmeyen yedekleme.
 
 ## Yapılacaklar
 - [x] Başlangıç durumu: `npm ci`, lint ve build geçiyor mu; ana ekran, sure okuma (3 sekme), ayarlar, yer işaretleri ve günlük okumaların telefon boyutunda "önce" görüntüleri
-- [ ] `npm run check`: lint + birim testleri + build + tarayıcı testleri tek komutta. Araçları sen seç (öneri: Vitest ve Playwright); tarayıcı testleri derlenmiş sürümü `BASE_PATH=/kuran-uygulamasi/` altında açsın
-- [ ] Tarayıcı testleri: ana ekran ve arama, sure açma ve sekmeler, Arapça metnin göründüğü, kâri sesinin doğru adresle başlatıldığı ve ayetin ilerlediği (dış ses adresleri testte taklit edilir), favori, yer işareti, okundu/seri, ayarların kalıcılığı
-- [ ] Kayıt mantığının birim testleri (seri, tarih, ilerleme, yer işareti, favori, ayar)
+- [x] `npm run check`: lint + birim testleri + build + tarayıcı testleri tek komutta. Araçları sen seç (öneri: Vitest ve Playwright); tarayıcı testleri derlenmiş sürümü `BASE_PATH=/kuran-uygulamasi/` altında açsın
+- [x] Tarayıcı testleri: ana ekran ve arama, sure açma ve sekmeler, Arapça metnin göründüğü, kâri sesinin doğru adresle başlatıldığı ve ayetin ilerlediği (dış ses adresleri testte taklit edilir), favori, yer işareti, okundu/seri, ayarların kalıcılığı
+- [x] Kayıt mantığının birim testleri (seri, tarih, ilerleme, yer işareti, favori, ayar)
 - [ ] CI: kontrol her dalda çalışır; yayın yalnızca varsayılan dalda ve kontrol geçince olur
 - [ ] Geri dönüş yolu: Actions'tan seçilen eski bir commit'i yayımlama (workflow_dispatch girdisi) ya da daha basit eşdeğeri; adımları `docs/YAYIN.md`'de. Eski commit'te test betiği olmayabileceğini hesaba kat
 - [ ] Ayarlar'a "Yedekle" ve "Geri yükle": `quran-app:` ile başlayan bütün anahtarlar, biçim sürümü ve tarih içeren tek JSON dosyası. Geri yüklemeden önce özet göster ve onay iste; bozuk, yabancı ya da daha yeni sürüm dosyada mevcut kayıtlara dokunma; yazma yarıda başarısız olursa eskisine dön
