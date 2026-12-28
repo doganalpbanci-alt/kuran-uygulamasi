@@ -273,7 +273,7 @@ export default function LearnScreen({ onBack }) {
         )}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-2">
           <LearnStep
-            key={`${lesson.day}/${lesson.at}`}
+            key={`${lesson.touched}/${lesson.at}/${step.i ?? step.v}`}
             open={open}
             pack={pack.data}
             step={step}

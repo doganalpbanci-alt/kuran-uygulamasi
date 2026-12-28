@@ -81,7 +81,7 @@ Gerçek paketle hangi kelimelerin gizlendiğini görmek ve ekran görüntüsü a
   adımdan sürer ve başladığı güne yazılır. Ekranda açık kalan ders için de aynıdır.
 - **Gece yarısı:** dün başlayan ders bitince yeni günün dersi 4 saat sonra açılır; yoksa dakikalar arayla iki
   ders "iki ayrı gün" sayılırdı. Daha eskisi kapanır; yanıtlar durur, kalan ögeler yeni
-  derste gelir.
+  derste gelir. Ders sürerken metin paketi kullanılamaz olursa kelimeli adımlar atlanır, sonraki günlerde gelir.
 
 ## Hazır ve öğrenildi
 | Tür | Öğrenildi |

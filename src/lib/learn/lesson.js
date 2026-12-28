@@ -157,7 +157,8 @@ export function planLesson(open, state, day, kind) {
 
   const steps = Object.entries(sections).flatMap(([name, items]) => toSteps(name, items, state));
   if (!steps.length) return null;
-  const word = short ? null : sections.okuma[0];
+  // Gün gün başka ayet: aynı kelimeler her gün okunsa da hepsinin ayeti dinlenir.
+  const word = short ? null : sections.okuma[day % sections.okuma.length];
   if (word) steps.push({ b: "dinleme", k: "dinle", v: word.ref.replace(/:\d+$/, "") });
   const sec = steps.reduce((sum, s) => sum + stepSeconds(s, open.get(s.i)?.type), 0);
   return { kind, measure: sections.olcum.length > 0, cap, sec, steps };
@@ -184,8 +185,9 @@ export function optionsFor(open, state, lesson, at) {
     ([...it.text].some((c) => item.text.includes(c)) ? 2 : 0) +
     random();
   const same = open.items.filter((it) => it.type === item.type && it.text !== item.text);
-  // Hiç gösterilmemiş harf, seçenek olarak da çıkmaz.
-  const known = same.filter((it) => state.items[it.id] || it.part === item.part);
+  // Hiç gösterilmemiş harf seçenek olarak da çıkmaz; başka seçenek yoksa mecburen çıkar.
+  const introduced = new Set(lesson.steps.filter((s) => s.k === "tanit").map((s) => s.i));
+  const known = same.filter((it) => state.items[it.id] || introduced.has(it.id));
   return (known.length ? known : same)
     .map((it) => [score(it), it.id])
     .sort((a, b) => b[0] - a[0])

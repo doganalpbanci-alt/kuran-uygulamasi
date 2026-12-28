@@ -193,12 +193,9 @@ export function fitLesson(open, state) {
   if (lesson.steps.every(fits)) return state;
   const steps = lesson.steps.filter(fits);
   const at = lesson.steps.slice(0, lesson.at).filter(fits).length;
-  // Sorulamayan yeni kelimeler, paket geri gelince aynı gün yeniden verilebilsin.
-  const lost = lesson.steps.slice(lesson.at).some((s) => !fits(s));
-  const newDay = lost && lesson.kind === "gunluk" ? null : state.newDay;
-  if (at < steps.length) return { ...state, newDay, lesson: { ...lesson, steps, at } };
+  if (at < steps.length) return { ...state, lesson: { ...lesson, steps, at } };
   // Geriye gösterilebilen adım kalmadı. Sorulmayan ögeler sonraki derslerde gelir.
-  return { ...withRow(state, lesson.day, (row) => ({ ...row, half: row.half + 1 })), newDay, lesson: null };
+  return { ...withRow(state, lesson.day, (row) => ({ ...row, half: row.half + 1 })), lesson: null };
 }
 
 /** Bir sonraki tekrarın günü; hiç öge yoksa null. */

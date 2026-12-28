@@ -167,6 +167,38 @@ describe('günlük ders', () => {
     expect(full.sec).toBeLessThanOrEqual(900)
   })
 
+  it('dinleme günden güne başka ayete geçer', () => {
+    let state = createState(D0)
+    const heard = new Set()
+    for (let d = 0; d < 20; d++) {
+      state = startLesson(open, state, later(d), 'gunluk')
+      const step = state.lesson.steps.at(-1)
+      if (step.k === 'dinle') heard.add(step.v)
+      state = play(open, state, later(d))
+    }
+    expect(heard.size).toBe(5)
+  })
+
+  it('hiç tanıtılmamış hece seçenek olarak çıkmaz', () => {
+    let state = createState(D0)
+    for (let d = 0; d < 6; d++) {
+      state = startLesson(open, state, later(d), 'gunluk')
+      while (state.lesson) {
+        const { steps, at } = state.lesson
+        const type = open.get(steps[at].i)?.type
+        if (steps[at].k === 'soru' && type !== 'kelime') {
+          for (const id of optionsFor(open, state, state.lesson, at)) {
+            expect(state.items[id] || steps.some((s) => s.k === 'tanit' && s.i === id)).toBeTruthy()
+          }
+        }
+        // Bir harf hep yanlış: heceler parça parça, ayrı günlerde açılır.
+        state = play(open, state, later(d), (s) => s.i !== 'harf-0645', 1)
+      }
+    }
+    expect(Object.keys(state.items)).toContain('hece-0644-064E')
+    expect(Object.keys(state.items)).not.toContain('hece-0645-064E')
+  })
+
   it('kısa ders 3 dakikayı aşmaz ve yeni öge açmaz', () => {
     const big = bigContent()
     const content = openContent(big.data, big.pack)
@@ -315,8 +347,6 @@ describe('yarıda kalan ders ve gece yarısı', () => {
     const fitted = fitLesson(bare, state)
     for (const s of fitted.lesson?.steps ?? []) expect(bare.usable(s.i)).toBe(true)
     expect(fitLesson(open, state)).toBe(state)
-    // Paket geri gelince sorulamayan kelimeler aynı gün yeniden verilebilir.
-    expect(fitted.newDay).toBeNull()
   })
 })
 
