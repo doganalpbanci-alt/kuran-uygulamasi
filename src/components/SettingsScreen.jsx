@@ -3,6 +3,7 @@ import { getPrefs, updatePrefs } from "../lib/prefs";
 import { getReciter } from "../lib/recitation";
 import { getTranslation } from "../lib/translations";
 import { ReciterPicker, TranslationPicker } from "./Pickers";
+import BackupSection from "./BackupSection";
 import { FONT_SCALES, READING_FONTS, applyAppearance } from "../lib/appearance";
 import {
   notificationsSupported,
@@ -42,6 +43,13 @@ export default function SettingsScreen({ onBack, onOpenSyncPicker }) {
     applyAppearance(next);
   };
 
+  // Diğer ekranlar kayıtları açılırken okuyor; açık olan yalnızca bu ekran.
+  const handleRestored = () => {
+    const next = getPrefs();
+    setPrefs(next);
+    applyAppearance(next);
+  };
+
   return (
     <div className="flex min-h-full flex-col px-5 py-4">
       <div className="flex items-center justify-between">
@@ -58,7 +66,9 @@ export default function SettingsScreen({ onBack, onOpenSyncPicker }) {
         <span className="w-10" />
       </div>
 
-      <section className="mt-6 rounded-2xl border border-teal-600/15 p-4 dark:border-cream-200/15">
+      <BackupSection onRestored={handleRestored} />
+
+      <section className="mt-4 rounded-2xl border border-teal-600/15 p-4 dark:border-cream-200/15">
         <h2 className="text-sm font-semibold text-ink-900 dark:text-cream-100">
           Günlük hatırlatma
         </h2>

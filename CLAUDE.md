@@ -24,9 +24,15 @@ aşağıdaki sert sınırlardır.
 React 19, Vite 8, Tailwind 4, vite-plugin-pwa; JavaScript. Kod ve commit İngilizce olabilir,
 arayüz ve kullanıcıyla iletişim Türkçe.
 - `npm ci` · `npm run dev` · `npm run lint` · `npm run build`
+- **Kontrol: `npm run check`** (lint + birim testleri + derleme + tarayıcı testleri; ~15 sn).
+  Parçaları: `npm test` (`tests/unit`), `npm run test:e2e` (`tests/e2e`). Dış ses adresleri testte
+  taklit edilir; beklenmeyen dış istek testi düşürür.
+- Kalıcı kayıtlar `quran-app:` önekiyle yazılır; o zaman yedeğe kendiliğinden girer
+  (`src/lib/backup.js`).
 
 ## Yayın
-- Varsayılan dal `claude/quran-reading-pwa-1lijrl`. Bu dala her push siteyi yayınlar.
+- Varsayılan dal `claude/quran-reading-pwa-1lijrl`. Bu dala her push, kontrol
+  geçerse siteyi yayınlar. Önceki sürüme dönüş: `docs/YAYIN.md`.
 - **Uygulama oturumu bu dala push etmez.** İşini kendi dalına iter ve P oturumuna bildirir;
   P oturumu kanıtları ve bağımsız incelemeyi kontrol edip birleştirir.
 - Kullanıcı, testleri geçen işlerin ayrıca sorulmadan yayımlanmasını onayladı (2026-12-28).
