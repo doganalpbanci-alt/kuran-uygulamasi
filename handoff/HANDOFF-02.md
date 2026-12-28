@@ -67,7 +67,7 @@ yayımlanmaz ve oturum "bitti" sayılmaz.
 - [x] 12 kâride kelime takibi çalışıyor
 - [x] Yeni eklenen her verinin kaynağı ve izni yazılı
 - [x] Eski sürümü ve önbelleği olan tarayıcı yeni sürüme geçiyor, sure internetsiz yeni yazımla açılıyor
-- [ ] `npm run check` geçiyor; bağımsız inceleme ve `/code-review` temiz
+- [x] `npm run check` geçiyor; bağımsız inceleme ve `/code-review` bulguları düzeltildi
 
 ## Senin test adımların
 1. Ayarlar → Arapça yazımı → Metin paketini yükle; P oturumunun verdiği dosyayı seç.
@@ -75,4 +75,40 @@ yayımlanmaz ve oturum "bitti" sayılmaz.
 3. Dinle → vurgu okunan kelimeyi izliyor.
 
 ## Sonuç
-*(oturum sonunda doldurulur)*
+**Durum: Word karşılaştırması bekliyor** (P oturumu). Diğer maddeler tamam.
+
+**Ne yapıldı**
+- Türkiye yazımı uygulamaya bir **metin paketi** (tek dosya) olarak yükleniyor. Uygulama yalnızca SHA-256
+  özeti (dosyanın parmak izi; tek bayt değişse değişir) onaylı olanı açıyor. Şu an onaylı paket yok.
+- Word karşılaştırması, paket üretimi, Tanzil çapraz kontrolü ve telefon görüntüsü birer komut:
+  `docs/TURKIYE-YAZIMI.md`.
+- Kelime verisi `src/data/kelime.json`; kök, temel biçim, sıklık ve ses bağı `src/lib/words.js`.
+- "Kaldığı ayetten devam" üç dinleme biçiminde de çalışıyor; çalarken çıkınca da yer korunuyor.
+
+**Kanıt** (açık kopyayla ölçüldü; Word'den üretilen pakette P yeniden ölçer)
+| Madde | Sonuç |
+|---|---|
+| Kelime eşlemesi | 77.429/77.429, kaymış sınır 0; bağımsız inceleme kendi betiğiyle aynı sonucu buldu |
+| Tanzil | açıklanamayan 0; 40 ayette harf farkı, 16 ayette okunuş farkı gerekçeli |
+| Tek hareke | üretici ve uygulama reddediyor (`tests/unit/text-tools`, `tests/e2e/package`) |
+| 12 kâri | her ayette zaman sayısı = kelime sayısı; 77.429 kelimenin hepsinde en az bir kâride ses var |
+| Eski sürümden geçiş | 02b803b derlemesinden yeni derlemeye elle denendi: kayıtlar durdu, sure internetsiz yeni yazımla açıldı. Önbellekteki sure için kalıcı test var |
+| `npm run check` | geçti |
+
+**Kararlar**
+- Karşılaştırma harf harf değil okunuş dizisiyle: iki yazım aynı sesi farklı harfle gösterdiği için harf
+  karşılaştırması gerçek hatayı binlerce zararsız fark arasında gizlerdi.
+- Kelime sınırları paketin içinde; tek özet hem metni hem eşlemeyi güvenceye alıyor.
+- `/data/` dosyaları değişmediği için önbellek adı değişmedi.
+- Lisans kararları: `docs/KAYNAKLAR.md`. İzin metni: `docs/DIYANET-IZIN-METNI.md`.
+
+**Kalan (P oturumu)**
+1. `compare-diyanet.mjs` ve `build-package.mjs`'i gerçek Word ile çalıştırmak. Word'ün düzeni görülmediği
+   için sure adı ve ayet numarası maddeleri çıkabilir; anahtarların anlamı `docs/TURKIYE-YAZIMI.md`'de.
+2. ق ve قف durakları (186 yer) Diyanet'in kendi yazı tipinde görünmüyor, uygulamada görünüyor. Basılı
+   s. 395 (29:1) ve s. 574 (74:15) ile karşılaştırmak.
+3. Görüntüleri basılı sayfayla yan yana koymak; `--onayla`, yayın, paketi kullanıcıya vermek.
+
+**Not (P'ye)**
+- Yazı tipi ayarı bugün etkisiz (OTURUMLAR.md → Ara işler).
+- Hocaya gösterilecek sayfalar için paket yüklü uygulama yeterli.

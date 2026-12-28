@@ -18,7 +18,7 @@ const TO_WORD = {
 }
 const FROM_WORD = Object.fromEntries(Object.entries(TO_WORD).map(([a, b]) => [b, a]))
 
-export const toWordCodes = (text) => [...text].map((c) => TO_WORD[c] ?? c).join('')
+const toWordCodes = (text) => [...text].map((c) => TO_WORD[c] ?? c).join('')
 
 // Metin olmayan ayraçlar. Boşluk, rakam ve ayraç dışındakiler sayılıp raporlanır.
 const SEPARATOR = /[\s\u00a0\u2000-\u200b\u202f\u3000\ue000-\uf8ff\ufd3e\ufd3f\u06dd\u06de\u06e9\u0660-\u0669\u06f0-\u06f9\d()[\]{}*.,:;«»"'\-–—/|_﴿﴾]+/
@@ -37,9 +37,6 @@ const unjustified = (text) =>
  * göre eşdeğer).
  */
 const wordForm = (text) => unjustified(text.replace(INVISIBLE, '')).normalize('NFC')
-/** Standart kodlu metnin karşılaştırma biçimi. */
-export const comparable = (text) => wordForm(toWordCodes(text))
-
 const skeleton = (token) =>
   [...token.normalize('NFD')]
     .filter((c) => LETTERS.test(c))
@@ -115,8 +112,10 @@ const numbersIn = (piece) => {
  * de geçilemez).
  */
 export function readDiyanet({ text, symbols = 0 }, guide, names = {}) {
-  // Belge Hamdullah kodlu değil de standart kodluysa aynı koda getirilir.
-  if (text.includes('\u0656')) text = toWordCodes(text)
+  // Çeker (U+0656) yalnızca standart kodda vardır. Standart kodlu belge
+  // çevrilmeden karşılaştırılır; iki anlamlı kod sorunu orada yoktur.
+  const standard = text.includes('\u0656')
+  const comparable = (t) => wordForm(standard ? t : toWordCodes(t))
 
   const doc = [] // ham parçalar
   const numberAfter = [] // parçadan sonraki sayılar
@@ -229,14 +228,15 @@ export function readDiyanet({ text, symbols = 0 }, guide, names = {}) {
         .map((i) => {
           const pair = owner[i] === null ? null : tokens[owner[i]].text
           if (pair && wordForm(doc[i]) === comparable(pair)) return pair
-          const code = [...doc[i]].find((c) => c in FROM_WORD && expected.includes(c) && !(c in TO_WORD))
+          if (standard) return visible(doc[i])
+          const code = [...doc[i]].find((c) => AMBIGUOUS.includes(c) && expected.includes(c))
           if (code) ambiguous.push(`${name(code)}, ${doc[i]}`)
-          return fromWordCodes(doc[i])
+          return fromWordCodes(doc[i], pair ?? '')
         })
         .join(' ')
       if (comparable(word) !== wordForm(raw)) throw new Error(`${key}: Word metni standart koda çevrilemedi`)
       verses.set(key, word)
-      issues.push({ key, text: describeDiff(word, expected) })
+      issues.push({ key, text: describeDiff(word, expected, comparable) })
       if (ambiguous.length) {
         issues.push({
           key: `belirsiz ${key}`,
@@ -304,17 +304,30 @@ export function readDiyanet({ text, symbols = 0 }, guide, names = {}) {
   return { verses, issues, notes }
 }
 
-/** Hamdullah kodlu kelimeyi standart koda çevirir. */
-function fromWordCodes(raw) {
-  // U+200C harf birleşimini ayırdığı için kalır; diğer görünmezler atılır.
-  const visible = raw.replace(INVISIBLE, (c) => (c === '\u200c' ? c : '')).replace(/\u200c(?=[\u064b-\u065f])/g, '')
-  return [...unjustified(visible)].map((c) => FROM_WORD[c] ?? c).join('')
+// Word'de hem kendi anlamıyla hem Hamdullah koduyla geçebilen işaretler.
+const AMBIGUOUS = ['\u06dc', '\u06ea', '\u06eb', '\u06ec']
+
+/** U+200C harf birleşimini ayırdığı için kalır; diğer görünmezler atılır. */
+const visible = (raw) =>
+  unjustified(
+    raw.replace(INVISIBLE, (c) => (c === '\u200c' ? c : '')).replace(/\u200c(?=[\u064b-\u065f])/g, ''),
+  )
+
+/**
+ * Hamdullah kodlu kelimeyi standart koda çevirir. Word yâ'nın iki standart
+ * kodunu (U+064A, U+06CC) ayırmaz; aynı harf olduğu için rehberdeki sıra izlenir.
+ */
+function fromWordCodes(raw, guideWord) {
+  const yehs = [...guideWord].filter((c) => c === '\u064a' || c === '\u06cc')
+  return [...visible(raw)]
+    .map((c) => (c === '\u064a' && yehs.shift()) || (FROM_WORD[c] ?? c))
+    .join('')
 }
 
 const name = (c) => (c === ' ' ? 'boşluk' : `U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`)
 
 /** Farkı okunur hâle getirir: ortak baş/son dışında kalan parça ve kodları. */
-function describeDiff(word, guide) {
+function describeDiff(word, guide, comparable) {
   const [a, b] = [comparable(word), comparable(guide)].map((t) => [...t])
   let s = 0
   while (s < a.length && s < b.length && a[s] === b[s]) s++

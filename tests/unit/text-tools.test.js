@@ -120,6 +120,19 @@ describe('Word karşılaştırması', () => {
     expect(change('عَجًۜاۜ', 'زَزَ عَجًۜاۜ').verses.get('2:2')).toBe('زَزَ عَجًۜاؕ قَدَ')
     expect(change('فَنَۢ', 'فِنَۢ\u200f').verses.get('2:3')).toBe('فِنَۘ وَا\u200cكِ')
   })
+  it('standart kodlu belgeyi çevirmeden karşılaştırır, sekteyi duraktan ayırır', () => {
+    const standard = [...guide].map(([k, v]) => `${k === '1:1' ? 'سُورَةُ فَتَ ' : k === '2:1' ? 'سُورَةُ سَرَ بَدَ تَسٖی ' : ''}${v} ﴿${k.split(':')[1]}﴾`).join(' ')
+    expect(read(standard).issues).toEqual([])
+    const vowel = read(standard.replace('عَجًۜاؕ', 'عِجًۜاؕ'))
+    expect(vowel.issues.map((i) => i.key)).toEqual(['2:2'])
+    expect(vowel.verses.get('2:2')).toBe('عِجًۜاؕ قَدَ')
+    expect(read(standard.replace('ًۜ', 'ًؕ')).issues.map((i) => i.key)).toEqual(['2:2'])
+  })
+  it('yâ harfi belirsiz işaret sayılmaz', () => {
+    const { issues, verses } = readDiyanet({ text: 'سُورَةُ سَرَ كِيْيِ ﴿١﴾' }, new Map([['1:1', 'كَیْيِ']]), { 1: 'سَرَ' })
+    expect(issues.map((i) => i.key)).toEqual(['1:1'])
+    expect(verses.get('1:1')).toBe('كِیْيِ')
+  })
   it('sekte mi durak mı bilinemeyen farkı gerekçeyle bile geçirmez', () => {
     for (const to of ['عَجًاۜ', 'عِجًۜاۜ', 'عَجًۜاۜقَدَ']) {
       const { issues } = change(to.length > 9 ? 'عَجًۜاۜ قَدَ' : 'عَجًۜاۜ', to)
