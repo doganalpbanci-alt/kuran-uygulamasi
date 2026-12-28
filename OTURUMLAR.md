@@ -32,5 +32,6 @@ ekranları bozulmaz. Oturumların tam planı ve "bitti" ölçütleri:
 Durum: `planlı` · `taslak` · `aktif` · `bitti` · `ertelendi`.
 
 ## Ara işler
-- [ ] "Kaldığı ayetten devam" çalışmıyor: `ArabicReader` `verseIndex` kaydediyor, `src/lib/progress.js` bu alanı atıyor (01'de bulundu; 02 ile birlikte düzeltilecek).
+- [x] "Kaldığı ayetten devam" çalışmıyordu; 02'de düzeltildi.
+- [ ] Yazı tipi ayarı etkisiz: Tailwind 4'te `font-[var(--font-reading)]` ve `font-[var(--font-arabic)]` yazı tipini değil kalınlığı ayarlıyor, doğrusu `font-(family-name:--font-…)` (02'de bulundu; görünümü değiştireceği için P'ye bırakıldı).
 - [ ] `claude/01-deneme-kirik` dalı uzakta duruyor (silme isteği 403 aldı). Bilerek bozuk kod içerir, **birleştirilmez**; zararsızdır, kullanıcı isterse siler.
