@@ -26,7 +26,7 @@ otomatik ölçülen kelime verisi kurmak.
 - [ ] Lisans kararı: Diyanet metni, açık kopya, GPL kelime verisi ve yazı tipi için ayrı ayrı; belirsizlik varsa dur ve bildir
 - [ ] Yazı tipi depoya konmadan önce serbest seçenekleri (ör. Scheherazade New, Amiri Quran) çeker ve secavend işaretleriyle görüntülü karşılaştır
 - [ ] Önbellek geçişi
-- [ ] Ara iş: "kaldığı ayetten devam" hatası (`src/lib/progress.js` `verseIndex` alanını atıyor); testiyle birlikte düzelt, eski kayıtların biçimi okunmaya devam etsin
+- [x] Ara iş: "kaldığı ayetten devam" hatası (`src/lib/progress.js` `verseIndex` alanını atıyor); testiyle birlikte düzelt, eski kayıtların biçimi okunmaya devam etsin
 
 - [ ] Diyanet Word karşılaştırması tek komut: `node scripts/compare-diyanet.mjs <dosya.docx>`; her ayeti karakter karakter karşılaştırır, farkları ayet ayet listeler. Word dosyası depoya konmaz
 

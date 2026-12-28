@@ -50,29 +50,23 @@ export default function ArabicReader({
   const player = usePlaylistPlayer({ items, onFinished: handleFinished });
   const { index, isPlaying, currentTime } = player;
 
-  // Kaldığı ayetten devam
-  const restoredRef = useRef(false);
+  // Kaldığı ayetten devam. Kari değişince oynatıcı listeyi baştan kurduğu
+  // için konum her yeni listede yeniden uygulanır.
   useEffect(() => {
-    restoredRef.current = false;
-  }, [surah.id]);
-
-  useEffect(() => {
-    if (restoredRef.current) return;
-    restoredRef.current = true;
-    const saved = getProgress(surah.id);
-    if (saved?.verseIndex > 0 && saved.verseIndex < items.length) {
-      player.goTo(saved.verseIndex);
-    }
-    // Yalnızca sure değiştiğinde bir kez çalışmalı.
+    const saved = getProgress(surah.id)?.verseNumber;
+    const at = verses.findIndex((v) => v.verse_number === saved);
+    if (at > 0) player.goTo(at);
+    // goTo her render'da değişebilir; yalnızca liste değişince çalışmalı.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [surah.id, items.length]);
+  }, [surah.id, items]);
 
+  // Yalnızca ayet gerçekten değişince yazılır: ilk render'daki 0, geri
+  // yüklenmek üzere olan kaydın üstüne yazmasın.
+  const lastIndexRef = useRef(0);
   useEffect(() => {
-    if (!restoredRef.current) return;
-    saveProgress(surah.id, {
-      verseIndex: index,
-      verseNumber: verses[index]?.verse_number ?? 0,
-    });
+    if (index === lastIndexRef.current) return;
+    lastIndexRef.current = index;
+    saveProgress(surah.id, { verseNumber: verses[index]?.verse_number ?? 0 });
   }, [index, surah.id, verses]);
 
   // Otomatik scroll yalnızca çalarken

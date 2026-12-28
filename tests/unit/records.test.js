@@ -114,6 +114,23 @@ describe('ilerleme', () => {
   })
 })
 
+describe('ilerleme alanları', () => {
+  it('dinleme biçimlerinin konumu birbirini silmez', () => {
+    saveProgress(36, { verseNumber: 12 })
+    saveProgress(36, { contTime: 81.5 })
+    saveProgress(36, { mealTime: 40 })
+    expect(getProgress(36)).toEqual({ verseNumber: 12, contTime: 81.5, mealTime: 40 })
+  })
+  it('eski sürümün kaydını okur ve bozmadan günceller', () => {
+    writeJson('quran-app:progress', { 36: { verseNumber: 7 }, 67: { verseNumber: 3 } })
+    expect(getProgress(36).verseNumber).toBe(7)
+    saveProgress(36, { contTime: 5 })
+    expect(readJson('quran-app:progress')).toEqual({
+      36: { verseNumber: 7, contTime: 5 }, 67: { verseNumber: 3 },
+    })
+  })
+})
+
 describe('rutin ve senkron', () => {
   it('son vakti de kaldırılan öğe listeden çıkar', () => {
     toggleRoutineTag('gece_rutini', 'quran', 67)
