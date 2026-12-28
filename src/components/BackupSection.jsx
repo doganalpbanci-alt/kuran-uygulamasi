@@ -6,6 +6,7 @@ import {
   getLastBackupDate,
   isBackupDue,
   readBackupFile,
+  recordBackup,
   requestPersistence,
   summarize,
 } from "../lib/backup";
@@ -55,9 +56,11 @@ export default function BackupSection({ onRestored }) {
     setPending(null);
     requestPersistence();
     try {
-      download(await createBackup());
+      const { text, createdAt } = await createBackup();
+      download(text);
+      recordBackup(createdAt);
       setMessage({
-        text: "Yedek dosyası indirildi. Telefonun dışında bir yerde de saklaman iyi olur.",
+        text: "Yedek dosyası indiriliyor. İndiğini kontrol et; telefonun dışında bir yerde de saklaman iyi olur.",
       });
     } catch {
       setMessage({ error: true, text: "Yedek dosyası oluşturulamadı." });
@@ -156,14 +159,15 @@ export default function BackupSection({ onRestored }) {
                   <th scope="row" className="py-0.5 text-left font-normal">
                     {label}
                   </th>
-                  <td className="text-right">{pending.mine[id]}</td>
-                  <td className="text-right">{pending.theirs[id]}</td>
+                  <td className="text-right">{pending.mine[id] ?? 0}</td>
+                  <td className="text-right">{pending.theirs[id] ?? "değişmez"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="mt-2 text-xs text-ink-700/60 dark:text-cream-200/60">
-            Yedekteki kayıtlar ve ayarlar şu ankilerin yerine geçer. Bu işlem
+            Yedekteki kayıtlar ve ayarlar şu ankilerin yerine geçer; yedekte
+            hiç bulunmayanlar olduğu gibi kalır. Bu işlem
             geri alınamaz; şu anki kayıtların önemliyse önce onları yedekle.
           </p>
           <div className="mt-3 flex gap-2">

@@ -7,11 +7,13 @@ import {
   isBackupDue,
   parseBackup,
   readBackupFile,
+  recordBackup,
   requestPersistence,
   summarize,
 } from '../../src/lib/backup'
 import { MemoryStorage } from './setup'
 
+const backupText = async () => (await createBackup()).text
 const RECORDS = {
   'quran-app:favorites': '[112,"255"]',
   'quran-app:bookmarks': '[{"key":"112:2","surahName":"İhlâs","preview":"“Allâh” 🔖"}]',
@@ -34,7 +36,8 @@ describe('yedek alma ve geri yükleme', () => {
   it('boş cihaza yüklenince bütün anahtarlar birebir aynıdır', async () => {
     fill(RECORDS)
     localStorage.setItem('baska-uygulama', 'x')
-    const text = await createBackup()
+    const { text, createdAt } = await createBackup()
+    recordBackup(createdAt)
     const source = localStorage.dump()
 
     vi.stubGlobal('localStorage', new MemoryStorage())
@@ -45,7 +48,7 @@ describe('yedek alma ve geri yükleme', () => {
   })
 
   it('biçim sürümünü ve tarihi taşır', async () => {
-    const file = JSON.parse(await createBackup(new Date('2026-12-28T07:00:00Z')))
+    const file = JSON.parse((await createBackup(new Date('2026-12-28T07:00:00Z'))).text)
     expect(file).toMatchObject({
       type: 'quran-app-backup', version: 1, createdAt: '2026-12-28T07:00:00.000Z',
     })
@@ -53,7 +56,7 @@ describe('yedek alma ve geri yükleme', () => {
 
   it('yedekte olmayan kaydı silmez, olanı değiştirir', async () => {
     fill({ 'quran-app:favorites': '[1]' })
-    const text = await createBackup()
+    const text = await backupText()
     fill({ 'quran-app:favorites': '[2,3]', 'quran-app:learn-progress': '{"a":1}' })
     applyBackup(await parseBackup(text))
     expect(localStorage.getItem('quran-app:favorites')).toBe('[1]')
@@ -62,7 +65,7 @@ describe('yedek alma ve geri yükleme', () => {
 
   it('yazma yarıda başarısız olursa eski kayıtlara döner', async () => {
     fill({ ...RECORDS, 'quran-app:buyuk': 'x'.repeat(5000) })
-    const backup = await parseBackup(await createBackup())
+    const backup = await parseBackup(await backupText())
 
     vi.stubGlobal('localStorage', new MemoryStorage())
     fill({ 'quran-app:favorites': '[7]', 'quran-app:bookmarks': '[]', digeri: 'y' })
@@ -74,20 +77,32 @@ describe('yedek alma ve geri yükleme', () => {
     expect(localStorage.dump()).toEqual(before)
   })
 
-  it('eski hâline de dönülemezse bunu gizlemez', async () => {
-    fill({ 'quran-app:favorites': '[7]' })
-    const backup = await parseBackup(await createBackup())
+  it('hiçbir yazma kabul edilmezse kayıtlar yerinde kalır', async () => {
+    fill(RECORDS)
+    const backup = await parseBackup(await backupText())
+    const before = localStorage.dump()
     vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new Error('disk')
     })
-    expect(() => applyBackup(backup)).toThrow(/eski hâline dönemedi/)
+    expect(() => applyBackup(backup)).toThrow(/Mevcut kayıtların değişmedi/)
+    expect(localStorage.dump()).toEqual(before)
   })
 
-  it('yedek üretilemezse alınmış gibi görünmez', async () => {
-    vi.stubGlobal('crypto', {})
-    await expect(createBackup()).rejects.toThrow()
-    vi.unstubAllGlobals()
-    vi.stubGlobal('localStorage', new MemoryStorage())
+  it('eski hâline de dönülemezse bunu gizlemez', async () => {
+    const backup = { data: { 'quran-app:a': '1', 'quran-app:b': '2' } }
+    fill({ 'quran-app:a': 'eski' })
+    const write = localStorage.setItem.bind(localStorage)
+    let calls = 0
+    vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (++calls > 1) throw new Error('disk')
+      write(k, v)
+    })
+    expect(() => applyBackup(backup)).toThrow(/eski hâline dönemedi/)
+    expect(localStorage.getItem('quran-app:a')).toBe('1') // silinmiş değil
+  })
+
+  it('yedek üretmek tek başına yedek tarihini değiştirmez', async () => {
+    await createBackup()
     expect(getLastBackupDate()).toBeNull()
   })
 })
@@ -110,14 +125,14 @@ describe('geçersiz dosyalar', () => {
   }
   it.each(Object.keys(cases))('%s dosya reddedilir', async (name) => {
     fill(RECORDS)
-    const text = await createBackup()
+    const text = await backupText()
     const before = localStorage.dump()
     await expect(parseBackup(cases[name](text))).rejects.toThrow(BackupError)
     expect(localStorage.dump()).toEqual(before)
   })
 
   it('yeni sürümde güncelleme önerir', async () => {
-    const text = edited(await createBackup(), (f) => (f.version = 2))
+    const text = edited(await backupText(), (f) => (f.version = 2))
     await expect(parseBackup(text)).rejects.toThrow(/daha yeni bir sürüm/)
   })
   it('çok büyük dosyayı okumadan reddeder', async () => {
@@ -151,9 +166,9 @@ describe('hatırlatma', () => {
   })
 })
 
-it('özet bozuk kayıtları 0 sayar', () => {
+it('özet bozuk kaydı 0, bulunmayanı null verir', () => {
   expect(summarize({ ...RECORDS, 'quran-app:bookmarks': '[{' })).toEqual({
-    readDays: 2, favorites: 2, bookmarks: 0, routine: 0,
+    readDays: 2, favorites: 2, bookmarks: 0, routine: null,
   })
 })
 
