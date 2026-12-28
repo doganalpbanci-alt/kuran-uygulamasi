@@ -30,6 +30,7 @@ function ListenButton({ load, label }) {
   const { play, stop, playing, problem } = useClipPlayer();
   const [clip, setClip] = useState(undefined); // undefined: aranıyor, null: yok
   const [unread, setUnread] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +51,7 @@ function ListenButton({ load, label }) {
     };
     // Her adım kendi bileşenini kurar; `load` adım boyunca değişmez.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
   const message = unread
     ? "Ses bilgisi bu cihazda yok. İnternete bağlanınca dinleyebilirsin; dersi sessiz sürdürebilirsin."
@@ -64,6 +65,11 @@ function ListenButton({ load, label }) {
 
   return (
     <div className="flex flex-col gap-2">
+      {unread && (
+        <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${OUTLINE} w-full`}>
+          Sesi yeniden dene
+        </button>
+      )}
       {!unread && clip !== null && (
         <button
           type="button"

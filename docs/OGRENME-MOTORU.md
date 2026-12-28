@@ -100,6 +100,7 @@ unutulan öge her zaman ertesi gün gelir.
 
 Harf ve hecede dereceyi yanıt belirler: yanlış → unuttum, doğru ama 6 saniyeden yavaş → zorlandım, doğru →
 hatırladım. Kelimede kullanıcı seçer.
+Seçenekler daha önce gösterilmiş ögelerdendir; bunlar ikiden azsa en az üç seçenek olsun diye tamamlanır.
 
 ## Kayıt biçimi
 Gün sayıları 1970-01-01'den bu yana yerel takvim günüdür:

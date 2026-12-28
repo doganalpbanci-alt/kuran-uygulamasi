@@ -67,7 +67,7 @@ Günlük dersi kuran, tekrar zamanını hesaplayan ve ilerlemeyi kaybetmeyen bö
 | Telefonda tam ders | Pixel 7 boyutunda harfli ve kelimeli ders baştan sona; ders düğmeleri en az 44 px. Görüntüler açık ve koyu: `npm run build && node scripts/screenshot-learn.mjs` |
 | Anahtar kapalıyken | Önceki sürümle (`a916045`) yan yana, açık ve koyu temada piksel karşılaştırması: ana ekran, günlük okumalar, yer işaretleri ve okuma ekranı **aynı**. Farklı olan iki ekran: Ayarlar (yeni anahtar) ve Kaynaklar (`ts-fsrs` lisans satırı) |
 | Kontrol | `npm run check`: lint temiz, 150 birim, 38 tarayıcı testi geçti |
-| İnceleme | Bağımsız inceleme ve art arda `/code-review` turları; bulunan hatalar düzeltilip testle kapatıldı |
+| İnceleme | Bağımsız inceleme ve dokuz `/code-review` turu; bulgular düzeltildi. Son turdaki iki küçük düzeltme (seçenek sayısı, "Sesi yeniden dene") testle doğrulandı, ardından yeni tur çalıştırılmadı |
 
 ### Kararlar
 - **Harf ve hece alıştırması görsel eşleştirmedir** ("bu harfin kelime ortasındaki hâlini seç"). Ses ve onaylı harf adı

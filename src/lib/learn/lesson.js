@@ -185,17 +185,18 @@ export function optionsFor(open, state, lesson, at) {
     ([...it.text].some((c) => item.text.includes(c)) ? 2 : 0) +
     random();
   const same = open.items.filter((it) => it.type === item.type && it.text !== item.text);
-  // Önce gösterilmiş ögeler. Üçten azsa liste aynı parçadan, sonra kalanlardan
-  // tamamlanır: iki seçenekli soruda şansla bilmek "öğrendim" sayılırdı.
+  // Gösterilmiş ögelerden en çok üç çeldirici. İkiden azsa liste aynı parçadan, sonra
+  // kalanlardan ikiye tamamlanır: iki seçenekli soruda şansla bilmek kolay olurdu.
   const introduced = new Set(
     lesson.steps.slice(0, at).filter((s) => s.k === "tanit").map((s) => s.i),
   );
-  const tier = (it) =>
-    state.items[it.id] || introduced.has(it.id) ? 20 : it.part === item.part ? 10 : 0;
+  const isKnown = (it) => Boolean(state.items[it.id]) || introduced.has(it.id);
+  const count = Math.min(3, Math.max(2, same.filter(isKnown).length));
+  const tier = (it) => (isKnown(it) ? 20 : it.part === item.part ? 10 : 0);
   return same
     .map((it) => [tier(it) + score(it), it.id])
     .sort((a, b) => b[0] - a[0])
-    .slice(0, 3)
+    .slice(0, count)
     .concat([[0, item.id]])
     .map(([, id]) => [random(), id])
     .sort((a, b) => a[0] - b[0])

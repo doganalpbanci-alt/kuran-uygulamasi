@@ -182,7 +182,7 @@ describe('günlük ders', () => {
     expect(heard.size).toBe(5)
   })
 
-  it('gösterilmemiş öge, yeterince gösterilmiş öge varken seçenek olmaz; soru hep dört seçeneklidir', () => {
+  it('gösterilmemiş öge, yeterince gösterilmiş öge varken seçenek olmaz; en az üç seçenek vardır', () => {
     // İkinci akışta bir harf hep yanlış: heceler parça parça, ayrı günlerde açılır.
     for (const right of [() => true, (s) => s.i !== 'harf-0645']) {
       let state = createState(D0)
@@ -196,12 +196,12 @@ describe('günlük ders', () => {
           if (step.k === 'tanit') shown.add(step.i)
           if (step.k === 'soru' && type !== 'kelime') {
             const options = optionsFor(open, state, state.lesson, state.lesson.at)
-            expect(new Set(options).size).toBe(4)
             expect(options).toContain(step.i)
             const known = [...shown].filter((id) => open.get(id).type === type)
             const unseen = options.filter((id) => !shown.has(id))
-            expect(unseen).toHaveLength(Math.max(0, 4 - known.length))
-            if (type === 'hece' && known.length >= 4) strict++
+            expect(new Set(options).size).toBe(Math.min(4, Math.max(3, known.length)))
+            expect(unseen).toHaveLength(Math.max(0, 3 - known.length))
+            if (type === 'hece' && known.length >= 3) strict++
           }
           state = play(open, state, later(d), right, 1)
         }
