@@ -12,6 +12,7 @@ async function fillRecords(page) {
   await page.getByRole('button', { name: 'İhlas işaretlenenlere ekle' }).click()
   await openSurah(page, 'İhlas')
   await page.getByRole('button', { name: '3. ayete yer imi koy' }).click()
+  await page.getByRole('button', { name: 'Sonraki ayet' }).click()
   await page.getByRole('button', { name: 'Okudum olarak işaretle' }).click()
   await page.getByRole('button', { name: '← Sureler' }).click()
   await openSettings(page)

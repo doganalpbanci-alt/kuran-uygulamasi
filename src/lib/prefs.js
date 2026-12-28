@@ -24,6 +24,8 @@ const DEFAULT_PREFS = {
   // Erişilebilirlik: okuma alanı yazı boyutu ve fontu.
   fontSize: "base",
   readingFont: "serif",
+  // Arapça yazımı: "tr" (metin paketi yüklüyse) veya "medina".
+  arabicScript: "tr",
 };
 
 export function getPrefs() {

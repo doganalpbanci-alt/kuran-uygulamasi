@@ -55,7 +55,8 @@ export function getTimedWords(verse, reciterId, { continuous = false } = {}) {
     const hasTiming =
       start != null && end != null && start >= 0 && end > start;
     return {
-      text,
+      // Türkiye yazımının parçaları boşluklarını kendi taşır (bkz. arabicText.js).
+      text: verse.script === "tr" ? text : `${text} `,
       start: hasTiming ? start : null,
       end: hasTiming ? end : null,
     };

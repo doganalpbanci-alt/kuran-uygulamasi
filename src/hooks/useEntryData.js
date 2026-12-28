@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { loadTafsir, loadVerses } from "../lib/dataStore";
+import { getEntry, loadTafsir, loadVerses } from "../lib/dataStore";
+import { applyScript } from "../lib/arabicText";
 
 /**
  * Bölümün ayetlerini yükler. Veri uygulamayla paketlenmediği için ilk
@@ -13,7 +14,10 @@ export function useVerses(entryId) {
     let cancelled = false;
     setState({ verses: null, error: null });
 
+    // Yazım, ayetlerle birlikte hazırlanır ki ekranda önce biri sonra diğeri
+    // görünmesin.
     loadVerses(entryId)
+      .then((verses) => applyScript(verses, getEntry(entryId)?.audio_surah))
       .then((verses) => !cancelled && setState({ verses, error: null }))
       .catch((error) => !cancelled && setState({ verses: null, error }));
 
