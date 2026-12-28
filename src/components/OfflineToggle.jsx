@@ -6,6 +6,10 @@ import {
   isAudioCached,
 } from "../lib/offline";
 
+// Süren indirmeler, dosya listesine göre: { controller, done, show }. `show`
+// ekrandaki bileşene haber verir; bileşen kalkınca null olur.
+const runs = new Map();
+
 /**
  * Bir veya birden çok ses dosyasını offline kullanım için indirir.
  * Tilavet ayet başına ayrı mp3 olduğu için urls yüzlerce öğe olabilir;
@@ -18,17 +22,25 @@ export default function OfflineToggle({ urls, label = "Offline'a indir", forLess
   const [status, setStatus] = useState("checking");
   const [done, setDone] = useState(0);
   const [error, setError] = useState(null);
-  const abortRef = useRef(null);
+  const runRef = useRef(null);
 
   // urls her render'da yeni dizi olarak gelebilir. Referansa bağlanırsak
   // ses çalarken üst bileşenin her render'ında tüm dosyalar için cache
   // yeniden taranır; içeriğe bağlı sabit bir anahtar kullanıyoruz.
   const urlsKey = urls.join("|");
-  const shownKey = useRef(urlsKey);
+
+  const attach = (run) => {
+    runRef.current = run;
+    run.show = (next) => {
+      if (next.done !== undefined) setDone(next.done);
+      if (next.status) setStatus(next.status);
+      if (next.error) setError(next.error);
+    };
+    run.show({ status: "downloading", done: run.done });
+  };
 
   useEffect(() => {
     let cancelled = false;
-    shownKey.current = urlsKey;
     const list = urlsKey ? urlsKey.split("|") : [];
 
     if (!cacheApiSupported || list.length === 0) {
@@ -36,55 +48,50 @@ export default function OfflineToggle({ urls, label = "Offline'a indir", forLess
       return;
     }
 
-    setStatus("checking");
-    Promise.all(list.map(isAudioCached)).then((results) => {
-      if (cancelled) return;
-      const cachedCount = results.filter(Boolean).length;
-      setDone(cachedCount);
-      setStatus(cachedCount === list.length ? "cached" : "absent");
-    });
+    if (runs.has(urlsKey)) {
+      attach(runs.get(urlsKey));
+    } else {
+      setStatus("checking");
+      Promise.all(list.map(isAudioCached)).then((results) => {
+        if (cancelled || runs.has(urlsKey)) return;
+        const cachedCount = results.filter(Boolean).length;
+        setDone(cachedCount);
+        setStatus(cachedCount === list.length ? "cached" : "absent");
+      });
+    }
 
     return () => {
       cancelled = true;
+      const run = runRef.current;
+      runRef.current = null;
+      if (!run) return;
+      run.show = null;
       // Ders başlayınca bu bölüm ekrandan kalkar; indirme arkada sürmeli.
-      if (!forLesson) abortRef.current?.abort();
+      if (!forLesson) run.controller.abort();
     };
   }, [urlsKey, forLesson]);
 
   const handleDownload = async () => {
     setError(null);
-    setDone(0);
-    setStatus("downloading");
-    const controller = new AbortController();
-    abortRef.current = controller;
-    // Arkada süren indirme, sonradan gösterilen başka listenin durumunu değiştirmesin.
-    const isShown = () => shownKey.current === urlsKey;
+    const run = { controller: new AbortController(), done: 0, show: null };
+    const { signal } = run.controller;
+    if (forLesson) runs.set(urlsKey, run);
+    attach(run);
 
+    let result = { status: "cached" };
     try {
-      let completed = 0;
       for (const url of urls) {
-        if (controller.signal.aborted) break;
-        if (!(await isAudioCached(url))) {
-          await downloadAudio(url, { signal: controller.signal });
-        }
-        completed += 1;
-        if (isShown()) setDone(completed);
+        if (signal.aborted) break;
+        if (!(await isAudioCached(url))) await downloadAudio(url, { signal });
+        run.done += 1;
+        run.show?.({ done: run.done });
       }
-      if (!isShown()) return;
-      if (controller.signal.aborted) {
-        setStatus("absent");
-        return;
-      }
-      setStatus("cached");
     } catch (err) {
-      if (!isShown()) return;
-      if (controller.signal.aborted) {
-        setStatus("absent");
-        return;
-      }
-      setError(err.message);
-      setStatus("error");
+      result = { status: "error", error: err.message };
     }
+    if (signal.aborted) result = { status: "absent" };
+    runs.delete(urlsKey);
+    run.show?.(result);
   };
 
   const handleDelete = async () => {
@@ -127,7 +134,7 @@ export default function OfflineToggle({ urls, label = "Offline'a indir", forLess
           </span>
           <button
             type="button"
-            onClick={() => abortRef.current?.abort()}
+            onClick={() => runRef.current?.controller.abort()}
             className={`text-ink-700/60 underline dark:text-cream-200/60 ${size}`}
           >
             İptal

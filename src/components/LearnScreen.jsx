@@ -344,8 +344,9 @@ function Overview({ open, state, now, packState, onBegin }) {
   const steps = resumable ? state.lesson.steps.slice(state.lesson.at) : (daily?.steps ?? []);
   const records = Object.values(state.items);
   const next = nextDueDay(open, state);
-  const hasTomorrow =
-    !resumable && !daily && previewLesson(open, state, dateOf(today + 1), "gunluk") !== null;
+  const tomorrow = dateOf(today + 1);
+  tomorrow.setHours(20); // Geç biten dersin ardındaki bekleme süresi geçmiş olsun.
+  const hasTomorrow = !resumable && !daily && previewLesson(open, state, tomorrow, "gunluk") !== null;
   const reports = getReports().length;
   const doneToday = state.last && dayOf(new Date(state.last.end)) === today;
   const sections = [...new Set(steps.map((s) => SECTION_LABELS[s.b]))].join(" · ");

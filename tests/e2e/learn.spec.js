@@ -55,6 +55,8 @@ test('ilk ders baştan sona biter, ertesi gün tekrarı gelir', async ({ page })
   await openLearn(page)
   await expectReachable(page, true)
   await start(page)
+  // Geç saatte biten dersten sonra da yarının dersi doğru söylenmeli.
+  await page.clock.setFixedTime(new Date(evening(0).getTime() + 2 * 3_600_000))
   let wrong = true
   let steps = 0
   while (await lessonOf(page)) {
@@ -295,6 +297,10 @@ test.describe('çevrimdışı', () => {
     // Ders hemen başlatılsa da indirme arkada tamamlanır.
     await page.getByRole('button', { name: /Dersin seslerini indir/ }).click()
     await start(page)
+    // Özete dönünce süren indirme görünür, düğme ikinci kez çıkmaz.
+    await page.getByRole('button', { name: '← Ara ver' }).click()
+    await expect(page.getByRole('button', { name: 'İptal' })).toBeVisible()
+    await expect(page.getByText('Offline kullanıma hazır')).toBeVisible()
     const cached = () =>
       page.evaluate(async () => (await (await caches.open('surah-audio')).keys()).map((r) => r.url))
     await expect.poll(async () => (await cached()).length).toBe(5)

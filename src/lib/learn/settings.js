@@ -28,7 +28,7 @@ export const SETTINGS = {
   retention: 0.9,
   maxInterval: 180,
   // İki ayrı günde doğru yanıtlanana kadar her gün, "öğrendim" eşiğine kadar
-  // en geç haftada bir sorulur; yoksa eşik hiç ölçülemeden aralık açılabilir.
+  // en geç haftada bir sorulur (unutulan her öge de ertesi gün); yoksa eşik hiç ölçülemeden aralık açılabilir.
   startingInterval: 1,
   unlearnedInterval: 7,
 

@@ -95,7 +95,8 @@ Gerçek paketle hangi kelimelerin gizlendiğini görmek ve ekran görüntüsü a
 
 "Hazır", ön koşul için yeterli demektir: iki ayrı günde doğru; **hız aranmaz**, yoksa yavaş ama doğru
 okuyan ilerleyemezdi. Kural için hazır = öğrenildi. Basamak, içindeki bütün ögeler *hazır* olunca geçilir
-ve geri inmez. Öge hazır olana kadar her gün, öğrenilene kadar en geç 7 günde bir sorulur.
+ve geri inmez. Öge hazır olana kadar her gün, öğrenilene kadar en geç 7 günde bir sorulur;
+unutulan öge her zaman ertesi gün gelir.
 
 Harf ve hecede dereceyi yanıt belirler: yanlış → unuttum, doğru ama 6 saniyeden yavaş → zorlandım, doğru →
 hatırladım. Kelimede kullanıcı seçer.

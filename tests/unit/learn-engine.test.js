@@ -383,6 +383,11 @@ describe('tekrar zamanı', () => {
     expect(base.card.due).toBeGreaterThan(3)
     expect(recordAnswer(base, { type: 'kelime', day: 3, rating: 3, ms: 1, p: 0 }).card).toEqual(base.card)
     expect(recordAnswer(base, { type: 'kelime', day: 3, rating: 1, ms: 1, p: 0 }).card).toMatchObject({ last: 3, due: 4 })
+    // Çok iyi bilinen öge de unutulunca ertesi gün gelir.
+    let known = base
+    for (let i = 0; i < 6; i++) known = recordAnswer(known, { type: 'kelime', day: known.card.due, rating: 3, ms: 1, p: 0 })
+    const { due } = known.card
+    expect(recordAnswer(known, { type: 'kelime', day: due, rating: 1, ms: 1, p: 0 }).card.due).toBe(due + 1)
     // Anlam eşiğindeki 7 gün, araya giren alıştırmadan sayılır.
     const meaning = [1, 2, 8].reduce((r, day) => recordAnswer(r, { type: 'anlam', day, rating: 3, ms: 1, p: 0 }), null)
     expect(isLearned(meaning)).toBe(false)
@@ -413,6 +418,9 @@ describe('tekrar zamanı', () => {
     const fixed = recordAnswer(future, { type: 'hece', day: 100, rating: 3, ms: 1, p: 0 })
     expect(fixed.card.last).toBe(100)
     expect(fixed.card.due).toBeLessThan(110)
+    // Önceden bilinen ögede de yanlış günün şişirdiği aralık kalmaz.
+    const run = (days) => days.reduce((r, day) => recordAnswer(r, { type: 'hece', day, rating: 3, ms: 1, p: 0 }), null)
+    expect(run([100, 101, 500, 102]).card.due).toBeLessThan(150)
   })
 
   it('gün, yerel takvim günüdür', () => {

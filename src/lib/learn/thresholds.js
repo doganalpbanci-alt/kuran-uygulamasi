@@ -64,9 +64,11 @@ export function recordAnswer(old, { type, day, rating, ms, p }) {
       if (quick(record.t)) record.good++;
     }
     const previous = record.t?.d ?? null;
+    // Son çalışma gelecekte görünüyorsa saat yanlıştı: o günün şişirdiği aralık atılır.
+    const base = previous !== null && previous > day + 1 ? record.t.b : record.card;
     record.t = {
       d: day, g: previous, n: 0, k: 0, ms: 0, w: 3, p: [],
-      b: record.card,
+      b: base,
       due: record.card !== null && isDue(record.card, day),
     };
   }
@@ -88,11 +90,13 @@ export function recordAnswer(old, { type, day, rating, ms, p }) {
 
   if (record.learned === null && meets(record, type, day)) record.learned = day;
   record.ready = readyNow(record, type);
-  const maxDays = isLearned(record)
-    ? SETTINGS.maxInterval
-    : record.ready
-      ? SETTINGS.unlearnedInterval
-      : SETTINGS.startingInterval;
+  // Unutulan öge, ne kadar iyi bilinirse bilinsin ertesi gün gelir.
+  const maxDays =
+    record.t.w === FORGOT || !record.ready
+      ? SETTINGS.startingInterval
+      : isLearned(record)
+        ? SETTINGS.maxInterval
+        : SETTINGS.unlearnedInterval;
   const early = record.t.b !== null && !record.t.due && record.t.w !== FORGOT;
   record.card = early ? record.t.b : review(record.t.b, record.t.w, day, maxDays);
   return record;
