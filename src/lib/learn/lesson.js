@@ -1,7 +1,7 @@
 import { POSITIONS } from "./content.js";
 import { isDue } from "./schedule.js";
 import { SETTINGS } from "./settings.js";
-import { isLearned, isReady } from "./thresholds.js";
+import { isReady } from "./thresholds.js";
 
 /**
  * Günlük dersi kurar. Adım: { b: bölüm, k: "tanit" | "soru" | "dinle",
@@ -41,20 +41,23 @@ export function isHalted(open, state, day) {
   return backlogSeconds(open, state, day) > SETTINGS.backlogLessons * perLesson;
 }
 
-export const isMeasureDay = (state, day) => day - state.measured >= SETTINGS.measureEveryDays;
+/** Son ölçüm gelecekte görünüyorsa (saat yanlışken kaydedilmiş) beklenmez. */
+export const isMeasureDay = (state, day) =>
+  day - state.measured >= SETTINGS.measureEveryDays || state.measured > day + 1;
 
 export const secondsLeft = (state, day) =>
   Math.max(0, SETTINGS.dayLimit - (state.log[day]?.load ?? 0));
 
 /**
- * Geçerli basamak. Basamaktaki bütün ögeler öğrenilince ilerler, geri inmez.
+ * Geçerli basamak. Basamaktaki bütün ögeler hazır olunca ilerler, geri inmez.
+ * Hız aranmaz: yavaş ama doğru okuyan bir basamakta kilitlenmemeli.
  * Metin paketi yokken kelimeli bir basamak atlanmaz.
  */
 export function currentStage(open, state) {
   let stage = state.stage;
   const finished = (it) =>
     it.stage > stage ||
-    (open.usable(it.id) ? isLearned(state.items[it.id]) : open.hasText);
+    (open.usable(it.id) ? isReady(state.items[it.id]) : open.hasText);
   while (stage < open.maxStage && open.items.every(finished)) stage++;
   return stage;
 }
@@ -104,7 +107,8 @@ export function planLesson(open, state, day, kind) {
   if (short) {
     take("isinma", due);
   } else {
-    const measure = isMeasureDay(state, day);
+    // Ölçülecek hiçbir şey yokken ölçüm günü yeni konuyu da durdurursa ders hiç kurulamazdı.
+    const measure = isMeasureDay(state, day) && Object.keys(state.items).length > 0;
     // Günde bir kez yeni konu; ölçüm gününde ve birikim varken hiç.
     const allowNew = !measure && state.newDay !== day && !isHalted(open, state, day);
     const unseen = open.items.filter(
@@ -141,7 +145,8 @@ export function planLesson(open, state, day, kind) {
     }
     // Boş kalan süre önce kalan tekrarlara, sonra bilinen kelimelere gider.
     take("isinma", due);
-    take("okuma", rested.filter(only("kelime")), share.okuma);
+    // İkinci derste bu alıştırma yoktur: yalnızca kalan tekrarlar gelir.
+    if (state.newDay !== day) take("okuma", rested.filter(only("kelime")), share.okuma);
   }
 
   const steps = Object.entries(sections).flatMap(([name, items]) => toSteps(name, items, state));

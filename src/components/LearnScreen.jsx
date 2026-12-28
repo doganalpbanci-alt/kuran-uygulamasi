@@ -123,7 +123,7 @@ function LessonAudio({ open, steps }) {
   return (
     <div className="mt-3">
       <p className={NOTE}>İnternetsiz çalışacaksan dersin kâri kayıtlarını önceden indir.</p>
-      <OfflineToggle urls={urls} label="Dersin seslerini indir" />
+      <OfflineToggle urls={urls} label="Dersin seslerini indir" forLesson />
     </div>
   );
 }
@@ -140,6 +140,18 @@ export default function LearnScreen({ onBack }) {
   const [error, setError] = useState(null);
   const [reporting, setReporting] = useState(null);
   const [notice, setNotice] = useState(null);
+  // Uygulama arkadan dönünce ekran yeniden çizilir; ertesi gün dünkü hâli kalmaz.
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const refresh = () => document.visibilityState === "visible" && setNow(new Date());
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -160,25 +172,28 @@ export default function LearnScreen({ onBack }) {
     setError(saved.error ?? null);
     if (saved.error) return false;
     setStore({ ...store, state: next, raw: saved.raw });
+    setNow(new Date());
     return true;
   };
 
   const reload = () => {
-    const now = new Date();
-    setStore(loadState(now, dayOf(now)));
+    const time = new Date();
+    setNow(time);
+    setStore(loadState(time, dayOf(time)));
     setAnswered(null);
     setError(null);
   };
 
   const begin = (kind) => {
-    const now = new Date();
+    const time = new Date();
+    setNow(time);
     setNotice(null);
     requestPersistence();
-    const next = startLesson(open, state, now, kind);
+    const next = startLesson(open, state, time, kind);
     if (next.lesson && (next === state || commit(next))) setInLesson(true);
   };
 
-  const lesson = answered?.lesson ?? (inLesson ? state?.lesson : null);
+  const lesson = answered?.lesson ?? (inLesson && state && canResume(state, now) ? state.lesson : null);
 
   if (lesson) {
     const step = lesson.steps[lesson.at];
@@ -186,15 +201,20 @@ export default function LearnScreen({ onBack }) {
     const options = answered?.options ?? (choice ? optionsFor(open, state, lesson, lesson.at) : undefined);
 
     const handleDone = (answer) => {
-      const now = new Date();
-      if (!answer) {
-        commit(finishStep(open, state, now));
+      const time = new Date();
+      // Ders ekranda açıkken süresi geçtiyse yanıt eski güne yazılmaz; özete dönülür.
+      if (!canResume(state, time)) {
+        setNow(time);
+        setInLesson(false);
+        setReporting(null);
+      } else if (!answer) {
+        commit(finishStep(open, state, time));
       } else if (!choice) {
-        commit(finishStep(open, state, now, answer));
+        commit(finishStep(open, state, time, answer));
       } else {
         const { chosen, ms } = answer;
         const rating = ratingFor(chosen === step.i, ms);
-        if (commit(finishStep(open, state, now, { rating, ms, options, chosen }))) {
+        if (commit(finishStep(open, state, time, { rating, ms, options, chosen }))) {
           setAnswered({ lesson, options, chosen });
         }
       }
@@ -258,6 +278,7 @@ export default function LearnScreen({ onBack }) {
             step={step}
             options={options}
             feedback={answered}
+            paused={reporting !== null}
             onDone={(answer) => {
               setNotice(null);
               handleDone(answer);
@@ -308,14 +329,13 @@ export default function LearnScreen({ onBack }) {
           )}
         </div>
       )}
-      {state && <Overview open={open} state={state} packState={pack.state} onBegin={begin} />}
+      {state && <Overview open={open} state={state} now={now} packState={pack.state} onBegin={begin} />}
     </div>
   );
 }
 
 /** Dersten önceki ve sonraki özet. */
-function Overview({ open, state, packState, onBegin }) {
-  const now = new Date();
+function Overview({ open, state, now, packState, onBegin }) {
   const today = dayOf(now);
   const resumable = canResume(state, now);
   const daily = resumable ? null : previewLesson(open, state, now, "gunluk");

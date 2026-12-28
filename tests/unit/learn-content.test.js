@@ -90,10 +90,18 @@ describe('metin kapısı', () => {
   it('öğretilmemiş tek işaret taşıyan kelime gizlenir', () => {
     const pack = packFor(sample)
     expect(openContent(sample, pack).rejected).toEqual([])
-    pack.verses['114:6'][0] = 'مِنَّ '
+    pack.verses['114:6'][0] = pack.verses['114:6'][0].trim() + '\u0651 ' // şedde
     const open = openContent(sample, pack)
     expect(open.rejected).toEqual(['kelime-114-6-1'])
     expect(words.filter(open.usable)).toHaveLength(words.length - 1)
+  })
+
+  it('ön koşulu gizlenen öge de gizlenir; basamağı kilitlemez', () => {
+    const big = bigContent()
+    const rule = big.data.items.find((it) => it.id === 'r0')
+    const [s, v] = rule.examples[3].split(':')
+    big.pack.verses[`${s}:${v}`][0] = 'بْ '
+    expect(openContent(big.data, big.pack).rejected).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5'])
   })
 
   it('bitişik yazılan ya da bölünen kelime tek başına gösterilmez', () => {

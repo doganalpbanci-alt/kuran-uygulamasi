@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getEntry } from "../lib/dataStore";
 import { verseClip, wordClip } from "../lib/learn/audio";
 import { POSITIONS, parseRef, shapeAt, wordText } from "../lib/learn/content";
@@ -214,25 +214,42 @@ function Listen({ pack, step, onDone, locked }) {
   );
 }
 
+/** Adımın ekranda geçen süresi (ms). Uygulama arkadayken ve `paused` iken durur. */
+function useStepTimer(paused) {
+  const timer = useRef({ total: 0, since: null });
+  useEffect(() => {
+    const t = timer.current;
+    const pause = () => {
+      if (t.since !== null) t.total += performance.now() - t.since;
+      t.since = null;
+    };
+    const update = () => {
+      pause();
+      if (!paused && document.visibilityState === "visible") t.since = performance.now();
+    };
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      document.removeEventListener("visibilitychange", update);
+      pause();
+    };
+  }, [paused]);
+  return useCallback(() => {
+    const { total, since } = timer.current;
+    return total + (since === null ? 0 : performance.now() - since);
+  }, []);
+}
+
 /** Tek ders adımı. Yeni adım için `key` ile baştan kurulur. */
-export default function LearnStep({ open, pack, step, options, feedback, onDone, onNext }) {
+export default function LearnStep({ open, pack, step, options, feedback, paused, onDone, onNext }) {
+  const ms = useStepTimer(paused);
   // Önceki adımın düğmesine iki kez dokunmak bu adımı yanıtlamasın.
   const [locked, setLocked] = useState(true);
-  const shownAt = useRef(0);
 
   useEffect(() => {
-    const restart = () => (shownAt.current = performance.now());
-    restart();
     const timer = setTimeout(() => setLocked(false), 300);
-    // Uygulamadan çıkılıp dönülürse arada geçen süre yanıta yazılmaz.
-    document.addEventListener("visibilitychange", restart);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", restart);
-    };
+    return () => clearTimeout(timer);
   }, []);
-
-  const ms = () => performance.now() - shownAt.current;
 
   if (step.k === "dinle") return <Listen pack={pack} step={step} onDone={onDone} locked={locked} />;
   const item = open.get(step.i);

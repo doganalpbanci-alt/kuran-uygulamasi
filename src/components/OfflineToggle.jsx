@@ -10,8 +10,11 @@ import {
  * Bir veya birden çok ses dosyasını offline kullanım için indirir.
  * Tilavet ayet başına ayrı mp3 olduğu için urls yüzlerce öğe olabilir;
  * ilerleme dosya sayısına göre hesaplanır.
+ *
+ * `forLesson`: ders ekranında düğmeler büyüktür ve "Kaldır" yoktur; aynı
+ * dosyalar bir surenin indirilmiş tilavetine de ait olabilir.
  */
-export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
+export default function OfflineToggle({ urls, label = "Offline'a indir", forLesson = false }) {
   const [status, setStatus] = useState("checking");
   const [done, setDone] = useState(0);
   const [error, setError] = useState(null);
@@ -85,6 +88,7 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
 
   if (status === "unsupported") return null;
 
+  const size = forLesson ? "min-h-11 min-w-11" : "";
   const percent = urls.length ? Math.round((done / urls.length) * 100) : 0;
 
   return (
@@ -97,7 +101,7 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
         <button
           type="button"
           onClick={handleDownload}
-          className="rounded-full border border-teal-600/30 px-3 py-1.5 text-teal-700 dark:border-cream-200/30 dark:text-cream-100"
+          className={`rounded-full border border-teal-600/30 px-3 py-1.5 text-teal-700 dark:border-cream-200/30 dark:text-cream-100 ${size}`}
         >
           ↓ {label}
         </button>
@@ -117,7 +121,7 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
           <button
             type="button"
             onClick={() => abortRef.current?.abort()}
-            className="text-ink-700/60 underline dark:text-cream-200/60"
+            className={`text-ink-700/60 underline dark:text-cream-200/60 ${size}`}
           >
             İptal
           </button>
@@ -127,13 +131,15 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
       {status === "cached" && (
         <div className="flex items-center gap-2 text-teal-700 dark:text-gold-500">
           <span>✓ Offline kullanıma hazır</span>
-          <button
-            type="button"
-            onClick={handleDelete}
-            className="text-ink-700/50 underline dark:text-cream-200/50"
-          >
-            Kaldır
-          </button>
+          {!forLesson && (
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="text-ink-700/50 underline dark:text-cream-200/50"
+            >
+              Kaldır
+            </button>
+          )}
         </div>
       )}
 
@@ -143,7 +149,7 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
           <button
             type="button"
             onClick={handleDownload}
-            className="text-teal-700 underline dark:text-gold-500"
+            className={`text-teal-700 underline dark:text-gold-500 ${size}`}
           >
             Tekrar dene
           </button>

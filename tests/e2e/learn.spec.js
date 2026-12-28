@@ -21,13 +21,14 @@ const install = async (page) => {
 const openLearn = (page) => page.getByRole('button', { name: /^Öğren/ }).click()
 const start = (page) => page.getByRole('button', { name: /^Derse başla/ }).click()
 
-/** Ekrandaki bütün düğmeler en az 44 px ve ekranın içinde mi? */
-async function expectReachable(page) {
-  const bad = await page.locator('button:visible').evaluateAll((list) =>
+/** Düğmeler en az 44 px mi? Ders adımında ayrıca hepsi ekranın içinde mi? */
+async function expectReachable(page, scrolls = false) {
+  const bad = await page.locator('button:visible').evaluateAll((list, scrolls) =>
     list
       .map((el) => [el.textContent, el.getBoundingClientRect()])
-      .filter(([, r]) => r.height < 44 || r.width < 44 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight)
+      .filter(([, r]) => r.height < 44 || r.width < 44 || r.left < 0 || r.right > innerWidth || (!scrolls && r.bottom > innerHeight))
       .map(([t, r]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)} alt ${Math.round(r.bottom)}`),
+    scrolls,
   )
   expect(bad).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -52,6 +53,7 @@ test('ilk ders baştan sona biter, ertesi gün tekrarı gelir', async ({ page })
   await seed(page, ENABLED)
   await page.reload()
   await openLearn(page)
+  await expectReachable(page, true)
   await start(page)
   let wrong = true
   let steps = 0
@@ -119,6 +121,8 @@ test('kelimeli ders paketten okunur, kâri kaydıyla dinlenir ve biter', async (
   await page.getByRole('button', { name: '← Geri' }).click()
   await install(page)
   await openLearn(page)
+  await expect(page.getByRole('button', { name: /Dersin seslerini indir/ })).toBeVisible()
+  await expectReachable(page, true)
   await start(page)
   const seen = new Set()
   while (await lessonOf(page)) {
@@ -142,6 +146,57 @@ test('kelimeli ders paketten okunur, kâri kaydıyla dinlenir ve biter', async (
   await expect(page.getByText(/^Son ders: 5 sorunun 5 tanesi doğru/)).toBeVisible()
 })
 
+test('uygulama ertesi gün arkadan dönünce yeni günün dersi görünür', async ({ page }) => {
+  const comeBack = async (time) => {
+    await page.clock.setFixedTime(time)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  }
+  await page.clock.setFixedTime(evening(0))
+  await page.goto('./')
+  await seed(page, ENABLED)
+  await page.reload()
+  await openLearn(page)
+  await start(page)
+  for (let i = 0; i < 6; i++) await doStep(page)
+  // Aynı akşam dönünce ders açık kalır.
+  await comeBack(new Date(evening(0).getTime() + 3_600_000))
+  await expect(page.getByText('7 / 16')).toBeVisible()
+  // Ertesi güne kalan ders kapanır; yanıtlar durur.
+  await comeBack(evening(1))
+  await expect(page.getByRole('heading', { name: 'Bugünkü ders' })).toBeVisible()
+  await start(page)
+  // Olay hiç gelmese de eski derse yanıt yazılmaz.
+  const before = (await records(page))[KEY]
+  await page.clock.setFixedTime(evening(3))
+  const { steps, at } = await lessonOf(page)
+  await page.locator(`[data-option="${steps[at].i}"]`).click()
+  await expect(page.getByRole('heading', { name: 'Bugünkü ders' })).toBeVisible()
+  expect((await records(page))[KEY]).toBe(before)
+
+  await start(page)
+  while (await lessonOf(page)) await doStep(page)
+  await expect(page.getByRole('heading', { name: 'Bugünlük bitti' })).toBeVisible()
+  await comeBack(evening(4))
+  await expect(page.getByRole('button', { name: /^Derse başla/ })).toBeVisible()
+})
+
+test('hata bildirirken geçen süre yanıta yazılmaz', async ({ page }) => {
+  await page.goto('./')
+  await seed(page, ENABLED)
+  await page.reload()
+  await openLearn(page)
+  await start(page)
+  for (let i = 0; i < 4; i++) await doStep(page)
+  const { steps, at } = await lessonOf(page)
+  await page.getByRole('button', { name: 'Hata bildir' }).click()
+  await page.waitForTimeout(3500)
+  await page.getByRole('button', { name: 'Vazgeç' }).click()
+  await page.locator(`[data-option="${steps[at].i}"]`).click()
+  const record = JSON.parse((await records(page))[KEY]).items[steps[at].i]
+  expect(record.t.ms).toBeGreaterThan(0)
+  expect(record.t.ms).toBeLessThan(3000)
+})
+
 test('hata bildirimi ve yarım ders yedekten birebir geri gelir', async ({ page, browser }) => {
   await page.clock.setFixedTime(evening(0))
   await page.goto('./')
@@ -153,6 +208,7 @@ test('hata bildirimi ve yarım ders yedekten birebir geri gelir', async ({ page,
   const { steps, at } = await lessonOf(page)
   await page.getByRole('button', { name: 'Hata bildir' }).click()
   await page.getByRole('textbox').fill('deneme notu')
+  await expectReachable(page)
   await page.getByRole('button', { name: 'Kaydet' }).click()
   await expect(page.getByText('Bildirimin kaydedildi')).toBeVisible()
   await page.getByRole('button', { name: '← Ara ver' }).click()

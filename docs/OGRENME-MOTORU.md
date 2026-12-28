@@ -29,7 +29,7 @@ Her ögede zorunlu alanlar:
 | `id` | Kalıcı kimlik. İlerleme buna bağlıdır; **yayımlandıktan sonra değişmez, başka ögeye verilmez**. Harf ve hecede Unicode kodu (`harf-0644`, `hece-0644-064E`), kelimede adres (`kelime-114-6-1`) |
 | `type` | `harf`, `hece`, `kelime` (okuma), `kural`, `anlam` |
 | `stage` | Basamak, 1-4 |
-| `part` | Aynı gün birlikte verilen parça. Bir parçanın ögeleri listede art arda durur; bir günde tek parça açılır |
+| `part` | Aynı gün birlikte verilen parça. Bir parçanın ögeleri listede art arda durur. Harf, hece ve kuralda bir günde tek parça açılır; `kelime` okuma alıştırmasıdır, parça ve sayı sınırı yoktur (okuma süresi sınırlar) |
 | `needs` | Ön koşul kimlikleri (boş olabilir). Hepsi "hazır" olmadan öge açılmaz |
 | `source` | `sources` içindeki en az bir anahtar; `anlam` için en az iki |
 
@@ -56,7 +56,8 @@ Türe göre alanlar:
 Kelimenin metni yalnızca onaylı paketten okunur. Öge şu hâllerde gizlenir ve ekranda sayısı söylenir:
 adres pakette yok; kelime bitişik yazılmış ya da bölünmüş; kelimede ön koşulların öğretmediği **tek bir
 işaret bile** var. Yani `needs` eksikse öğrenciye yanlış kelime çıkmaz, kelime hiç çıkmaz. Paket
-yoksa `kelime`, `kural` ve `anlam` tamamen kapalıdır.
+yoksa `kelime`, `kural` ve `anlam` tamamen kapalıdır. Kuralda tek örnek uymazsa kuralın tamamı, gizli bir ögeye
+bağlı ögeler de onunla birlikte gizlenir.
 
 Gerçek paketle hangi kelimelerin gizlendiğini görmek ve ekran görüntüsü almak:
 `npm run build && node scripts/screenshot-learn.mjs paket.json`
@@ -71,9 +72,10 @@ Gerçek paketle hangi kelimelerin gizlendiğini görmek ve ekran görüntüsü a
 - **Yanlış yanıt:** süre kaldıysa ders sonunda bir kez daha sorulur.
 - **Birikim:** en çok bekleyen önce sorulur, günlük sınır kalanı ertesi günlere bırakır. Birikim iki
   dersin tekrar süresini (ısınma + okuma + anlama) aşınca yeni konu durur.
-- **İkinci ders:** aynı gün yalnızca kalan tekrarlar gelir; yeni konu günde bir kezdir.
+- **İkinci ders:** aynı gün yalnızca kalan tekrarlar gelir; yeni konu ve boş süreyi dolduran kelime
+  alıştırması günde bir kezdir.
 - **Yarım ders** aynı gün, ya da gece yarısını geçtiyse son dokunuştan sonra 4 saat içinde, kaldığı
-  adımdan sürer ve başladığı güne yazılır. Daha eskisi kapanır; yanıtlar durur, kalan ögeler yeni
+  adımdan sürer ve başladığı güne yazılır. Ekranda açık kalan ders için de aynıdır. Daha eskisi kapanır; yanıtlar durur, kalan ögeler yeni
   derste gelir.
 
 ## Hazır ve öğrenildi
@@ -87,7 +89,7 @@ Gerçek paketle hangi kelimelerin gizlendiğini görmek ve ekran görüntüsü a
 | Sure | Akıcı okuma beyanı ve anlamların en az %90'ı (`isSurahLearned`; ekranı 07 ve 09'da) |
 
 "Hazır", ön koşul için yeterli demektir: iki ayrı günde doğru; **hız aranmaz**, yoksa yavaş ama doğru
-okuyan ilerleyemezdi. Kural için hazır = öğrenildi. Basamak, içindeki bütün ögeler *öğrenilince* geçilir
+okuyan ilerleyemezdi. Kural için hazır = öğrenildi. Basamak, içindeki bütün ögeler *hazır* olunca geçilir
 ve geri inmez. Öge hazır olana kadar her gün, öğrenilene kadar en geç 7 günde bir sorulur.
 
 Harf ve hecede dereceyi yanıt belirler: yanlış → unuttum, doğru ama 6 saniyeden yavaş → zorlandım, doğru →

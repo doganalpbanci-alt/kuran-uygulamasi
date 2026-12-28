@@ -16,12 +16,12 @@ const open = openContent(sample, packFor(sample))
 const D0 = dayOf(START)
 
 /** Dersi sonuna kadar (ya da `limit` adım) yürütür. */
-function play(content, state, now, right = () => true, limit = Infinity) {
+function play(content, state, now, right = () => true, limit = Infinity, ms = 1500) {
   for (let n = 0; state.lesson && n < limit; n++) {
     const { steps, at } = state.lesson
     const step = steps[at]
     const ok = step.k === 'soru' && right(step, now)
-    state = finishStep(content, state, now, step.k === 'soru' ? { rating: ok ? REMEMBERED : FORGOT, ms: 1500 } : null)
+    state = finishStep(content, state, now, step.k === 'soru' ? { rating: ok ? REMEMBERED : FORGOT, ms } : null)
   }
   return state
 }
@@ -44,7 +44,6 @@ describe('60 günlük sanal kullanım', () => {
     for (const [name, [comes, right]] of Object.entries(scenarios)) {
       it(`${name} (${contentName} içerik): yük sınırı aşılmaz, takılan öge yok`, () => {
         let state = createState(D0)
-        const seen = new Map() // öge → en son sorulduğu gün
         let maxLoad = 0
         for (let d = 0; d < 60; d++) {
           if (!comes(d)) continue
@@ -58,7 +57,6 @@ describe('60 günlük sanal kullanım', () => {
               const step = state.lesson.steps[state.lesson.at]
               const type = content.get(step.i)?.type
               load += SETTINGS.seconds[step.k === 'soru' ? type : step.k]
-              if (step.k === 'soru') seen.set(step.i, d)
               state = play(content, state, now, right, 1)
             }
           }
@@ -99,6 +97,26 @@ describe('60 günlük sanal kullanım', () => {
       })
     }
   }
+
+  it.each([['hızlı', 1500], ['yavaş', 4000]])(
+    '%s ama doğru okuyan her ögeye ulaşır; gizli öge yolu kapatmaz',
+    (_, ms) => {
+      const { data, pack } = bigContent()
+      const [s, v] = data.items.find((it) => it.id === 'r2').examples[0].split(':')
+      pack.verses[`${s}:${v}`][0] = 'بْ '
+      const content = openContent(data, pack)
+      let state = createState(D0)
+      for (let d = 0; d < 250; d++) {
+        state = play(content, startLesson(content, state, later(d), 'gunluk'), later(d), undefined, Infinity, ms)
+      }
+      const closed = data.items.filter((it) => !state.items[it.id]).map((it) => it.id)
+      expect(closed).toEqual(content.rejected)
+      expect(closed).toEqual(['r2', 'r3', 'r4', 'r5'])
+      expect(state.stage).toBe(4)
+      // Yavaş okunan harf ilerlemeyi durdurmaz ama "öğrenildi" sayılmaz.
+      expect(isLearned(state.items.h0)).toBe(ms < 3000)
+    },
+  )
 
   it('hep doğru gidince basamaklar sırayla açılır; anlam 3. basamaktan önce gelmez', () => {
     const content = contents.büyük
@@ -213,6 +231,21 @@ describe('günlük ders', () => {
     expect(previewLesson(open, state, later(0, 30), 'gunluk')).toBeNull()
     expect(startLesson(open, state, later(0, 30), 'gunluk')).toBe(state)
     expect(nextDueDay(open, state)).toBe(D0 + 1)
+  })
+
+  it('çok kelime bilinse de ikinci ders yalnızca kalan tekrarlardır', () => {
+    const big = bigContent()
+    const content = openContent(big.data, big.pack)
+    let state = createState(D0)
+    let checked = 0
+    for (let d = 0; d < 60; d++) {
+      state = lesson(content, state, later(d))
+      const day = dayOf(later(d))
+      const second = previewLesson(content, state, later(d, 30), 'gunluk')
+      for (const s of second?.steps ?? []) if (s.i) expect(state.items[s.i].card.due).toBeLessThanOrEqual(day)
+      if (!second) checked++
+    }
+    expect(checked).toBeGreaterThan(0)
   })
 
   it('kısa dersten sonra aynı gün tam ders yapılabilir', () => {
@@ -345,6 +378,17 @@ describe('tekrar zamanı', () => {
     const again = recordAnswer(first, { type: 'hece', day: 1, rating: 1, ms: 1, p: 0 })
     expect(again.card).toEqual(review(null, FORGOT, 1, 1))
     expect(again.card.r).toBe(1)
+  })
+
+  it('saat yanlışken başlayan kullanımda ölçüm günü kaybolmaz', () => {
+    let state = createState(D0 + 1500)
+    let measured = 0
+    for (let d = 0; d < 22; d++) {
+      state = lesson(open, state, later(d))
+      if (state.log[dayOf(later(d))]?.m) measured++
+    }
+    expect(state.measured).toBeLessThanOrEqual(dayOf(later(22)))
+    expect(measured).toBeGreaterThanOrEqual(2)
   })
 
   it('saat yanlışken kaydedilen öge takılı kalmaz', () => {

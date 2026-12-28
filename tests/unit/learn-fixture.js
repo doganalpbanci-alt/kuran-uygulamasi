@@ -16,14 +16,14 @@ export function packOf(words) {
   return { verses }
 }
 
-/** Örnek içeriğin adreslerine, ön koşul hecelerinden kurulmuş uydurma kelimeler koyar. */
+/** Örnek içeriğin adreslerine, ön koşul hecelerinin ters dizilmesiyle uydurma kelimeler koyar. */
 export function packFor(data) {
   const byId = new Map(data.items.map((it) => [it.id, it]))
   return packOf(
     Object.fromEntries(
       data.items
         .filter((it) => it.type === 'kelime')
-        .map((it) => [it.ref, it.needs.map((id) => byId.get(id).text).join('')]),
+        .map((it) => [it.ref, [...it.needs].reverse().map((id) => byId.get(id).text).join('')]),
     ),
   )
 }

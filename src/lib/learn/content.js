@@ -163,11 +163,10 @@ export function wordText(pack, ref) {
  */
 export function openContent(content, pack = null) {
   const byId = new Map(content.items.map((it) => [it.id, it]));
-  const usable = new Set();
-  const rejected = [];
+  const passed = new Set();
   for (const item of content.items) {
     if (!TEXT_TYPES.includes(item.type)) {
-      usable.add(item.id);
+      passed.add(item.id);
       continue;
     }
     if (!pack) continue;
@@ -176,17 +175,22 @@ export function openContent(content, pack = null) {
       const text = wordText(pack, ref);
       return text && [...text].every((c) => taught.has(c));
     });
-    if (ok) usable.add(item.id);
-    else rejected.push(item.id);
+    if (ok) passed.add(item.id);
   }
+  // Ön koşulu gizli olan öge hiç açılamaz; o da gizli sayılır ki basamağı kilitlemesin.
+  const memo = new Map();
+  const usable = (id) => {
+    if (!memo.has(id)) memo.set(id, passed.has(id) && byId.get(id).needs.every(usable));
+    return memo.get(id);
+  };
+  const shown = new Set(content.items.filter((it) => usable(it.id)).map((it) => it.id));
   return {
     items: content.items,
     get: (id) => byId.get(id),
-    order: new Map(content.items.map((it, i) => [it.id, i])),
     maxStage: Math.max(...content.items.map((it) => it.stage)),
     hasText: Boolean(pack),
-    usable: (id) => usable.has(id),
-    rejected,
+    usable: (id) => shown.has(id),
+    rejected: pack ? content.items.filter((it) => !shown.has(it.id)).map((it) => it.id) : [],
   };
 }
 

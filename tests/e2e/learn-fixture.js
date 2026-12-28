@@ -10,15 +10,15 @@ export const content = JSON.parse(
 const byId = new Map(content.items.map((it) => [it.id, it]))
 
 /**
- * Uydurma metin paketi: örnek kelimelerin yerinde, ön koşul hecelerinden
- * kurulmuş harf dizileri; ayetin öbür kelimeleri anlamsız dolgu.
+ * Uydurma metin paketi: örnek kelimelerin yerinde, ön koşul
+ * hecelerinin ters dizilmesiyle kurulmuş harf dizileri; ayetin öbür kelimeleri anlamsız dolgu.
  */
 export const PACK = (() => {
   const verses = {}
   for (const it of content.items.filter((x) => x.type === 'kelime')) {
     const [s, v, w] = it.ref.split(':').map(Number)
     verses[`${s}:${v}`] = Array.from({ length: w + 1 }, (_, i) =>
-      i === w - 1 ? `${it.needs.map((id) => byId.get(id).text).join('')} ` : 'بَدَ ',
+      i === w - 1 ? `${[...it.needs].reverse().map((id) => byId.get(id).text).join('')} ` : 'بَدَ ',
     )
   }
   return JSON.stringify({
