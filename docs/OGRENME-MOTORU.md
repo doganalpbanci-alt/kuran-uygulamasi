@@ -124,7 +124,7 @@ Kopya alınamıyorsa ya da kayıt yeni sürümdense hiçbir şey yazılmaz ve de
 kendiliğinden girer. Başka sekmede değişen kaydın üstüne yazılmaz.
 
 ### Günlük satırı ve Ar-Ge soruları
-`l` biten ders, `half` kapanan yarım ders, `load` verilen yük (tahmini sn), `sec` geçen süre, `rev` zamanı
+`l` biten ders, `half` kapanan yarım ders, `load` verilen yük (tahmini sn), `sec` adımların ekranda geçen süresi (sn), `rev` zamanı
 gelen tekrar, `rem` bunlardan hatırlanan, `neu` yeni öge, `q`/`ok` soru/doğru, `due` günün başındaki
 birikim (sn), `m` ölçüm [soru, doğru], `x` ikililer `"id|id"` → [birlikte sorulma, karıştırma].
 Ders sonunda yeniden sorulan adım `m` ve `x`'e girmez (doğrusu az önce gösterilmiştir).

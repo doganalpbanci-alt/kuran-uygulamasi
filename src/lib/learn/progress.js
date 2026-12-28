@@ -113,9 +113,10 @@ export const ratingFor = (right, ms) =>
 
 /**
  * Geçerli adımı bitirir ve sonrakine geçer.
+ * shownMs: adımın ekranda geçen süresi (ara verilen süre sayılmaz).
  * answer: tanıtma ve dinlemede null; soruda { rating, ms, options?, chosen? }.
  */
-export function finishStep(open, state, now, answer = null) {
+export function finishStep(open, state, now, answer = null, shownMs = 0) {
   const { lesson } = state;
   const { day } = lesson;
   const step = lesson.steps[lesson.at];
@@ -123,10 +124,9 @@ export function finishStep(open, state, now, answer = null) {
   const cost = stepSeconds(step, type);
   const next = { ...lesson, at: lesson.at + 1, touched: now.getTime() };
   const items = { ...state.items };
-  const elapsed = Math.min(120, Math.max(0, (now.getTime() - lesson.touched) / 1000));
 
   let out = withRow(state, day, (old) => {
-    const row = { ...old, load: old.load + cost, sec: Math.round(old.sec + elapsed) };
+    const row = { ...old, load: old.load + cost, sec: old.sec + Math.round(Math.min(120, shownMs / 1000)) };
     if (step.k !== "soru") return row;
 
     const before = state.items[step.i];
@@ -193,9 +193,12 @@ export function fitLesson(open, state) {
   if (lesson.steps.every(fits)) return state;
   const steps = lesson.steps.filter(fits);
   const at = lesson.steps.slice(0, lesson.at).filter(fits).length;
-  if (at < steps.length) return { ...state, lesson: { ...lesson, steps, at } };
+  // Sorulamayan yeni kelimeler, paket geri gelince aynı gün yeniden verilebilsin.
+  const lost = lesson.steps.slice(lesson.at).some((s) => !fits(s));
+  const newDay = lost && lesson.kind === "gunluk" ? null : state.newDay;
+  if (at < steps.length) return { ...state, newDay, lesson: { ...lesson, steps, at } };
   // Geriye gösterilebilen adım kalmadı. Sorulmayan ögeler sonraki derslerde gelir.
-  return { ...withRow(state, lesson.day, (row) => ({ ...row, half: row.half + 1 })), lesson: null };
+  return { ...withRow(state, lesson.day, (row) => ({ ...row, half: row.half + 1 })), newDay, lesson: null };
 }
 
 /** Bir sonraki tekrarın günü; hiç öge yoksa null. */

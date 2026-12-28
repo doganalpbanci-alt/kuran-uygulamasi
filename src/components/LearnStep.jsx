@@ -241,7 +241,7 @@ function useStepTimer(paused) {
 }
 
 /** Tek ders adımı. Yeni adım için `key` ile baştan kurulur. */
-export default function LearnStep({ open, pack, step, options, feedback, paused, onDone, onNext }) {
+export default function LearnStep({ open, pack, step, options, feedback, paused, onDone: finish, onNext }) {
   const ms = useStepTimer(paused);
   // Önceki adımın düğmesine iki kez dokunmak bu adımı yanıtlamasın.
   const [locked, setLocked] = useState(true);
@@ -250,6 +250,8 @@ export default function LearnStep({ open, pack, step, options, feedback, paused,
     const timer = setTimeout(() => setLocked(false), 300);
     return () => clearTimeout(timer);
   }, []);
+
+  const onDone = (answer) => finish(answer, ms());
 
   if (step.k === "dinle") return <Listen pack={pack} step={step} onDone={onDone} locked={locked} />;
   const item = open.get(step.i);

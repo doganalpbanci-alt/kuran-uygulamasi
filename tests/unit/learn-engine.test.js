@@ -315,6 +315,8 @@ describe('yarıda kalan ders ve gece yarısı', () => {
     const fitted = fitLesson(bare, state)
     for (const s of fitted.lesson?.steps ?? []) expect(bare.usable(s.i)).toBe(true)
     expect(fitLesson(open, state)).toBe(state)
+    // Paket geri gelince sorulamayan kelimeler aynı gün yeniden verilebilir.
+    expect(fitted.newDay).toBeNull()
   })
 })
 

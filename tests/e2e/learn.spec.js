@@ -297,6 +297,7 @@ test.describe('çevrimdışı', () => {
     // Ders hemen başlatılsa da indirme arkada tamamlanır.
     await page.getByRole('button', { name: /Dersin seslerini indir/ }).click()
     await start(page)
+    await doStep(page)
     // Özete dönünce süren indirme görünür, düğme ikinci kez çıkmaz.
     await page.getByRole('button', { name: '← Ara ver' }).click()
     await expect(page.getByRole('button', { name: 'İptal' })).toBeVisible()
@@ -308,7 +309,7 @@ test.describe('çevrimdışı', () => {
     // Bir kayıt eksik kalsın: ders bunu söylemeli.
     await page.evaluate(async () => {
       const cache = await caches.open('surah-audio')
-      const [missing] = (await cache.keys()).filter((r) => r.url.endsWith('114006.mp3'))
+      const [missing] = (await cache.keys()).filter((r) => r.url.endsWith('020125.mp3'))
       await cache.delete(missing)
     })
     online = false
@@ -317,13 +318,15 @@ test.describe('çevrimdışı', () => {
     await openLearn(page)
     await page.getByRole('button', { name: /^Derse devam et/ }).click()
     const heard = []
+    let missing = 0
     while (await lessonOf(page)) {
       const { steps, at } = await lessonOf(page)
       const step = steps[at]
       if (step.b === 'okuma') {
         await page.getByRole('button', { name: 'Dinle', exact: false }).click()
-        if (step.i === 'kelime-114-6-1') {
+        if (step.i === 'kelime-20-125-3') {
           await expect(page.getByText('Bu ses indirilmemiş ve internet yok')).toBeVisible()
+          missing++
         } else {
           await expect(page.getByRole('button', { name: 'Durdur' })).toBeVisible()
           await expect(page.getByRole('button', { name: /Dinle/ })).toBeVisible()
@@ -333,7 +336,9 @@ test.describe('çevrimdışı', () => {
       }
       await doStep(page)
     }
-    expect(heard).toHaveLength(4)
+    // İlk kelime çevrimiçiyken yapıldı; kalan dördünün birinin sesi eksik.
+    expect(heard).toEqual(['kelime-36-3-2', 'kelime-80-5-2', 'kelime-26-215-3'])
+    expect(missing).toBe(1)
     await expect(page.getByText(/^Son ders: 5 sorunun 5 tanesi doğru/)).toBeVisible()
     await context.setOffline(false)
   })

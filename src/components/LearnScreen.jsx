@@ -201,7 +201,7 @@ export default function LearnScreen({ onBack }) {
     const choice = step.k === "soru" && open.get(step.i).type !== "kelime";
     const options = answered?.options ?? (choice ? optionsFor(open, state, lesson, lesson.at) : undefined);
 
-    const handleDone = (answer) => {
+    const handleDone = (answer, shownMs) => {
       const time = new Date();
       // Ders ekranda açıkken süresi geçtiyse yanıt eski güne yazılmaz; özete dönülür.
       if (!canResume(state, time)) {
@@ -209,13 +209,13 @@ export default function LearnScreen({ onBack }) {
         setInLesson(false);
         setReporting(null);
       } else if (!answer) {
-        commit(finishStep(open, state, time));
+        commit(finishStep(open, state, time, null, shownMs));
       } else if (!choice) {
-        commit(finishStep(open, state, time, answer));
+        commit(finishStep(open, state, time, answer, shownMs));
       } else {
         const { chosen, ms } = answer;
         const rating = ratingFor(chosen === step.i, ms);
-        if (commit(finishStep(open, state, time, { rating, ms, options, chosen }))) {
+        if (commit(finishStep(open, state, time, { rating, ms, options, chosen }, shownMs))) {
           setAnswered({ lesson, options, chosen });
         }
       }
@@ -280,9 +280,9 @@ export default function LearnScreen({ onBack }) {
             options={options}
             feedback={answered}
             paused={reporting !== null}
-            onDone={(answer) => {
+            onDone={(answer, shownMs) => {
               setNotice(null);
-              handleDone(answer);
+              handleDone(answer, shownMs);
             }}
             onNext={() => setAnswered(null)}
           />
@@ -361,7 +361,9 @@ function Overview({ open, state, now, packState, onBegin }) {
               ? state.newDay === today
                 ? "Bugün için kalan tekrarlar"
                 : "Bugünkü ders"
-              : "Bugünlük bitti"}
+              : short
+                ? "Bugün için kalan tekrarlar"
+                : "Bugünlük bitti"}
         </h2>
         {doneToday && !resumable && (
           <p role="status" className="mt-1 text-sm text-ink-900 dark:text-cream-100">
@@ -370,7 +372,7 @@ function Overview({ open, state, now, packState, onBegin }) {
           </p>
         )}
         {steps.length > 0 && <p className={`mt-1 ${NOTE}`}>{sections}</p>}
-        {!resumable && !daily && next !== null && (
+        {!resumable && !daily && !short && next !== null && (
           <p className="mt-1 text-sm text-ink-900 dark:text-cream-100">
             {isTooSoon(state, now)
               ? "Yeni günün dersi birkaç saat sonra hazır olacak."
@@ -395,13 +397,14 @@ function Overview({ open, state, now, packState, onBegin }) {
               Derse başla ({minutes(daily.sec)})
             </button>
           )}
-          {short && short.sec < (daily?.sec ?? 0) && (
+          {short && (!daily || short.sec < daily.sec) && (
             <button type="button" onClick={() => onBegin("kisa")} className={OUTLINE}>
               Kısa ders, yalnızca tekrar ({minutes(short.sec)})
             </button>
           )}
         </div>
-        <LessonAudio open={open} steps={steps} />
+        {/* Dersin tamamı: liste ders ilerledikçe değişmesin, süren indirme görünsün. */}
+        <LessonAudio open={open} steps={resumable ? state.lesson.steps : steps} />
       </section>
 
       <section className={CARD}>
