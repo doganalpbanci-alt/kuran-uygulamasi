@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "version": "2026-12-28",
+  "trial": true,
+  "sources": {
+    "unicode": {
+      "title": "Unicode 18.0, ArabicShaping.txt ve UnicodeData.txt",
+      "where": "https://www.unicode.org/Public/UCD/latest/ucd/ — harf ve hareke kodları (0627, 0644, 0645, 0646, 064E, 064F, 0650) ve harfin bitişme türü"
+    },
+    "sira": {
+      "title": "Harf sırası, başlangıç önerisi (1. grup)",
+      "where": "docs/OGRENME-YONTEMI.md, \"Harf sırası\"; 4. oturumda yeniden değerlendirilecek"
+    },
+    "paket": {
+      "title": "Onaylı metin paketi",
+      "where": "Kelimenin metni yalnızca kullanıcının yüklediği paketten okunur (docs/TURKIYE-YAZIMI.md)"
+    },
+    "adres": {
+      "title": "Kelime adresi",
+      "where": "Adresler public/data ayet verisinden makineyle seçildi: yalnızca öğretilen harf ve harekelerle yazılan kelimeler. Kelime sırası src/data/kelime.json ile aynıdır."
+    }
+  },
+  "items": [
+    {"id": "harf-0627", "type": "harf", "stage": 1, "part": "g1-harf", "text": "ا", "needs": [], "source": ["unicode", "sira"]},
+    {"id": "harf-0644", "type": "harf", "stage": 1, "part": "g1-harf", "text": "ل", "needs": [], "source": ["unicode", "sira"]},
+    {"id": "harf-0645", "type": "harf", "stage": 1, "part": "g1-harf", "text": "م", "needs": [], "source": ["unicode", "sira"]},
+    {"id": "harf-0646", "type": "harf", "stage": 1, "part": "g1-harf", "text": "ن", "needs": [], "source": ["unicode", "sira"]},
+    {"id": "hece-0644-064E", "type": "hece", "stage": 1, "part": "g1-hece-064E", "text": "لَ", "needs": ["harf-0644"], "source": ["unicode", "sira"]},
+    {"id": "hece-0645-064E", "type": "hece", "stage": 1, "part": "g1-hece-064E", "text": "مَ", "needs": ["harf-0645"], "source": ["unicode", "sira"]},
+    {"id": "hece-0646-064E", "type": "hece", "stage": 1, "part": "g1-hece-064E", "text": "نَ", "needs": ["harf-0646"], "source": ["unicode", "sira"]},
+    {"id": "hece-0644-0650", "type": "hece", "stage": 1, "part": "g1-hece-0650", "text": "لِ", "needs": ["harf-0644"], "source": ["unicode", "sira"]},
+    {"id": "hece-0645-0650", "type": "hece", "stage": 1, "part": "g1-hece-0650", "text": "مِ", "needs": ["harf-0645"], "source": ["unicode", "sira"]},
+    {"id": "hece-0646-0650", "type": "hece", "stage": 1, "part": "g1-hece-0650", "text": "نِ", "needs": ["harf-0646"], "source": ["unicode", "sira"]},
+    {"id": "hece-0644-064F", "type": "hece", "stage": 1, "part": "g1-hece-064F", "text": "لُ", "needs": ["harf-0644"], "source": ["unicode", "sira"]},
+    {"id": "hece-0645-064F", "type": "hece", "stage": 1, "part": "g1-hece-064F", "text": "مُ", "needs": ["harf-0645"], "source": ["unicode", "sira"]},
+    {"id": "hece-0646-064F", "type": "hece", "stage": 1, "part": "g1-hece-064F", "text": "نُ", "needs": ["harf-0646"], "source": ["unicode", "sira"]},
+    {"id": "kelime-114-6-1", "type": "kelime", "stage": 1, "part": "g1-kelime", "ref": "114:6:1", "needs": ["hece-0645-0650", "hece-0646-064E"], "source": ["paket", "adres"]},
+    {"id": "kelime-36-3-2", "type": "kelime", "stage": 1, "part": "g1-kelime", "ref": "36:3:2", "needs": ["hece-0644-064E", "hece-0645-0650", "hece-0646-064E"], "source": ["paket", "adres"]},
+    {"id": "kelime-80-5-2", "type": "kelime", "stage": 1, "part": "g1-kelime", "ref": "80:5:2", "needs": ["hece-0645-064E", "hece-0646-0650"], "source": ["paket", "adres"]},
+    {"id": "kelime-26-215-3", "type": "kelime", "stage": 1, "part": "g1-kelime", "ref": "26:215:3", "needs": ["hece-0644-0650", "hece-0645-064E", "hece-0646-0650"], "source": ["paket", "adres"]},
+    {"id": "kelime-20-125-3", "type": "kelime", "stage": 1, "part": "g1-kelime", "ref": "20:125:3", "needs": ["hece-0644-0650", "hece-0645-064E"], "source": ["paket", "adres"]}
+  ]
+}

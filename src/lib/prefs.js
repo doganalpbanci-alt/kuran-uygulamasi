@@ -26,6 +26,8 @@ const DEFAULT_PREFS = {
   readingFont: "serif",
   // Arapça yazımı: "tr" (metin paketi yüklüyse) veya "medina".
   arabicScript: "tr",
+  // "Öğren" bölümü denemede; kapalıyken ana ekranda görünmez.
+  learnEnabled: false,
 };
 
 export function getPrefs() {

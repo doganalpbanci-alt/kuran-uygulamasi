@@ -136,9 +136,18 @@ export function applyBackup({ data }) {
   }
 }
 
+function learnedCount(raw) {
+  try {
+    return Object.keys(JSON.parse(raw).items).length;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * Onay ekranındaki sayılar; `data` verilmezse mevcut kayıtlar.
  * Hiç bulunmayan kayıt null'dır: geri yüklemede ona dokunulmaz.
+ * `learned` yalnızca Öğren kullanılmışsa vardır.
  */
 export function summarize(data = readRecords()) {
   const count = (key) => {
@@ -154,6 +163,7 @@ export function summarize(data = readRecords()) {
     favorites: count("favorites"),
     bookmarks: count("bookmarks"),
     routine: count("daily-routine"),
+    ...(PREFIX + "learn" in data ? { learned: learnedCount(data[PREFIX + "learn"]) } : {}),
   };
 }
 
