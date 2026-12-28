@@ -24,9 +24,11 @@ export default function OfflineToggle({ urls, label = "Offline'a indir", forLess
   // ses çalarken üst bileşenin her render'ında tüm dosyalar için cache
   // yeniden taranır; içeriğe bağlı sabit bir anahtar kullanıyoruz.
   const urlsKey = urls.join("|");
+  const shownKey = useRef(urlsKey);
 
   useEffect(() => {
     let cancelled = false;
+    shownKey.current = urlsKey;
     const list = urlsKey ? urlsKey.split("|") : [];
 
     if (!cacheApiSupported || list.length === 0) {
@@ -55,6 +57,8 @@ export default function OfflineToggle({ urls, label = "Offline'a indir", forLess
     setStatus("downloading");
     const controller = new AbortController();
     abortRef.current = controller;
+    // Arkada süren indirme, sonradan gösterilen başka listenin durumunu değiştirmesin.
+    const isShown = () => shownKey.current === urlsKey;
 
     try {
       let completed = 0;
@@ -64,14 +68,16 @@ export default function OfflineToggle({ urls, label = "Offline'a indir", forLess
           await downloadAudio(url, { signal: controller.signal });
         }
         completed += 1;
-        setDone(completed);
+        if (isShown()) setDone(completed);
       }
+      if (!isShown()) return;
       if (controller.signal.aborted) {
         setStatus("absent");
         return;
       }
       setStatus("cached");
     } catch (err) {
+      if (!isShown()) return;
       if (controller.signal.aborted) {
         setStatus("absent");
         return;

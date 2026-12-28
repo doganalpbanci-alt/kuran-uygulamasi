@@ -38,7 +38,7 @@ const isLesson = (l) =>
   [l.touched, l.cap, l.sec].every(Number.isFinite) && [l.n, l.ok, l.neu].every(isCount);
 
 const isLast = (l) =>
-  isObject(l) && isInt(l.day) && [l.n, l.ok, l.neu].every(isCount);
+  isObject(l) && isInt(l.day) && Number.isFinite(l.end) && [l.n, l.ok, l.neu].every(isCount);
 
 const isRow = (r) =>
   isObject(r) && ["l", "half", "load", "sec", "rev", "rem", "neu", "q", "ok", "due"].every((f) => isCount(r[f])) &&

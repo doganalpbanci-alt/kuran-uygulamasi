@@ -113,6 +113,7 @@ describe('60 günlük sanal kullanım', () => {
       expect(closed).toEqual(content.rejected)
       expect(closed).toEqual(['r2', 'r3', 'r4', 'r5'])
       expect(state.stage).toBe(4)
+      expect(data.items.filter((it) => it.type === 'anlam' && it.stage === 3).every((it) => isLearned(state.items[it.id]))).toBe(true)
       // Yavaş okunan harf ilerlemeyi durdurmaz ama "öğrenildi" sayılmaz.
       expect(isLearned(state.items.h0)).toBe(ms < 3000)
     },
@@ -286,7 +287,11 @@ describe('yarıda kalan ders ve gece yarısı', () => {
     expect(state.log[D0].l).toBe(1)
     expect(Object.values(state.items).every((r) => r.card.last === D0)).toBe(true)
     // Yeni gün kendi dersini alır.
-    expect(previewLesson(open, state, after, 'gunluk').steps[0].b).toBe('isinma')
+    const morning = new Date(2026, 0, 6, 8)
+    expect(previewLesson(open, state, morning, 'gunluk').steps[0].b).toBe('isinma')
+    // Ama hemen değil: 15 dakika arayla iki ders "iki ayrı gün" sayılmamalı.
+    expect(previewLesson(open, state, after, 'gunluk')).toBeNull()
+    expect(startLesson(open, state, after, 'gunluk')).toBe(state)
   })
 
   it('ertesi güne kalan yarım ders kapanır; verilen yanıtlar durur', () => {
@@ -464,6 +469,20 @@ describe('özet günlük', () => {
     expect(state.log[state.measured].m[0]).toBeGreaterThan(0)
   })
 
+  it('yarıda bırakılan ölçüm ertesi gün yeniden gelir', () => {
+    let state = createState(D0)
+    for (let d = 0; d < 7; d++) state = lesson(open, state, later(d))
+    state = play(open, startLesson(open, state, later(7), 'gunluk'), later(7), undefined, 1)
+    expect(startLesson(open, state, later(8), 'gunluk').lesson.measure).toBe(true)
+  })
+
+  it('saat bir kez ileri kayınca günlük ayrıntısı silinmez', () => {
+    let state = createState(D0)
+    for (let d = 0; d < 5; d++) state = lesson(open, state, later(d))
+    state = startLesson(open, state, later(400), 'gunluk')
+    expect(Object.keys(state.log)).toEqual(expect.arrayContaining([String(D0), String(D0 + 4)]))
+  })
+
   it('bir yıldan uzun kullanımda küçük kalır; eski günler haftalık toplama iner', () => {
     const big = bigContent()
     const content = openContent(big.data, big.pack)
@@ -486,7 +505,7 @@ describe('özet günlük', () => {
         })
       }
     }
-    expect(Object.keys(state.log).length).toBeLessThanOrEqual(SETTINGS.logDays + 1)
+    expect(Object.keys(state.log).length).toBeLessThanOrEqual(SETTINGS.logDays + 2)
     const rows = [...Object.values(state.log), ...Object.values(state.weeks)]
     expect(rows.reduce((n, r) => n + r.q, 0)).toBe(questions)
     expect(JSON.stringify(state).length).toBeLessThan(300_000)

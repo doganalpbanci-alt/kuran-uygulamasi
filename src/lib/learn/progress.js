@@ -38,9 +38,11 @@ export const weekOf = (day) => Math.floor((day + 3) / 7);
 function compactLog(state, day) {
   const log = {};
   const weeks = { ...state.weeks };
+  // Bugüne değil bir önceki derse göre: saat bir kez ileri kaymışsa ayrıntı silinmez.
+  const latest = Math.max(...Object.keys(state.log).map(Number).filter((d) => d < day));
   for (const [key, row] of Object.entries(state.log)) {
     const d = Number(key);
-    if (d < day - SETTINGS.logDays) {
+    if (d < latest - SETTINGS.logDays) {
       const w = { days: 0, sec: 0, rev: 0, rem: 0, neu: 0, q: 0, ok: 0, ...weeks[weekOf(d)] };
       if (row.l) w.days++;
       for (const f of ["sec", "rev", "rem", "neu", "q", "ok"]) w[f] += row[f];
@@ -68,8 +70,19 @@ export function closeStale(state, now) {
   return { ...withRow(state, day, (row) => ({ ...row, half: row.half + 1 })), lesson: null };
 }
 
+/**
+ * Gece yarısı civarında biten dersin hemen ardından yeni günün dersi verilmez:
+ * dakikalar arayla iki ders, "iki ayrı gün" sayılırdı.
+ */
+export function isTooSoon(state, now) {
+  if (!state.last || state.last.day === dayOf(now)) return false;
+  const rest = now.getTime() - state.last.end;
+  return rest >= 0 && rest < SETTINGS.resumeHours * HOUR;
+}
+
 /** Bugün için ders kurulabiliyorsa planı, yoksa null. Durumu değiştirmez. */
 export function previewLesson(open, state, now, kind) {
+  if (isTooSoon(state, now)) return null;
   return planLesson(open, { ...state, stage: currentStage(open, state) }, dayOf(now), kind);
 }
 
@@ -77,6 +90,7 @@ export function previewLesson(open, state, now, kind) {
 export function startLesson(open, old, now, kind) {
   let state = closeStale(old, now);
   if (state.lesson) return state;
+  if (isTooSoon(state, now)) return old;
   const day = dayOf(now);
   state = compactLog({ ...state, stage: currentStage(open, state) }, day);
   const plan = planLesson(open, state, day, kind);
@@ -89,7 +103,6 @@ export function startLesson(open, old, now, kind) {
   return {
     ...state,
     newDay: full ? day : state.newDay,
-    measured: plan.measure ? day : state.measured,
     lesson: { ...plan, day, at: 0, touched: now.getTime(), n: 0, ok: 0, neu: 0 },
   };
 }
@@ -163,7 +176,9 @@ export function finishStep(open, state, now, answer = null) {
   return {
     ...out,
     lesson: null,
-    last: { day, kind: lesson.kind, n: next.n, ok: next.ok, neu: next.neu },
+    // Yarıda bırakılan ölçüm sayılmaz, sonraki derste yeniden gelir.
+    measured: lesson.measure ? day : out.measured,
+    last: { day, end: now.getTime(), kind: lesson.kind, n: next.n, ok: next.ok, neu: next.neu },
   };
 }
 

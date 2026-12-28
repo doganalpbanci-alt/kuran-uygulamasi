@@ -48,6 +48,7 @@ export const SETTINGS = {
   // Birikim, bu kadar dersin tekrara ayrılan süresini aşınca yeni konu durur.
   backlogLessons: 2,
   // Gece yarısını geçen ders, son dokunuştan bu kadar saat sonrasına dek sürer.
+  // Gece yarısından önce başlayan ders bitince yeni günün dersi de bu kadar bekler.
   resumeHours: 4,
   // Günlük ayrıntısı bu kadar gün tutulur; eskisi haftalık toplama iner.
   logDays: 120,

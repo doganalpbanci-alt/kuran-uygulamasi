@@ -6,7 +6,7 @@ import { lessonAudioUrls } from "../lib/learn/audio";
 import { openContent } from "../lib/learn/content";
 import { isHalted, optionsFor } from "../lib/learn/lesson";
 import {
-  canResume, finishStep, fitLesson, nextDueDay, previewLesson, ratingFor, startLesson,
+  canResume, finishStep, fitLesson, isTooSoon, nextDueDay, previewLesson, ratingFor, startLesson,
 } from "../lib/learn/progress";
 import { dateOf, dayOf } from "../lib/learn/schedule";
 import { MAX_NOTE, addReport, getReports, loadState, saveState } from "../lib/learn/store";
@@ -347,7 +347,7 @@ function Overview({ open, state, now, packState, onBegin }) {
   const hasTomorrow =
     !resumable && !daily && previewLesson(open, state, dateOf(today + 1), "gunluk") !== null;
   const reports = getReports().length;
-  const doneToday = state.last?.day === today;
+  const doneToday = state.last && dayOf(new Date(state.last.end)) === today;
   const sections = [...new Set(steps.map((s) => SECTION_LABELS[s.b]))].join(" · ");
 
   return (
@@ -371,9 +371,11 @@ function Overview({ open, state, now, packState, onBegin }) {
         {steps.length > 0 && <p className={`mt-1 ${NOTE}`}>{sections}</p>}
         {!resumable && !daily && next !== null && (
           <p className="mt-1 text-sm text-ink-900 dark:text-cream-100">
-            {hasTomorrow
-              ? "Yarın yeni dersin hazır olacak."
-              : `Sıradaki tekrar: ${formatDay(Math.max(next, today + 1))}.`}
+            {isTooSoon(state, now)
+              ? "Yeni günün dersi birkaç saat sonra hazır olacak."
+              : hasTomorrow
+                ? "Yarın yeni dersin hazır olacak."
+                : `Sıradaki tekrar: ${formatDay(Math.max(next, today + 1))}.`}
           </p>
         )}
         {!resumable && isHalted(open, state, today) && (

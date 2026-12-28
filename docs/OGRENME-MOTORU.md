@@ -69,7 +69,7 @@ Gerçek paketle hangi kelimelerin gizlendiğini görmek ve ekran görüntüsü a
 - **Sınır:** Bir günün bütün dersleri birlikte 900 saniyeyi aşmaz (adım başına tahmini süreyle).
 - **Kısa ders:** en çok 180 saniye, yalnızca zamanı gelen tekrarlar.
 - **Ölçüm:** 7 günde bir, yeni konu yerine uzun süredir sorulmamış ögeler (kelime dışında). Ölçülecek öge
-  yoksa sonraki güne kalır.
+  yoksa ya da ders yarıda kalırsa sonraki güne kalır. Öğrenilmemiş anlam ölçüme girmez (7 günlük arası bozulurdu).
 - **Zamanı gelmeden sorulan öge** (ölçüm, kelime alıştırması) doğru yanıtlanırsa tekrar günü değişmez;
   yanlışsa ertesi gün gelir.
 - **Yanlış yanıt:** süre kaldıysa ders sonunda bir kez daha sorulur.
@@ -78,7 +78,9 @@ Gerçek paketle hangi kelimelerin gizlendiğini görmek ve ekran görüntüsü a
 - **İkinci ders:** aynı gün yalnızca kalan tekrarlar gelir; yeni konu ve boş süreyi dolduran kelime
   alıştırması günde bir kezdir.
 - **Yarım ders** aynı gün, ya da gece yarısını geçtiyse son dokunuştan sonra 4 saat içinde, kaldığı
-  adımdan sürer ve başladığı güne yazılır. Ekranda açık kalan ders için de aynıdır. Daha eskisi kapanır; yanıtlar durur, kalan ögeler yeni
+  adımdan sürer ve başladığı güne yazılır. Ekranda açık kalan ders için de aynıdır.
+- **Gece yarısı:** dün başlayan ders bitince yeni günün dersi 4 saat sonra açılır; yoksa dakikalar arayla iki
+  ders "iki ayrı gün" sayılırdı. Daha eskisi kapanır; yanıtlar durur, kalan ögeler yeni
   derste gelir.
 
 ## Hazır ve öğrenildi
@@ -110,7 +112,7 @@ Gün sayıları 1970-01-01'den bu yana yerel takvim günüdür:
 | `stage`, `measured`, `newDay` | Basamak, son ölçüm günü, yeni konu verilen son gün |
 | `items[id]` | `card` {`s` kalıcılık, `d` zorluk, `last`, `due` gün, `r` tekrar, `l` unutma}; `ok`/`good` önceki doğru / doğru ve hızlı gün sayısı; `ready`; `learned` gün ya da null; `t` son çalışılan gün {`d` gün, `n` soru, `k` doğru, `ms` doğruların süresi, `w` en kötü yanıt, `p` konumlar, `b` günün başındaki kart, `g` ondan önce çalışılan gün, `due` zamanı gelmiş miydi}; kuralda `x` görülen örnek, `w` son 10 sonuç |
 | `lesson` | Yarım ders: `kind`, `measure`, `day`, `steps`, `at`, `touched` (ms), `cap`/`sec` sınır ve plan süresi, `n`/`ok`/`neu`. Adım: `b` bölüm, `k` tanit/soru/dinle, `i` öge, `p` konum ya da örnek, `v` ayet, `r` yeniden sorulan |
-| `last` | Biten son dersin özeti |
+| `last` | Biten son dersin özeti: `day` başladığı gün, `end` bittiği an (ms), `kind`, `n`/`ok`/`neu` |
 | `log[gün]` | Son 120 gün, aşağıda |
 | `weeks[hafta]` | Daha eski günlerin toplamı: `days` ders yapılan gün, `sec`, `rev`, `rem`, `neu`, `q`, `ok`. Hafta = ⌊(gün + 3) / 7⌋, pazartesi başlar |
 

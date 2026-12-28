@@ -1,7 +1,7 @@
 import { POSITIONS } from "./content.js";
 import { isDue } from "./schedule.js";
 import { SETTINGS } from "./settings.js";
-import { isReady } from "./thresholds.js";
+import { isLearned, isReady } from "./thresholds.js";
 
 /**
  * Günlük dersi kurar. Adım: { b: bölüm, k: "tanit" | "soru" | "dinle",
@@ -121,7 +121,13 @@ export function planLesson(open, state, day, kind) {
     // Kelimeler okuma bölümünde zaten sorulur; ölçüm onları oradan almaz. Ölçülecek
     // öge yoksa (hepsinin tekrar zamanı gelmiş) ölçüm sonraki güne kalır.
     const measured = isMeasureDay(state, day)
-      ? rested.filter((it) => !due.includes(it) && it.type !== "kelime")
+      ? rested.filter(
+          (it) =>
+            !due.includes(it) &&
+            it.type !== "kelime" &&
+            // Araya giren soru, öğrenilmemiş anlamın 7 günlük arasını bozardı.
+            (it.type !== "anlam" || isLearned(state.items[it.id])),
+        )
       : [];
     // Günde bir kez yeni konu; ölçüm gününde ve birikim varken hiç.
     const allowNew = !measured.length && state.newDay !== day && !isHalted(open, state, day);
