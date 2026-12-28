@@ -1,0 +1,71 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { openContent } from '../../src/lib/learn/content.js'
+import { createState, finishStep, startLesson } from '../../src/lib/learn/progress.js'
+
+export const KEY = 'quran-app:learn'
+export const content = JSON.parse(
+  readFileSync(new URL('../../src/data/ogren.json', import.meta.url), 'utf8'),
+)
+const byId = new Map(content.items.map((it) => [it.id, it]))
+
+/**
+ * Uydurma metin paketi: örnek kelimelerin yerinde, ön koşul
+ * hecelerinin ters dizilmesiyle kurulmuş harf dizileri; ayetin öbür kelimeleri anlamsız dolgu.
+ */
+export const PACK = (() => {
+  const verses = {}
+  for (const it of content.items.filter((x) => x.type === 'kelime')) {
+    const [s, v, w] = it.ref.split(':').map(Number)
+    verses[`${s}:${v}`] = Array.from({ length: w + 1 }, (_, i) =>
+      i === w - 1 ? `${[...it.needs].reverse().map((id) => byId.get(id).text).join('')} ` : 'بَدَ ',
+    )
+  }
+  return JSON.stringify({
+    type: 'quran-app-package', kind: 'metin', format: 1, version: '2026-01-02', source: 'uydurma', verses,
+  })
+})()
+
+export const manifestFor = (text) => ({
+  metin: { version: '2026-01-02', sha256: createHash('sha256').update(text).digest('hex') },
+})
+
+/** Yerel saatle, `d` gün sonra akşam. Testin saat dilimi yapılandırmada sabittir. */
+export const evening = (d) => new Date(Date.UTC(2026, 0, 5 + d, 17))
+
+/** Motorla `days` günlük düzenli kullanım üretir; ekran testi oradan başlar. */
+export function recordAfter(days, pack = PACK) {
+  const open = openContent(content, pack && JSON.parse(pack))
+  let state = createState(20458) // 5 Ocak 2026
+  for (let d = 0; d < days; d++) {
+    const now = evening(d)
+    state = startLesson(open, state, now, 'gunluk')
+    while (state.lesson) {
+      const question = state.lesson.steps[state.lesson.at].k === 'soru'
+      state = finishStep(open, state, now, question ? { rating: 3, ms: 1500 } : null)
+    }
+  }
+  return JSON.stringify({ v: 1, ...state })
+}
+
+export const lessonOf = (page) =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key))?.lesson ?? null, KEY)
+
+/** Ekrandaki adımı yapar. `right` yanlışsa ilk yanlış seçeneğe ya da "Unuttum"a dokunur. */
+export async function doStep(page, right = true) {
+  const { steps, at } = await lessonOf(page)
+  const step = steps[at]
+  const type = byId.get(step.i)?.type
+  if (step.k === 'soru' && type === 'kelime') {
+    await page.getByRole('button', { name: right ? 'Hatırladım' : 'Unuttum' }).click()
+  } else {
+    if (step.k === 'soru') {
+      const option = right
+        ? page.locator(`[data-option="${step.i}"]`)
+        : page.locator(`[data-option]:not([data-option="${step.i}"])`).first()
+      await option.click()
+    }
+    await page.getByRole('button', { name: 'Devam', exact: true }).click()
+  }
+  return step
+}

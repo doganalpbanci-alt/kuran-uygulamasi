@@ -6,21 +6,38 @@ import {
   isAudioCached,
 } from "../lib/offline";
 
+// Süren indirmeler, dosya listesine göre: { controller, done, show }. `show`
+// ekrandaki bileşene haber verir; bileşen kalkınca null olur.
+const runs = new Map();
+
 /**
  * Bir veya birden çok ses dosyasını offline kullanım için indirir.
  * Tilavet ayet başına ayrı mp3 olduğu için urls yüzlerce öğe olabilir;
  * ilerleme dosya sayısına göre hesaplanır.
+ *
+ * `forLesson`: ders ekranında düğmeler büyüktür ve "Kaldır" yoktur; aynı
+ * dosyalar bir surenin indirilmiş tilavetine de ait olabilir.
  */
-export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
+export default function OfflineToggle({ urls, label = "Offline'a indir", forLesson = false }) {
   const [status, setStatus] = useState("checking");
   const [done, setDone] = useState(0);
   const [error, setError] = useState(null);
-  const abortRef = useRef(null);
+  const runRef = useRef(null);
 
   // urls her render'da yeni dizi olarak gelebilir. Referansa bağlanırsak
   // ses çalarken üst bileşenin her render'ında tüm dosyalar için cache
   // yeniden taranır; içeriğe bağlı sabit bir anahtar kullanıyoruz.
   const urlsKey = urls.join("|");
+
+  const attach = (run) => {
+    runRef.current = run;
+    run.show = (next) => {
+      if (next.done !== undefined) setDone(next.done);
+      if (next.status) setStatus(next.status);
+      if (next.error) setError(next.error);
+    };
+    run.show({ status: "downloading", done: run.done });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -31,50 +48,50 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
       return;
     }
 
-    setStatus("checking");
-    Promise.all(list.map(isAudioCached)).then((results) => {
-      if (cancelled) return;
-      const cachedCount = results.filter(Boolean).length;
-      setDone(cachedCount);
-      setStatus(cachedCount === list.length ? "cached" : "absent");
-    });
+    if (runs.has(urlsKey)) {
+      attach(runs.get(urlsKey));
+    } else {
+      setStatus("checking");
+      Promise.all(list.map(isAudioCached)).then((results) => {
+        if (cancelled || runs.has(urlsKey)) return;
+        const cachedCount = results.filter(Boolean).length;
+        setDone(cachedCount);
+        setStatus(cachedCount === list.length ? "cached" : "absent");
+      });
+    }
 
     return () => {
       cancelled = true;
-      abortRef.current?.abort();
+      const run = runRef.current;
+      runRef.current = null;
+      if (!run) return;
+      run.show = null;
+      // Ders başlayınca bu bölüm ekrandan kalkar; indirme arkada sürmeli.
+      if (!forLesson) run.controller.abort();
     };
-  }, [urlsKey]);
+  }, [urlsKey, forLesson]);
 
   const handleDownload = async () => {
     setError(null);
-    setDone(0);
-    setStatus("downloading");
-    const controller = new AbortController();
-    abortRef.current = controller;
+    const run = { controller: new AbortController(), done: 0, show: null };
+    const { signal } = run.controller;
+    if (forLesson) runs.set(urlsKey, run);
+    attach(run);
 
+    let result = { status: "cached" };
     try {
-      let completed = 0;
       for (const url of urls) {
-        if (controller.signal.aborted) break;
-        if (!(await isAudioCached(url))) {
-          await downloadAudio(url, { signal: controller.signal });
-        }
-        completed += 1;
-        setDone(completed);
+        if (signal.aborted) break;
+        if (!(await isAudioCached(url))) await downloadAudio(url, { signal });
+        run.done += 1;
+        run.show?.({ done: run.done });
       }
-      if (controller.signal.aborted) {
-        setStatus("absent");
-        return;
-      }
-      setStatus("cached");
     } catch (err) {
-      if (controller.signal.aborted) {
-        setStatus("absent");
-        return;
-      }
-      setError(err.message);
-      setStatus("error");
+      result = { status: "error", error: err.message };
     }
+    if (signal.aborted) result = { status: "absent" };
+    runs.delete(urlsKey);
+    run.show?.(result);
   };
 
   const handleDelete = async () => {
@@ -85,6 +102,7 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
 
   if (status === "unsupported") return null;
 
+  const size = forLesson ? "min-h-11 min-w-11" : "";
   const percent = urls.length ? Math.round((done / urls.length) * 100) : 0;
 
   return (
@@ -97,7 +115,7 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
         <button
           type="button"
           onClick={handleDownload}
-          className="rounded-full border border-teal-600/30 px-3 py-1.5 text-teal-700 dark:border-cream-200/30 dark:text-cream-100"
+          className={`rounded-full border border-teal-600/30 px-3 py-1.5 text-teal-700 dark:border-cream-200/30 dark:text-cream-100 ${size}`}
         >
           ↓ {label}
         </button>
@@ -116,8 +134,8 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
           </span>
           <button
             type="button"
-            onClick={() => abortRef.current?.abort()}
-            className="text-ink-700/60 underline dark:text-cream-200/60"
+            onClick={() => runRef.current?.controller.abort()}
+            className={`text-ink-700/60 underline dark:text-cream-200/60 ${size}`}
           >
             İptal
           </button>
@@ -127,13 +145,15 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
       {status === "cached" && (
         <div className="flex items-center gap-2 text-teal-700 dark:text-gold-500">
           <span>✓ Offline kullanıma hazır</span>
-          <button
-            type="button"
-            onClick={handleDelete}
-            className="text-ink-700/50 underline dark:text-cream-200/50"
-          >
-            Kaldır
-          </button>
+          {!forLesson && (
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="text-ink-700/50 underline dark:text-cream-200/50"
+            >
+              Kaldır
+            </button>
+          )}
         </div>
       )}
 
@@ -143,7 +163,7 @@ export default function OfflineToggle({ urls, label = "Offline'a indir" }) {
           <button
             type="button"
             onClick={handleDownload}
-            className="text-teal-700 underline dark:text-gold-500"
+            className={`text-teal-700 underline dark:text-gold-500 ${size}`}
           >
             Tekrar dene
           </button>

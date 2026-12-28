@@ -1,0 +1,80 @@
+import content from '../../src/data/ogren.json'
+
+export { content as sample }
+
+/** Uydurma paket: adres → metin. Ayetin öbür kelimeleri anlamsız dolgudur. */
+export function packOf(words) {
+  const verses = {}
+  for (const [ref, text] of Object.entries(words)) {
+    const [s, v, w] = ref.split(':').map(Number)
+    const units = (verses[`${s}:${v}`] ??= [])
+    units[w - 1] = `${text} `
+  }
+  for (const units of Object.values(verses)) {
+    for (let i = 0; i < units.length; i++) units[i] ??= 'ب '
+  }
+  return { verses }
+}
+
+/** Örnek içeriğin adreslerine, ön koşul hecelerinin ters dizilmesiyle uydurma kelimeler koyar. */
+export function packFor(data) {
+  const byId = new Map(data.items.map((it) => [it.id, it]))
+  return packOf(
+    Object.fromEntries(
+      data.items
+        .filter((it) => it.type === 'kelime')
+        .map((it) => [it.ref, [...it.needs].reverse().map((id) => byId.get(id).text).join('')]),
+    ),
+  )
+}
+
+/** Motoru zorlayan büyük, uydurma içerik: 28 harf, 84 hece, 6 kural, 240 kelime, 200 anlam. */
+export function bigContent() {
+  const letters = [...'المنهيوربتكعفقسدذحجخشصضزثطغظ']
+  const marks = ['\u064e', '\u0650', '\u064f']
+  const items = []
+  const words = {}
+  const source = ['a', 'b']
+  letters.forEach((text, i) => {
+    const group = Math.floor(i / 4)
+    items.push({ id: `h${i}`, type: 'harf', stage: 1, part: `harf${group}`, text, source,
+      needs: i < 4 ? [] : [`h${i - 4}`] })
+    if (i % 4 < 3 && i < 27) return
+    for (const [m, mark] of marks.entries()) {
+      for (let j = group * 4; j <= i; j++) {
+        items.push({ id: `e${j}-${m}`, type: 'hece', stage: 1, part: `hece${group}-${m}`,
+          text: letters[j] + mark, needs: [`h${j}`], source })
+      }
+    }
+  })
+  let n = 0
+  const word = (needs) => {
+    n++
+    const ref = `${1 + (n % 100)}:${1 + Math.floor(n / 100)}:1`
+    words[ref] = needs.map((id) => items.find((it) => it.id === id).text).join('')
+    return ref
+  }
+  for (let k = 0; k < 6; k++) {
+    items.push({ id: `r${k}`, type: 'kural', stage: 2, part: `kural${k}`, title: `Kural ${k}`,
+      body: 'Uydurma', needs: k ? [`r${k - 1}`] : ['e27-2', 'e0-0'], source,
+      examples: Array.from({ length: 20 }, () => word([`e0-0`, `e27-2`])) })
+  }
+  const readings = []
+  for (let k = 0; k < 240; k++) {
+    const stage = k < 60 ? 1 : k < 100 ? 2 : k < 200 ? 3 : 4
+    const needs = [`e${k % 28}-${k % 3}`, `e${(k * 5) % 28}-${(k + 1) % 3}`]
+    const it = { id: `w${k}`, type: 'kelime', stage, part: `kelime${stage}`, ref: word(needs), needs: [...new Set(needs)], source }
+    readings.push(it)
+    items.push(it)
+  }
+  for (let k = 0; k < 200; k++) {
+    const stage = k < 120 ? 3 : 4
+    items.push({ id: `m${k}`, type: 'anlam', stage, part: `anlam${stage}`, ref: readings[k].ref,
+      meaning: `uydurma ${k}`, needs: [`w${k}`], source })
+  }
+  // Parçalar bölünmesin diye tür ve parçaya göre sıralı eklendi.
+  return {
+    data: { format: 1, version: 'test', sources: { a: { title: 'a', where: 'a' }, b: { title: 'b', where: 'b' } }, items },
+    pack: packOf(words),
+  }
+}

@@ -181,9 +181,9 @@ test('kaynaklar ekranı her kaynağın iznini ve lisans metnini gösterir', asyn
   await page.getByRole('button', { name: 'Kaynaklar ve izinler' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Kaynaklar ve izinler' })).toBeVisible()
   const licenses = await page.getByRole('link', { name: 'Lisans metni' }).evaluateAll((l) => l.map((a) => a.href))
-  expect(licenses).toHaveLength(2)
+  expect(licenses).toHaveLength(3)
   for (const url of licenses) {
-    expect(await (await request.get(url)).text()).toMatch(/GNU GENERAL PUBLIC LICENSE|SIL Open Font License/i)
+    expect(await (await request.get(url)).text()).toMatch(/GNU GENERAL PUBLIC LICENSE|SIL Open Font License|MIT License/i)
   }
   await page.getByRole('button', { name: '← Geri' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Ayarlar' })).toBeVisible()

@@ -19,6 +19,7 @@ const ROWS = [
   ["bookmarks", "Yer işareti"],
   ["routine", "Rutin öğesi"],
 ];
+const LEARN_ROW = ["learned", "Öğren: çalışılan öge"];
 
 const formatDate = (date) =>
   date.toLocaleDateString("tr-TR", {
@@ -161,7 +162,10 @@ export default function BackupSection({ onRestored }) {
               </tr>
             </thead>
             <tbody>
-              {ROWS.map(([id, label]) => (
+              {("learned" in { ...pending.mine, ...pending.theirs }
+                ? [...ROWS, LEARN_ROW]
+                : ROWS
+              ).map(([id, label]) => (
                 <tr key={id}>
                   <th scope="row" className="py-0.5 text-left font-normal">
                     {label}

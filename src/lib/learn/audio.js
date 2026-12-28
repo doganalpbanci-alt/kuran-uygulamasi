@@ -1,0 +1,45 @@
+import { loadVerses } from "../dataStore";
+import { getPrefs } from "../prefs";
+import { RECITERS, getReciter, verseAudioUrl } from "../recitation";
+import { wordAudio } from "../words";
+import { parseRef } from "./content.js";
+
+/**
+ * Derste çalınan sesler; yalnızca kâri kaydı. Seçili kâride kelimenin zamanı
+ * yoksa zamanı olan ilk kâriye geçilir; hangi kâri olduğu ekranda yazar.
+ */
+const candidates = () => [...new Set([getReciter(getPrefs().reciterId), getReciter(), ...RECITERS])];
+
+const findVerse = async (surah, number) =>
+  (await loadVerses(surah)).find((v) => v.verse_number === number);
+
+/** "sure:ayet:kelime" için { url, start, end, reciter }; hiçbir kâride yoksa null. */
+export async function wordClip(ref) {
+  const { surah, verse: number, word } = parseRef(ref);
+  const verse = await findVerse(surah, number);
+  if (!verse) return null;
+  for (const reciter of candidates()) {
+    const clip = wordAudio(reciter, surah, verse, word - 1);
+    if (clip) return { ...clip, reciter: reciter.name };
+  }
+  return null;
+}
+
+/** "sure:ayet" için ayetin tamamı: { url, reciter }. */
+export async function verseClip(key) {
+  const [surah, number] = key.split(":").map(Number);
+  const reciter = candidates().find((r) => r.audio_base);
+  return { url: verseAudioUrl(reciter, surah, number), reciter: reciter.name };
+}
+
+/** Dersin bütün ses dosyaları, önceden indirmek için. */
+export async function lessonAudioUrls(open, steps) {
+  const clips = await Promise.all(
+    steps.map((s) => {
+      if (s.k === "dinle") return verseClip(s.v);
+      const ref = open.get(s.i).ref;
+      return ref ? wordClip(ref) : null;
+    }),
+  );
+  return [...new Set(clips.filter(Boolean).map((c) => c.url))];
+}

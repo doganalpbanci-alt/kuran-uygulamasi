@@ -50,6 +50,18 @@ const GROUPS = [
     ],
   },
   {
+    title: "Öğren bölümü",
+    items: [
+      {
+        name: "Tekrar zamanı hesabı (ts-fsrs)",
+        source: "© 2026 Open Spaced Repetition",
+        url: "https://github.com/open-spaced-repetition/ts-fsrs",
+        permission: "MIT Lisansı.",
+        license: "MIT-ts-fsrs.txt",
+      },
+    ],
+  },
+  {
     title: "Mealler ve sesler",
     items: [
       {

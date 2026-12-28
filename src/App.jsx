@@ -10,6 +10,7 @@ import BookmarksScreen from "./components/BookmarksScreen";
 import DailyRecitationsScreen from "./components/DailyRecitationsScreen";
 import AddDailyItemScreen from "./components/AddDailyItemScreen";
 import DhikrDetailScreen from "./components/DhikrDetailScreen";
+import LearnScreen from "./components/LearnScreen";
 import { getCurrentStreak, getLast7Days } from "./lib/streak";
 import { getPrefs, updatePrefs } from "./lib/prefs";
 import { isFavorite } from "./lib/favorites";
@@ -33,12 +34,13 @@ function sortEntries(entries, order) {
   );
 }
 
-function Home({ onSelectSurah, onOpenSettings, onOpenBookmarks, onOpenDaily }) {
+function Home({ onSelectSurah, onOpenSettings, onOpenBookmarks, onOpenDaily, onOpenLearn }) {
   const [streak, setStreak] = useState(getCurrentStreak);
   const [last7Days, setLast7Days] = useState(getLast7Days);
   const [order, setOrder] = useState(() => getPrefs().surahOrder);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [query, setQuery] = useState("");
+  const [learnEnabled] = useState(() => getPrefs().learnEnabled);
 
   useEffect(() => {
     setStreak(getCurrentStreak());
@@ -90,6 +92,17 @@ function Home({ onSelectSurah, onOpenSettings, onOpenBookmarks, onOpenDaily }) {
       </div>
 
       <StreakSummary streak={streak} last7Days={last7Days} />
+
+      {learnEnabled && (
+        <button
+          type="button"
+          onClick={onOpenLearn}
+          className="mt-4 flex min-h-14 items-center justify-between rounded-2xl border border-teal-600/15 bg-white/60 px-5 py-3 text-left shadow-sm dark:border-cream-200/15 dark:bg-white/5"
+        >
+          <span className="text-lg font-semibold text-ink-900 dark:text-cream-100">Öğren</span>
+          <span className="text-xs text-teal-700 dark:text-gold-500">Günlük ders · deneme</span>
+        </button>
+      )}
 
       <div className="mt-6">
         <label htmlFor="surah-search" className="sr-only">
@@ -276,6 +289,10 @@ export default function App() {
     return <SourcesScreen onBack={() => setScreen("settings")} />;
   }
 
+  if (screen === "learn") {
+    return <LearnScreen onBack={() => setScreen("home")} />;
+  }
+
   if (screen === "bookmarks") {
     return (
       <BookmarksScreen
@@ -328,6 +345,7 @@ export default function App() {
       onOpenSettings={() => setScreen("settings")}
       onOpenBookmarks={() => setScreen("bookmarks")}
       onOpenDaily={() => setScreen("daily")}
+      onOpenLearn={() => setScreen("learn")}
     />
   );
 }
