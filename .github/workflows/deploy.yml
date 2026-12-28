@@ -70,9 +70,12 @@ jobs:
             echo "::notice::Bu eski sürümde kontrol komutu yok; yalnızca derleniyor."
           fi
 
+      # Sistem kütüphaneleri ubuntu-latest'te hazır; --with-deps yavaş bir apt
+      # sunucusunda dakikalarca takılabildiği için kullanılmıyor.
       - name: Chromium
         if: steps.script.outputs.check == 'true'
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: npx playwright install --only-shell chromium
 
       # Testler derlenen `dist` üzerinde koşar; aşağıda aynı paket yüklenir.
       - name: Kontrol
