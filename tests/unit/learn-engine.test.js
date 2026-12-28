@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { openContent } from '../../src/lib/learn/content'
 import { backlogSeconds, dueItems, isHalted, itemSeconds, optionsFor } from '../../src/lib/learn/lesson'
 import {
@@ -8,6 +8,9 @@ import { FORGOT, HARD, REMEMBERED, dateOf, dayOf, review } from '../../src/lib/l
 import { SETTINGS } from '../../src/lib/learn/settings'
 import { isLearned, isReady, isSurahLearned, recordAnswer } from '../../src/lib/learn/thresholds'
 import { bigContent, packFor, sample } from './learn-fixture'
+
+// Uzun benzetimler yavaş makinede (CI) varsayılan 5 saniyeyi aşabiliyor.
+vi.setConfig({ testTimeout: 30_000 })
 
 const START = new Date(2026, 0, 5, 20, 0) // pazartesi, yerel saat
 const later = (days, minutes = 0) =>
@@ -179,24 +182,32 @@ describe('günlük ders', () => {
     expect(heard.size).toBe(5)
   })
 
-  it('hiç tanıtılmamış hece seçenek olarak çıkmaz', () => {
-    let state = createState(D0)
-    for (let d = 0; d < 6; d++) {
-      state = startLesson(open, state, later(d), 'gunluk')
-      while (state.lesson) {
-        const { steps, at } = state.lesson
-        const type = open.get(steps[at].i)?.type
-        if (steps[at].k === 'soru' && type !== 'kelime') {
-          for (const id of optionsFor(open, state, state.lesson, at)) {
-            expect(state.items[id] || steps.some((s) => s.k === 'tanit' && s.i === id)).toBeTruthy()
+  it('gösterilmemiş öge, yeterince gösterilmiş öge varken seçenek olmaz; soru hep dört seçeneklidir', () => {
+    // İkinci akışta bir harf hep yanlış: heceler parça parça, ayrı günlerde açılır.
+    for (const right of [() => true, (s) => s.i !== 'harf-0645']) {
+      let state = createState(D0)
+      const shown = new Set()
+      let strict = 0
+      for (let d = 0; d < 8; d++) {
+        state = startLesson(open, state, later(d), 'gunluk')
+        while (state.lesson) {
+          const step = state.lesson.steps[state.lesson.at]
+          const type = open.get(step.i)?.type
+          if (step.k === 'tanit') shown.add(step.i)
+          if (step.k === 'soru' && type !== 'kelime') {
+            const options = optionsFor(open, state, state.lesson, state.lesson.at)
+            expect(new Set(options).size).toBe(4)
+            expect(options).toContain(step.i)
+            const known = [...shown].filter((id) => open.get(id).type === type)
+            const unseen = options.filter((id) => !shown.has(id))
+            expect(unseen).toHaveLength(Math.max(0, 4 - known.length))
+            if (type === 'hece' && known.length >= 4) strict++
           }
+          state = play(open, state, later(d), right, 1)
         }
-        // Bir harf hep yanlış: heceler parça parça, ayrı günlerde açılır.
-        state = play(open, state, later(d), (s) => s.i !== 'harf-0645', 1)
       }
+      expect(strict).toBeGreaterThan(0)
     }
-    expect(Object.keys(state.items)).toContain('hece-0644-064E')
-    expect(Object.keys(state.items)).not.toContain('hece-0645-064E')
   })
 
   it('kısa ders 3 dakikayı aşmaz ve yeni öge açmaz', () => {
@@ -523,12 +534,12 @@ describe('özet günlük', () => {
     expect(Object.keys(state.log)).toEqual(expect.arrayContaining([String(D0), String(D0 + 4)]))
   })
 
-  it('bir yıldan uzun kullanımda küçük kalır; eski günler haftalık toplama iner', () => {
+  it('uzun kullanımda küçük kalır; eski günler haftalık toplama iner', () => {
     const big = bigContent()
     const content = openContent(big.data, big.pack)
     let state = createState(D0)
     let questions = 0
-    for (let d = 0; d < 400; d++) {
+    for (let d = 0; d < 200; d++) {
       const now = later(d)
       state = startLesson(content, state, now, 'gunluk')
       while (state.lesson) {

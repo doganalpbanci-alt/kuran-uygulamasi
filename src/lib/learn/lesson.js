@@ -185,11 +185,15 @@ export function optionsFor(open, state, lesson, at) {
     ([...it.text].some((c) => item.text.includes(c)) ? 2 : 0) +
     random();
   const same = open.items.filter((it) => it.type === item.type && it.text !== item.text);
-  // Hiç gösterilmemiş harf seçenek olarak da çıkmaz; başka seçenek yoksa mecburen çıkar.
-  const introduced = new Set(lesson.steps.filter((s) => s.k === "tanit").map((s) => s.i));
-  const known = same.filter((it) => state.items[it.id] || introduced.has(it.id));
-  return (known.length ? known : same)
-    .map((it) => [score(it), it.id])
+  // Önce gösterilmiş ögeler. Üçten azsa liste aynı parçadan, sonra kalanlardan
+  // tamamlanır: iki seçenekli soruda şansla bilmek "öğrendim" sayılırdı.
+  const introduced = new Set(
+    lesson.steps.slice(0, at).filter((s) => s.k === "tanit").map((s) => s.i),
+  );
+  const tier = (it) =>
+    state.items[it.id] || introduced.has(it.id) ? 20 : it.part === item.part ? 10 : 0;
+  return same
+    .map((it) => [tier(it) + score(it), it.id])
     .sort((a, b) => b[0] - a[0])
     .slice(0, 3)
     .concat([[0, item.id]])
