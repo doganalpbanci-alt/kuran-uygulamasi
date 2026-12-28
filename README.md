@@ -380,6 +380,26 @@ yok ama bir kısmı kaynağa erişilemediği için atlandı. Son çalıştırmad
   render edilmeden önce `main.jsx`'te uygulanır ki kayıtlı ayar bir an
   için varsayılana dönüp geri sıçramasın.
 
+## Yedekleme
+
+**Ayarlar → Yedekleme**, `quran-app:` ile başlayan bütün localStorage
+kayıtlarını tek bir JSON dosyasında indirir ve geri yükler
+(`src/lib/backup.js`). Değerler ham metin olarak taşındığı için geri
+yüklenen kayıt birebir aynıdır; sonradan eklenen `quran-app:` anahtarları
+yedeğe kendiliğinden girer. İndirilen ses ve sure dosyaları dahil değildir.
+
+Dosyada biçim sürümü, tarih ve SHA-256 sağlama toplamı bulunur. Bozuk,
+elle değiştirilmiş, yabancı ya da daha yeni sürümde alınmış dosya
+reddedilir. Geri yükleme önce mevcut ve yedekteki sayıları gösterip onay
+ister; yazma yarıda başarısız olursa eski kayıtlara döner. Yedekte
+**bulunmayan** kayıtlar silinmez: eski bir yedek, sonradan eklenmiş bir
+bölümün ilerlemesini götürmez.
+
+Uygulama açılışta tarayıcıdan kalıcı saklama ister
+(`navigator.storage.persist`); Firefox bunu izin penceresiyle sorduğu için
+orada istek yalnızca "Yedekle"ye dokununca yapılır. Ayarlar dışında bir
+kayıt varsa ve hiç yedek yoksa ya da son yedek 30 günden eskiyse Ayarlar'da kısa bir hatırlatma görünür.
+
 ## Kelime imleci
 
 Ses çalarken o an okunan kelime vurgulanır; öncesi koyu, sonrası soluk
@@ -439,8 +459,9 @@ eklentisi de bu tam yanıttan Range dilimlerini servis eder.
 
 ## GitHub Pages
 
-`.github/workflows/deploy.yml`, varsayılan dala her push'ta siteyi
-yayınlar. Depo ayarlarında **Settings → Pages → Source** mutlaka
+`.github/workflows/deploy.yml` her dalda `npm run check` çalıştırır;
+varsayılan dalda kontrol geçerse siteyi yayınlar. Önceki sürüme dönüş:
+[docs/YAYIN.md](docs/YAYIN.md). Depo ayarlarında **Settings → Pages → Source** mutlaka
 **GitHub Actions** olmalıdır.
 
 "Deploy from a branch" seçilirse GitHub depo kökünü olduğu gibi sunar;
@@ -453,11 +474,16 @@ Pages projeyi `/<depo-adı>/` altında sunduğu için build `BASE_PATH` ile
 yapılır; workflow bunu depo adından otomatik verir. Yerelde kök dizin
 kullanılır, ek bir şey gerekmez.
 
-## Build
+## Build ve kontrol
 
 ```bash
 npm run build
+npm run check   # lint + birim testleri + derleme + tarayıcı testleri
 ```
+
+Tarayıcı testleri (Playwright) derlenmiş sürümü yayındaki gibi
+`/kuran-uygulamasi/` altında açar. Chromium bulunamazsa bir kez
+`npx playwright install chromium` gerekir.
 
 ## Teknoloji
 
