@@ -18,6 +18,15 @@ Kod yazmadan önce ders ders ne öğretileceğini, hangi örneklerle ve hangi ka
 - Kitap sayfaları ve metni depoya konmaz; yalnızca kaynak ve sayfa numarası yazılır.
 - İlk 11 surede sakin nun/tenvin kaynaklı yaklaşık 20 ihfa ve idgam yeri, 15 med işareti (ön ölçüm).
 
+- Örnek kelimeleri Türkiye yazımıyla denetlemek için yerelde taslak paket: `node scripts/build-package.mjs --deneme` (çıktısı commit edilmez). Onaylı paket Word gelince üretilecek; adresler o zaman P oturumunda yeniden denetlenir.
+- Taslak ve gerçek metin belgede ve commit'te yer almaz; örnek hep adresle yazılır. Tek harf ve hece yazılabilir.
+
+## P kararları
+- Motorun yorumları onaylandı: basamak geçişi doğruluk ister, hız istemez; kelime okuma eşiği iki ayrı günde en az %90.
+- Bir günde açılacak yeni okuma kelimesi sayısı için bir sınır öner, gerekçesiyle yaz (motorda şimdi yalnızca süre sınırı var). Motor kodunu değiştirme.
+- Uygulamadaki `src/data/ogren.json` değişmez; müfredat verisi ayrı dosyada durur ve 05'te uygulamaya alınır.
+- Hoca belgeleri uygulamayı bilmeyen birine yazılır: kısa, Türkçe, yazdırılabilir (HTML ya da PDF). Kişi adı içermez. Kontrol listesinde her soru "doğru / yanlış / düzeltme" ile yanıtlanabilir.
+
 ## Yapılacaklar
 `docs/OTURUM-PLANLARI.md` 4. oturum listesi geçerlidir. Çıktılar:
 - [ ] `docs/MUFREDAT.md`: ders sırası, her dersin yeni bilgisi, ölçmesi ve kaynağı
