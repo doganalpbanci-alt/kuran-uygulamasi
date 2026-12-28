@@ -24,7 +24,7 @@ async function backup(page) {
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Yedekle', exact: true }).click(),
   ])
-  await expect(page.getByRole('status')).toContainText('indirildi')
+  await expect(page.getByRole('status')).toContainText('indiriliyor')
   expect(download.suggestedFilename()).toMatch(/^kuran-yedek-\d{4}-\d\d-\d\d\.json$/)
   return readFile(await download.path(), 'utf8')
 }
@@ -49,6 +49,7 @@ test('yedek boş bir profile yüklenince kayıtlar birebir aynıdır', async ({ 
   await openSettings(fresh)
   await upload(fresh, 'yedek.json', text)
 
+  await expect(fresh.getByRole('row', { name: 'Rutin öğesi 0 değişmez' })).toBeVisible()
   // Onaydan önce hiçbir şey yazılmaz.
   await expect(fresh.getByRole('row', { name: 'Yer işareti 0 1' })).toBeVisible()
   expect(await records(fresh)).toEqual({})
@@ -91,4 +92,20 @@ test('vazgeçince kayıtlar değişmez', async ({ page }) => {
   await page.getByRole('button', { name: 'Vazgeç' }).click()
   await expect(page.getByRole('button', { name: 'Bu yedeği yükle' })).toHaveCount(0)
   expect(await records(page)).toEqual(before)
+})
+
+test('yeni cihazda bildirim izni yoksa hatırlatma çalışıyormuş gibi görünmez', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'default' })
+  })
+  await page.goto('./')
+  const note = page.getByText('Bu cihazda bildirim izni henüz verilmedi')
+  await openSettings(page)
+  await expect(note).toHaveCount(0)
+  await page.evaluate(() => localStorage.setItem('quran-app:prefs', '{"reminderEnabled":true}'))
+  const text = await backup(page)
+  await page.evaluate(() => localStorage.removeItem('quran-app:prefs'))
+  await upload(page, 'yedek.json', text)
+  await page.getByRole('button', { name: 'Bu yedeği yükle' }).click()
+  await expect(note).toBeVisible()
 })

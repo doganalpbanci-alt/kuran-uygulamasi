@@ -38,11 +38,11 @@ async function checksumOf({ version, createdAt, data }) {
     .join("");
 }
 
-/** Yedek dosyasının metnini üretir ve yedek tarihini kaydeder. */
+/** Yedek dosyasını üretir: { text, createdAt }. Kayıtlara dokunmaz. */
 export async function createBackup(now = new Date()) {
   const createdAt = now.toISOString();
-  // Yedek tarihi yedeğin içinde de var; cihaza ise ancak dosya hazır olunca
-  // yazılıyor ki başarısız bir deneme yedek alınmış gibi görünmesin.
+  // Yedek kendi tarihini de taşır; cihaza ise indirme başlayınca
+  // recordBackup yazar ki başarısız deneme yedek alınmış gibi görünmesin.
   const data = { ...readRecords(), [LAST_BACKUP_KEY]: JSON.stringify(createdAt) };
   const backup = { version: VERSION, createdAt, data };
   const text = JSON.stringify(
@@ -50,8 +50,11 @@ export async function createBackup(now = new Date()) {
     null,
     2,
   );
+  return { text, createdAt };
+}
+
+export function recordBackup(createdAt) {
   writeJson(LAST_BACKUP_KEY, createdAt);
-  return text;
 }
 
 const isPlainObject = (v) =>
@@ -107,19 +110,20 @@ export async function readBackupFile(file) {
  * Herhangi bir yazma başarısız olursa bütün kayıtlar eski hâline döner.
  */
 export function applyBackup({ data }) {
-  const keys = Object.keys(data);
-  const before = keys.map((key) => [key, localStorage.getItem(key)]);
+  const written = []; // [anahtar, eski değer]
   try {
-    for (const key of keys) {
-      localStorage.setItem(key, data[key]);
-      if (localStorage.getItem(key) !== data[key]) throw new Error(key);
+    for (const [key, value] of Object.entries(data)) {
+      const old = localStorage.getItem(key);
+      localStorage.setItem(key, value);
+      written.push([key, old]);
     }
   } catch {
-    // Önce hepsi kaldırılıyor ki eski değerler depolama sınırına takılmasın.
+    // Yalnızca değişen kayıtlar, sondan başa geri alınıyor: her adım daha
+    // önce depolamaya sığmış bir duruma döner, hiçbir kayıt boşta kalmaz.
     try {
-      for (const key of keys) localStorage.removeItem(key);
-      for (const [key, value] of before) {
-        if (value !== null) localStorage.setItem(key, value);
+      for (const [key, old] of written.reverse()) {
+        if (old === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, old);
       }
     } catch {
       throw new BackupError(
@@ -132,9 +136,13 @@ export function applyBackup({ data }) {
   }
 }
 
-/** Onay ekranındaki sayılar; `data` verilmezse mevcut kayıtlar. */
+/**
+ * Onay ekranındaki sayılar; `data` verilmezse mevcut kayıtlar.
+ * Hiç bulunmayan kayıt null'dır: geri yüklemede ona dokunulmaz.
+ */
 export function summarize(data = readRecords()) {
   const count = (key) => {
+    if (!(PREFIX + key in data)) return null;
     try {
       return Object.keys(JSON.parse(data[PREFIX + key]) ?? {}).length;
     } catch {

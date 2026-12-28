@@ -101,6 +101,13 @@ export default function SettingsScreen({ onBack, onOpenSyncPicker }) {
               />
             </label>
 
+            {permission === "default" && prefs.reminderEnabled && (
+              <p className="mt-2 text-xs text-ink-700/60 dark:text-cream-200/60">
+                Bu cihazda bildirim izni henüz verilmedi. Hatırlatmayı kapatıp
+                yeniden açınca izin istenir.
+              </p>
+            )}
+
             {permission === "denied" && (
               <p className="mt-2 text-xs text-red-600 dark:text-red-400">
                 Bildirim izni reddedildi. Tarayıcı ayarlarından izin
