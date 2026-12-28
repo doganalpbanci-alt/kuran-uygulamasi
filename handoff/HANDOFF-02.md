@@ -28,6 +28,14 @@ otomatik ölçülen kelime verisi kurmak.
 - [ ] Önbellek geçişi
 - [ ] Ara iş: "kaldığı ayetten devam" hatası (`src/lib/progress.js` `verseIndex` alanını atıyor); testiyle birlikte düzelt, eski kayıtların biçimi okunmaya devam etsin
 
+- [ ] Diyanet Word karşılaştırması tek komut: `node scripts/compare-diyanet.mjs <dosya.docx>`; her ayeti karakter karakter karşılaştırır, farkları ayet ayet listeler. Word dosyası depoya konmaz
+
+## Word dosyası gelmeden nereye kadar
+Dosyayı kullanıcı P oturumuna verecek. O zamana kadar açık kopya **geçici** kaynaktır: veri, eşleme,
+yazı tipi, önbellek ve testler onunla hazırlanır. Karşılaştırma betiği uydurma küçük bir .docx ile
+test edilir; gerçek karşılaştırmayı P oturumu çalıştırır. Bu karşılaştırma temiz çıkmadan yeni metin
+yayımlanmaz ve oturum "bitti" sayılmaz.
+
 ## Kapsam dışı
 - Türkçe kelime anlamları (08), ders ekranları (03), quran.com verisinin taşınması (E1)
 - Arapça metni elle düzeltmek: fark kaynağa ve gerekçeye bağlanamıyorsa dur
