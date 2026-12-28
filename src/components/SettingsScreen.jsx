@@ -286,6 +286,22 @@ export default function SettingsScreen({ onBack, onOpenSyncPicker, onOpenSources
       </section>
 
       <section className="mt-4 rounded-2xl border border-teal-600/15 p-4 dark:border-cream-200/15">
+        <label className="flex min-h-11 items-center justify-between text-sm font-semibold text-ink-900 dark:text-cream-100">
+          Öğren (deneme)
+          <input
+            type="checkbox"
+            checked={prefs.learnEnabled}
+            onChange={(e) => setPrefs(updatePrefs({ learnEnabled: e.target.checked }))}
+            className="h-5 w-5 accent-teal-600"
+          />
+        </label>
+        <p className="mt-1 text-xs text-ink-700/60 dark:text-cream-200/60">
+          Ana ekrana günlük okuma dersini ekler. Şimdilik yalnızca ilk harf
+          grubu var. Kapatınca ilerlemen silinmez.
+        </p>
+      </section>
+
+      <section className="mt-4 rounded-2xl border border-teal-600/15 p-4 dark:border-cream-200/15">
         <h2 className="text-sm font-semibold text-ink-900 dark:text-cream-100">
           Senkron modu
         </h2>

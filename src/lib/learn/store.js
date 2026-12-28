@@ -1,4 +1,4 @@
-import { createState } from "./progress";
+import { createState } from "./progress.js";
 
 /**
  * Öğrenme kayıtları. İlerleme tek anahtardadır: ders adımı ile öge kaydı

@@ -1,9 +1,9 @@
 import {
   backlogSeconds, currentStage, isMeasureDay, planLesson, stepSeconds,
-} from "./lesson";
-import { FORGOT, HARD, REMEMBERED, dayOf } from "./schedule";
-import { SETTINGS } from "./settings";
-import { recordAnswer } from "./thresholds";
+} from "./lesson.js";
+import { FORGOT, HARD, REMEMBERED, dayOf } from "./schedule.js";
+import { SETTINGS } from "./settings.js";
+import { recordAnswer } from "./thresholds.js";
 
 /**
  * Ders durumu ve özet günlük. Bütün işlevler saftır: durumu alır, yenisini

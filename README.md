@@ -488,6 +488,12 @@ Tarayıcı testleri (Playwright) derlenmiş sürümü yayındaki gibi
 `/kuran-uygulamasi/` altında açar. Chromium bulunamazsa bir kez
 `npx playwright install chromium` gerekir.
 
+## Öğren (deneme)
+
+Günlük okuma dersi; Ayarlar → "Öğren (deneme)" ile açılır, varsayılan kapalıdır.
+Tekrar zamanını `ts-fsrs` hesaplar. İçerik ve kayıt biçimi:
+[docs/OGRENME-MOTORU.md](docs/OGRENME-MOTORU.md).
+
 ## Teknoloji
 
 - React + Vite

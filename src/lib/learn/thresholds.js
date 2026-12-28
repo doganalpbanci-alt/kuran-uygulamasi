@@ -1,6 +1,6 @@
-import { POSITIONS } from "./content";
-import { FORGOT, review } from "./schedule";
-import { SETTINGS } from "./settings";
+import { POSITIONS } from "./content.js";
+import { FORGOT, review } from "./schedule.js";
+import { SETTINGS } from "./settings.js";
 
 /**
  * Tek ögenin kaydı ve "öğrendim" eşikleri.

@@ -1,5 +1,5 @@
 import { createEmptyCard, fsrs } from "ts-fsrs";
-import { SETTINGS } from "./settings";
+import { SETTINGS } from "./settings.js";
 
 /**
  * Tekrar zamanı: ts-fsrs (MIT), gün çözünürlüğünde.

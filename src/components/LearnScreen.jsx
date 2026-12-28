@@ -1,0 +1,409 @@
+import { useEffect, useMemo, useState } from "react";
+import content from "../data/ogren.json";
+import { getPackage } from "../lib/packages";
+import { requestPersistence } from "../lib/backup";
+import { lessonAudioUrls } from "../lib/learn/audio";
+import { openContent } from "../lib/learn/content";
+import { isHalted, optionsFor } from "../lib/learn/lesson";
+import {
+  canResume, finishStep, fitLesson, nextDueDay, previewLesson, ratingFor, startLesson,
+} from "../lib/learn/progress";
+import { dateOf, dayOf } from "../lib/learn/schedule";
+import { MAX_NOTE, addReport, getReports, loadState, saveState } from "../lib/learn/store";
+import { isLearned } from "../lib/learn/thresholds";
+import LearnStep from "./LearnStep";
+import OfflineToggle from "./OfflineToggle";
+
+const SECTION_LABELS = {
+  isinma: "Isınma", yeni: "Yeni", olcum: "Ölçüm", okuma: "Okuma", anlama: "Anlama", dinleme: "Dinleme",
+};
+const STAGE_LABELS = {
+  1: "Harfler ve harekeler", 2: "Kurallarla kelimeler", 3: "İlk sureler", 4: "Akıcı okuma ve anlama",
+};
+const PACK_NOTES = {
+  none: "Kelime alıştırması kapalı: metin paketi yüklü değil. Paketi Ayarlar → Arapça yazımı bölümünden yükleyebilirsin.",
+  missing: "Kelime alıştırması kapalı: metin paketi bu cihazda yüklü değil. Ayarlar'dan yeniden yükle.",
+  outdated: "Kelime alıştırması kapalı: yüklü metin paketi bu sürümde geçerli değil. Ayarlar'dan yenisini yükle.",
+  unchecked: "Kelime alıştırması kapalı: metin paketi şu an denetlenemedi. İnternete bağlanıp uygulamayı yeniden aç.",
+  damaged: "Kelime alıştırması kapalı: metin paketi okunamadı. Ayarlar'dan yeniden yükle.",
+};
+const LOAD_NOTES = {
+  repaired:
+    "Öğrenme kaydının bir kısmı okunamadı. Kaydın aslı bu cihazda ayrıca saklandı ve yedeğe girer; ders okunabilen kısımla sürüyor.",
+  newer: "Öğrenme kaydı uygulamanın daha yeni bir sürümüne ait. Kaydına dokunulmadı; önce uygulamayı güncelle.",
+  blocked:
+    "Öğrenme kaydı okunamadı ve güvenli bir kopyası alınamadı (depolama dolu ya da kapalı olabilir). Kaydına dokunulmadı; yer açıp yeniden dene.",
+};
+const SAVE_ERRORS = {
+  changed: "Kayıt başka bir sekmede değişti. Son yanıtın yazılmadı; güncel kayıtla devam et.",
+  full: "Yanıtın kaydedilemedi: depolama dolu ya da kapalı. Yer açıp yeniden dokun.",
+};
+
+const CARD = "mt-4 rounded-2xl border border-teal-600/15 p-4 dark:border-cream-200/15";
+const NOTE = "text-xs text-ink-700/70 dark:text-cream-200/70";
+const ALERT = "mt-3 text-sm text-red-600 dark:text-red-400";
+const PRIMARY =
+  "min-h-12 w-full rounded-xl bg-teal-600 px-4 py-3 text-base font-medium text-cream-50 dark:bg-gold-500 dark:text-ink-900";
+const OUTLINE =
+  "min-h-12 w-full rounded-xl border border-teal-600/30 px-4 py-3 text-base text-teal-700 dark:border-cream-200/30 dark:text-cream-100";
+
+const minutes = (sec) => `yaklaşık ${Math.max(1, Math.round(sec / 60))} dk`;
+const formatDay = (day) =>
+  dateOf(day).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" });
+
+function ReportDialog({ item, step, onClose }) {
+  const [note, setNote] = useState("");
+  const [failed, setFailed] = useState(false);
+  const save = () => {
+    const saved = addReport({ item, step, note, content: content.version }, new Date());
+    if (saved) onClose(true);
+    else setFailed(true);
+  };
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
+      onClick={() => onClose(false)}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Hata bildir"
+        className="w-full max-w-sm rounded-t-2xl bg-cream-50 p-5 shadow-lg dark:bg-ink-900 sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 className="text-base font-semibold text-ink-900 dark:text-cream-100">Hata bildir</h2>
+        <p className={`mt-1 ${NOTE}`}>
+          Not bu cihazda durur ve yedek dosyasına girer; başka yere gönderilmez. Öge: {item}
+        </p>
+        <label className="mt-3 block text-sm text-ink-900 dark:text-cream-100">
+          Yanlış olan ne? (istersen boş bırak)
+          <textarea
+            value={note}
+            maxLength={MAX_NOTE}
+            onChange={(e) => setNote(e.target.value)}
+            rows={3}
+            className="mt-1 w-full rounded-xl border border-teal-600/30 bg-transparent p-3 text-base dark:border-cream-200/30"
+          />
+        </label>
+        {failed && (
+          <p role="alert" className={ALERT}>
+            Bildirim kaydedilemedi: depolama ya da bildirim listesi dolu. Yedek alıp dosyayı ilet.
+          </p>
+        )}
+        <div className="mt-3 flex flex-col gap-2">
+          <button type="button" onClick={save} className={PRIMARY}>
+            Kaydet
+          </button>
+          <button type="button" onClick={() => onClose(false)} className={OUTLINE}>
+            Vazgeç
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Dersin seslerini önceden indirme; ses bilgisi okunamıyorsa bölüm görünmez. */
+function LessonAudio({ open, steps }) {
+  const [urls, setUrls] = useState([]);
+  const key = steps.map((s) => s.v ?? s.i).join("|");
+  useEffect(() => {
+    let cancelled = false;
+    lessonAudioUrls(open, steps).then(
+      (list) => !cancelled && setUrls(list),
+      () => !cancelled && setUrls([]),
+    );
+    return () => {
+      cancelled = true;
+    };
+    // `steps` her çizimde yeni dizidir; içeriği `key` ile izleniyor.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, key]);
+  if (!urls.length) return null;
+  return (
+    <div className="mt-3">
+      <p className={NOTE}>İnternetsiz çalışacaksan dersin kâri kayıtlarını önceden indir.</p>
+      <OfflineToggle urls={urls} label="Dersin seslerini indir" />
+    </div>
+  );
+}
+
+export default function LearnScreen({ onBack }) {
+  const [pack, setPack] = useState(null);
+  const [store, setStore] = useState(() => {
+    const now = new Date();
+    return loadState(now, dayOf(now));
+  });
+  const [inLesson, setInLesson] = useState(false);
+  // Yanıt hemen kaydedilir; ekran "Devam"a kadar yanıtlanan adımda kalır.
+  const [answered, setAnswered] = useState(null); // { lesson, options, chosen }
+  const [error, setError] = useState(null);
+  const [reporting, setReporting] = useState(null);
+  const [notice, setNotice] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPackage("metin").then((p) => !cancelled && setPack(p));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const open = useMemo(() => pack && openContent(content, pack.data), [pack]);
+  const state = useMemo(
+    () => open && store.state && fitLesson(open, store.state),
+    [open, store.state],
+  );
+
+  const commit = (next) => {
+    const saved = saveState(next, store.raw);
+    setError(saved.error ?? null);
+    if (saved.error) return false;
+    setStore({ ...store, state: next, raw: saved.raw });
+    return true;
+  };
+
+  const reload = () => {
+    const now = new Date();
+    setStore(loadState(now, dayOf(now)));
+    setAnswered(null);
+    setError(null);
+  };
+
+  const begin = (kind) => {
+    const now = new Date();
+    setNotice(null);
+    requestPersistence();
+    const next = startLesson(open, state, now, kind);
+    if (next.lesson && (next === state || commit(next))) setInLesson(true);
+  };
+
+  const lesson = answered?.lesson ?? (inLesson ? state?.lesson : null);
+
+  if (lesson) {
+    const step = lesson.steps[lesson.at];
+    const choice = step.k === "soru" && open.get(step.i).type !== "kelime";
+    const options = answered?.options ?? (choice ? optionsFor(open, state, lesson, lesson.at) : undefined);
+
+    const handleDone = (answer) => {
+      const now = new Date();
+      if (!answer) {
+        commit(finishStep(open, state, now));
+      } else if (!choice) {
+        commit(finishStep(open, state, now, answer));
+      } else {
+        const { chosen, ms } = answer;
+        const rating = ratingFor(chosen === step.i, ms);
+        if (commit(finishStep(open, state, now, { rating, ms, options, chosen }))) {
+          setAnswered({ lesson, options, chosen });
+        }
+      }
+    };
+
+    return (
+      <div className="mx-auto flex h-svh w-full max-w-md flex-col px-5 pt-3 pb-5">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => {
+              setInLesson(false);
+              setAnswered(null);
+            }}
+            className="min-h-11 pr-4 text-sm text-teal-700 dark:text-gold-500"
+          >
+            ← Ara ver
+          </button>
+          <h1 className="text-base font-semibold text-ink-900 dark:text-cream-100">
+            {SECTION_LABELS[step.b]}
+          </h1>
+          <button
+            type="button"
+            onClick={() => setReporting({ item: step.i ?? step.v, step: step.k })}
+            className="min-h-11 pl-4 text-sm text-teal-700 dark:text-gold-500"
+          >
+            ⚑ Hata bildir
+          </button>
+        </div>
+        <div className="mt-1 flex items-center gap-3">
+          <progress
+            value={lesson.at}
+            max={lesson.steps.length}
+            aria-label="Ders ilerlemesi"
+            className="h-2 flex-1 overflow-hidden rounded-full bg-teal-600/10 dark:bg-white/10 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-teal-600 dark:[&::-webkit-progress-value]:bg-gold-500"
+          />
+          <span className={NOTE}>
+            {lesson.at + 1} / {lesson.steps.length}
+          </span>
+        </div>
+        {error && (
+          <div role="alert" className={ALERT}>
+            {SAVE_ERRORS[error]}
+            {error === "changed" && (
+              <button type="button" onClick={reload} className={`${OUTLINE} mt-2`}>
+                Güncel kaydı aç
+              </button>
+            )}
+          </div>
+        )}
+        {notice && (
+          <p role="status" className="mt-2 text-center text-sm text-teal-700 dark:text-gold-500">
+            {notice}
+          </p>
+        )}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-2">
+          <LearnStep
+            key={`${lesson.day}/${lesson.at}`}
+            open={open}
+            pack={pack.data}
+            step={step}
+            options={options}
+            feedback={answered}
+            onDone={(answer) => {
+              setNotice(null);
+              handleDone(answer);
+            }}
+            onNext={() => setAnswered(null)}
+          />
+        </div>
+        {reporting && (
+          <ReportDialog
+            {...reporting}
+            onClose={(saved) => {
+              setReporting(null);
+              if (saved) setNotice("Bildirimin kaydedildi; yedek dosyasına girer.");
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-full flex-col px-5 py-4">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBack}
+          className="min-h-11 pr-4 text-sm text-teal-700 dark:text-gold-500"
+        >
+          ← Geri
+        </button>
+        <h1 className="text-base font-semibold text-ink-900 dark:text-cream-100">Öğren</h1>
+        <span className="rounded-full bg-gold-500/20 px-2 py-0.5 text-xs text-ink-900 dark:text-cream-100">
+          deneme
+        </span>
+      </div>
+      {LOAD_NOTES[store.status] && (
+        <p role="alert" className={ALERT}>
+          {LOAD_NOTES[store.status]}
+        </p>
+      )}
+      {error && (
+        <div role="alert" className={ALERT}>
+          {error === "full" ? "Ders başlatılamadı: depolama dolu ya da kapalı." : SAVE_ERRORS.changed}
+          {error === "changed" && (
+            <button type="button" onClick={reload} className={`${OUTLINE} mt-2`}>
+              Güncel kaydı aç
+            </button>
+          )}
+        </div>
+      )}
+      {state && <Overview open={open} state={state} packState={pack.state} onBegin={begin} />}
+    </div>
+  );
+}
+
+/** Dersten önceki ve sonraki özet. */
+function Overview({ open, state, packState, onBegin }) {
+  const now = new Date();
+  const today = dayOf(now);
+  const resumable = canResume(state, now);
+  const daily = resumable ? null : previewLesson(open, state, now, "gunluk");
+  const short = resumable ? null : previewLesson(open, state, now, "kisa");
+  const steps = resumable ? state.lesson.steps.slice(state.lesson.at) : (daily?.steps ?? []);
+  const records = Object.values(state.items);
+  const next = nextDueDay(open, state);
+  const hasTomorrow =
+    !resumable && !daily && previewLesson(open, state, dateOf(today + 1), "gunluk") !== null;
+  const reports = getReports().length;
+  const doneToday = state.last?.day === today;
+  const sections = [...new Set(steps.map((s) => SECTION_LABELS[s.b]))].join(" · ");
+
+  return (
+    <>
+      <section className={CARD}>
+        <h2 className="text-lg font-semibold text-ink-900 dark:text-cream-100">
+          {resumable
+            ? "Yarıda kalan dersin var"
+            : daily
+              ? doneToday
+                ? "Bugün için kalan tekrarlar"
+                : "Bugünkü ders"
+              : "Bugünlük bitti"}
+        </h2>
+        {doneToday && !resumable && (
+          <p role="status" className="mt-1 text-sm text-ink-900 dark:text-cream-100">
+            Son ders: {state.last.n} sorunun {state.last.ok} tanesi doğru
+            {state.last.neu > 0 && `, ${state.last.neu} yeni öge`}.
+          </p>
+        )}
+        {steps.length > 0 && <p className={`mt-1 ${NOTE}`}>{sections}</p>}
+        {!resumable && !daily && next !== null && (
+          <p className="mt-1 text-sm text-ink-900 dark:text-cream-100">
+            {hasTomorrow
+              ? "Yarın yeni dersin hazır olacak."
+              : `Sıradaki tekrar: ${formatDay(Math.max(next, today + 1))}.`}
+          </p>
+        )}
+        {!resumable && isHalted(open, state, today) && (
+          <p className={`mt-2 ${NOTE}`}>
+            Biriken tekrar günlere yayıldı; azalana kadar yeni konu gelmeyecek.
+          </p>
+        )}
+        <div className="mt-4 flex flex-col gap-2">
+          {resumable && (
+            <button type="button" onClick={() => onBegin(state.lesson.kind)} className={PRIMARY}>
+              Derse devam et ({state.lesson.at + 1} / {state.lesson.steps.length})
+            </button>
+          )}
+          {daily && (
+            <button type="button" onClick={() => onBegin("gunluk")} className={PRIMARY}>
+              Derse başla ({minutes(daily.sec)})
+            </button>
+          )}
+          {short && short.sec < (daily?.sec ?? 0) && (
+            <button type="button" onClick={() => onBegin("kisa")} className={OUTLINE}>
+              Kısa ders, yalnızca tekrar ({minutes(short.sec)})
+            </button>
+          )}
+        </div>
+        <LessonAudio open={open} steps={steps} />
+      </section>
+
+      <section className={CARD}>
+        <h2 className="text-sm font-semibold text-ink-900 dark:text-cream-100">
+          {state.stage}. basamak: {STAGE_LABELS[state.stage]}
+        </h2>
+        <p className="mt-1 text-sm text-ink-900 dark:text-cream-100">
+          {records.length} öge çalışılıyor, {records.filter(isLearned).length} öge öğrenildi.
+        </p>
+        <p className={`mt-2 ${NOTE}`}>
+          Deneme içeriği: yalnızca ilk harf grubu. Tek harf ve hece sesleri henüz yok; o adımlar sessiz.
+        </p>
+        {packState !== "ready" && (
+          <p className="mt-2 text-sm text-ink-900 dark:text-cream-100">{PACK_NOTES[packState]}</p>
+        )}
+        {open.rejected.length > 0 && (
+          <p className={`mt-2 ${NOTE}`}>
+            {open.rejected.length} kelime, paketteki yazımı öğretilen işaretlerin dışına çıktığı için gizlendi.
+          </p>
+        )}
+        {reports > 0 && (
+          <p className={`mt-2 ${NOTE}`}>
+            {reports} hata bildirimin var. Ayarlar → Yedekle ile alınan dosyada bulunur.
+          </p>
+        )}
+      </section>
+    </>
+  );
+}

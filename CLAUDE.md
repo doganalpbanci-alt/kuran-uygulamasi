@@ -32,6 +32,8 @@ arayüz ve kullanıcıyla iletişim Türkçe.
   taklit edilir; beklenmeyen dış istek testi düşürür.
 - Kalıcı kayıtlar `quran-app:` önekiyle yazılır; o zaman yedeğe kendiliğinden girer
   (`src/lib/backup.js`).
+- Öğren bölümünün içerik ve kayıt biçimi `docs/OGRENME-MOTORU.md`'dedir; öge kimlikleri yayımlandıktan
+  sonra değişmez. Sayılar yalnızca `src/lib/learn/settings.js`'te değişir.
 
 ## Yayın
 - Varsayılan dal `claude/quran-reading-pwa-1lijrl`. Bu dala her push, kontrol

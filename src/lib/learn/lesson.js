@@ -1,7 +1,7 @@
-import { POSITIONS } from "./content";
-import { isDue } from "./schedule";
-import { SETTINGS } from "./settings";
-import { isLearned, isReady } from "./thresholds";
+import { POSITIONS } from "./content.js";
+import { isDue } from "./schedule.js";
+import { SETTINGS } from "./settings.js";
+import { isLearned, isReady } from "./thresholds.js";
 
 /**
  * Günlük dersi kurar. Adım: { b: bölüm, k: "tanit" | "soru" | "dinle",

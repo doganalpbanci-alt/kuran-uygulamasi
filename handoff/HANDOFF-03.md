@@ -31,10 +31,10 @@ Günlük dersi kuran, tekrar zamanını hesaplayan ve ilerlemeyi kaybetmeyen bö
 - [x] "Öğrendim" eşikleri ve basamak geçişi `docs/OGRENME-YONTEMI.md`'deki sayılarla, tek ayar dosyasında
 - [x] Ara verince biriken tekrarı günlere yaymak; birikim iki günlük dersi aşınca yeni konuyu durdurmak
 - [x] Kayıtlar `quran-app:` önekiyle (yedeğe kendiliğinden girer); sürüm numarası, bozuk kayıtta mevcut veriyi koruyan okuma, depolama sınırını aşmayan özet günlük (Ar-Ge tablosundaki soruları yanıtlayacak kadar: karışan ikililer, ders günleri, hatırlama oranı, birikim)
-- [ ] Yarıda kapanan dersin aynı adımdan sürmesi; aynı günde ikinci ders ve gece yarısı geçişi
-- [ ] Ders ekranı: mevcut görsel dille, telefon öncelikli, tek elle kullanılabilir, en az 44 px dokunma alanı, renk tek başına anlam taşımaz
-- [ ] Her derste "Hata bildir": ögenin kimliği ve kısa not kayda, oradan yedeğe girer
-- [ ] `docs/OGRENME-MOTORU.md`: içerik biçimi ve kayıt biçimi (04 ve 05 buna göre yazacak)
+- [x] Yarıda kapanan dersin aynı adımdan sürmesi; aynı günde ikinci ders ve gece yarısı geçişi
+- [x] Ders ekranı: mevcut görsel dille, telefon öncelikli, tek elle kullanılabilir, en az 44 px dokunma alanı, renk tek başına anlam taşımaz
+- [x] Her derste "Hata bildir": ögenin kimliği ve kısa not kayda, oradan yedeğe girer
+- [x] `docs/OGRENME-MOTORU.md`: içerik biçimi ve kayıt biçimi (04 ve 05 buna göre yazacak)
 
 ## Kapsam dışı
 - Bütün harfler, kural anlatımı, kelime anlamları, ses kaydı alma, hoca ses paketi

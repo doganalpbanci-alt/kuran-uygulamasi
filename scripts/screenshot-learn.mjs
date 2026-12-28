@@ -1,0 +1,86 @@
+// Ders ekranını telefon boyutunda, açık ve koyu temada gösterir:
+//
+//   npm run build && node scripts/screenshot-learn.mjs [paket.json]
+//
+// Paket verilmezse kelimeler uydurmadır. Görüntüler .cache/goruntu/ogren/
+// altına yazılır; gerçek paketle Diyanet metni içerdikleri için depoya girmez.
+// Paketin hangi ders kelimelerini karşıladığı da yazılır.
+// Paketin onayı yalnızca bu tarayıcıda taklit edilir.
+import { mkdir, readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { chromium, devices } from '@playwright/test'
+import { preview } from 'vite'
+import { openContent } from '../src/lib/learn/content.js'
+import { KEY, PACK, content, doStep, evening, lessonOf, manifestFor, recordAfter } from '../tests/e2e/learn-fixture.js'
+
+const pack = process.argv[2] ? await readFile(process.argv[2], 'utf8') : PACK
+const { rejected } = openContent(content, JSON.parse(pack))
+console.log(rejected.length ? `Pakette gizlenen ders kelimeleri: ${rejected.join(', ')}` : 'Bütün ders kelimeleri pakette var.')
+
+const out = new URL('../.cache/goruntu/ogren/', import.meta.url)
+await mkdir(out, { recursive: true })
+const server = await preview({ preview: { port: 4175, strictPort: true } })
+const browser = await chromium.launch()
+
+async function shoot(theme) {
+  const context = await browser.newContext({
+    ...devices['Pixel 7'], locale: 'tr-TR', timezoneId: 'Europe/Istanbul', serviceWorkers: 'block', colorScheme: theme,
+  })
+  await context.route((url) => url.hostname !== 'localhost', (route) => route.abort())
+  await context.route('**/assets/packages-*.json', (route) => route.fulfill({ json: manifestFor(pack) }))
+  const page = await context.newPage()
+  const shot = async (name) => {
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForTimeout(400)
+    const path = fileURLToPath(new URL(`${theme}-${name}.png`, out))
+    await page.screenshot({ path })
+    console.log(path)
+  }
+  const openWith = async (day, record) => {
+    await page.clock.setFixedTime(evening(day))
+    await page.goto(server.resolvedUrls.local[0])
+    await page.evaluate(([key, value]) => {
+      localStorage.setItem('quran-app:prefs', '{"learnEnabled":true}')
+      if (value) localStorage.setItem(key, value)
+    }, [KEY, record])
+    await page.reload()
+  }
+  const begin = () => page.getByRole('button', { name: /^Derse başla/ }).click()
+
+  await openWith(0)
+  await shot('1-ana-ekran')
+  await page.getByRole('button', { name: /^Öğren/ }).click()
+  await shot('2-baslangic')
+  await begin()
+  await shot('3-yeni-harf')
+  while ((await lessonOf(page)).steps[(await lessonOf(page)).at].k === 'tanit') await doStep(page)
+  await shot('4-soru')
+  const { steps, at } = await lessonOf(page)
+  await page.locator(`[data-option]:not([data-option="${steps[at].i}"])`).first().click()
+  await shot('5-yanlis')
+  await page.getByRole('button', { name: 'Hata bildir' }).click()
+  await shot('6-hata-bildir')
+
+  await openWith(6, recordAfter(6, pack))
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).click()
+  await page.getByLabel('Metin paketi seç').setInputFiles({ name: 'paket.json', mimeType: 'application/json', buffer: Buffer.from(pack) })
+  await page.getByText('Metin paketi yüklendi.').waitFor()
+  await page.getByLabel('Öğren (deneme)').scrollIntoViewIfNeeded()
+  await shot('7-ayar')
+  await page.getByRole('button', { name: '← Geri' }).click()
+  await page.getByRole('button', { name: /^Öğren/ }).click()
+  await begin()
+  await shot('8-kelime')
+  while ((await lessonOf(page)).steps[(await lessonOf(page)).at].k !== 'dinle') await doStep(page)
+  await shot('9-dinleme')
+  await doStep(page)
+  await shot('10-bitti')
+  await context.close()
+}
+
+try {
+  await Promise.all([shoot('light'), shoot('dark')])
+} finally {
+  await browser.close()
+  await server.close()
+}
