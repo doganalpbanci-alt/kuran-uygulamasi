@@ -273,6 +273,22 @@ test('bozuk kaydın aslı saklanır ve söylenir; dolu depolamada adım ilerleme
   await expect(page.getByText('1 / 16')).toBeVisible()
 })
 
+test('ses bilgisi internet gelince yeniden aranır', async ({ page, context }) => {
+  await approve(context)
+  await page.clock.setFixedTime(evening(6))
+  await page.goto('./')
+  await seed(page, { ...ENABLED, [KEY]: recordAfter(6) })
+  await page.reload()
+  await install(page)
+  await context.route('**/data/surah-*.json*', (route) => route.abort())
+  await openLearn(page)
+  await start(page)
+  await expect(page.getByText('Ses bilgisi bu cihazda yok')).toBeVisible()
+  await context.unroute('**/data/surah-*.json*')
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(page.getByRole('button', { name: /Dinle/ })).toBeEnabled()
+})
+
 test.describe('çevrimdışı', () => {
   test.use({ serviceWorkers: 'allow' })
 

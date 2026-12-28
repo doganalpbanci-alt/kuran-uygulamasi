@@ -47,6 +47,8 @@ export function useClipPlayer() {
 
       audio.addEventListener("error", fail);
       audio.addEventListener("ended", finish);
+      // Telefon araya girince (arama, kulaklık çıkması) ses kendiliğinden durur.
+      audio.addEventListener("pause", finish);
       // Sayfa arkadayken kare çizilmez; kelimenin sonu buradan da denetlenir.
       audio.addEventListener("timeupdate", () => {
         if (audio.currentTime * 1000 >= end) finish();

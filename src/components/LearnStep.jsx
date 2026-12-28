@@ -33,12 +33,20 @@ function ListenButton({ load, label }) {
 
   useEffect(() => {
     let cancelled = false;
-    load().then(
-      (c) => !cancelled && setClip(c),
-      () => !cancelled && setUnread(true),
-    );
+    const find = () =>
+      load().then(
+        (c) => {
+          if (cancelled) return;
+          setClip(c);
+          setUnread(false);
+        },
+        () => !cancelled && setUnread(true),
+      );
+    find();
+    window.addEventListener("online", find);
     return () => {
       cancelled = true;
+      window.removeEventListener("online", find);
     };
     // Her adım kendi bileşenini kurar; `load` adım boyunca değişmez.
     // oxlint-disable-next-line react-hooks/exhaustive-deps

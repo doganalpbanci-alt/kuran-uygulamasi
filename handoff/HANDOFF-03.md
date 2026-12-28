@@ -41,17 +41,52 @@ Günlük dersi kuran, tekrar zamanını hesaplayan ve ilerlemeyi kaybetmeyen bö
 - Ara işler listesindeki yazı tipi ayarı
 
 ## Bitiş noktası
-- [ ] 60 günlük sanal kullanım (düzenli, atlanan günler, iki haftalık ara, hep yanlış, hep doğru): günlük yük sınırı hiç aşılmıyor, takılı kalan öge yok
-- [ ] Yarıda kapatılan ders kaldığı yerden sürüyor (tarayıcı testi)
-- [ ] İnternetsizken metin, tekrar ve önceden indirilen sesler çalışıyor; eksik ses açıkça söyleniyor
-- [ ] İlerleme yedekten birebir geri geliyor
-- [ ] Telefon boyutunda bir ders baştan sona hatasız tamamlanıyor; görüntüler açık ve koyu temada
-- [ ] Anahtar kapalıyken mevcut ekranlar aynı (önce/sonra görüntüleri)
-- [ ] `npm run check` geçiyor; bağımsız inceleme ve `/code-review` temiz
+- [x] 60 günlük sanal kullanım (düzenli, atlanan günler, iki haftalık ara, hep yanlış, hep doğru): günlük yük sınırı hiç aşılmıyor, takılı kalan öge yok
+- [x] Yarıda kapatılan ders kaldığı yerden sürüyor (tarayıcı testi)
+- [x] İnternetsizken metin, tekrar ve önceden indirilen sesler çalışıyor; eksik ses açıkça söyleniyor
+- [x] İlerleme yedekten birebir geri geliyor
+- [x] Telefon boyutunda bir ders baştan sona hatasız tamamlanıyor; görüntüler açık ve koyu temada
+- [x] Anahtar kapalıyken mevcut ekranlar aynı (önce/sonra görüntüleri)
+- [x] `npm run check` geçiyor; bağımsız inceleme ve `/code-review` temiz
 
 ## Senin test adımların
 1. Ayarlar → "Öğren (deneme)" → aç; ana ekranda "Öğren"e dokun, dersi bitir.
 2. Ertesi gün yeniden aç → dünkünün tekrarı geliyor.
 
 ## Sonuç
-*(oturum sonunda doldurulur)*
+**Yapıldı (2026-12-28).** Ders motoru, "Öğren" ekranı ve 1. harf grubundan deneme içeriği (4 harf, 9 hece,
+5 kelime adresi) hazır. Yayın P oturumunda.
+
+### Kanıt
+| Bitiş maddesi | Kanıt |
+|---|---|
+| 60 günlük kullanım | `tests/unit/learn-engine.test.js`: 5 senaryo × 3 içerik (örnek, paketsiz örnek, 558 ögelik uydurma), günde üç ders denemesi. Günlük yük hiçbir gün 900 sn'yi aşmadı; zamanı gelen her öge soruldu. 250 günlük ek test: hızlı da yavaş da okuyan her ögeye ulaşıyor. Yük, adım başına **tahmini** süredir |
+| Yarıda kapatılan ders | `tests/e2e/learn.spec.js`: aynı adım, aynı seçenekler; "Devam"dan önce kapatılan yanıt da kayıtlı; ertesi gün arkadan dönüş |
+| İnternetsiz | Service worker'lı test: ağ kesikken metin, tekrar ve indirilen üç kelime sesi çalışıyor; silinen dördüncü için "Bu ses indirilmemiş ve internet yok" |
+| Yedek | Yarım ders ve hata bildirimi boş profile birebir geri geliyor, ders aynı adımdan sürüyor |
+| Telefonda tam ders | Pixel 7 boyutunda harfli ve kelimeli ders baştan sona; ders düğmeleri en az 44 px. Görüntüler açık ve koyu: `npm run build && node scripts/screenshot-learn.mjs` |
+| Anahtar kapalıyken | Önceki sürümle (`a916045`) yan yana, açık ve koyu temada piksel karşılaştırması: ana ekran, günlük okumalar, yer işaretleri ve okuma ekranı **aynı**. Farklı olan iki ekran: Ayarlar (yeni anahtar) ve Kaynaklar (`ts-fsrs` lisans satırı) |
+| Kontrol | `npm run check`: lint temiz, 150 birim, 38 tarayıcı testi geçti |
+| İnceleme | Bağımsız inceleme ve art arda `/code-review` turları; bulunan hatalar düzeltilip testle kapatıldı |
+
+### Kararlar
+- **Harf ve hece alıştırması görsel eşleştirmedir** ("bu harfin kelime ortasındaki hâlini seç"). Ses ve onaylı harf adı
+  olmadığı için ad ya da okunuş yazılmadı. Biçimler Unicode ArabicShaping tablosundan, çizim yazı tipindendir.
+- **Metin kapısı:** kelimede öğretilmemiş tek işaret varsa o kelime gizlenir (yanlış göstermek yerine).
+- **Basamak ve ön koşul hız istemez**, "öğrenildi" ister. Yoksa 3 saniyeden yavaş ama doğru okuyan ilk basamakta kalırdı.
+- **"İki günlük ders"**, iki dersin tekrara ayrılan süresi olarak yorumlandı (1. basamakta 20 dk).
+- **Kelime okuma eşiği** yöntemde yoktu: iki ayrı günde en az %90 doğru.
+- **Gece yarısı:** dün başlayan ders bitince yeni günün dersi 4 saat sonra açılır; ertesi güne kalan yarım ders kapanır.
+- `ts-fsrs` 5.4.2: 6.x Node 24 istiyor, yayın Node 22 kullanıyor.
+- `kural` ve `anlam` motorda hazır ama ekranı yok; test bunların içeriğe erken girmesini engeller (06 ve 08-09).
+
+### Kalan
+- Gerçek metin paketiyle denenmedi (bu oturumda yok). 5 kelimenin pakette kapıdan geçtiğini
+  `node scripts/screenshot-learn.mjs paket.json` ilk satırda söyler.
+- Gerçek telefonda ve gerçek kâri sesiyle denenmedi; testte sessiz kayıt kullanıldı.
+
+### Not (P'ye öneri)
+- `src/data/packages.json` şu an boş (`metin: null`): onaylı paket eklenene kadar kullanıcı yalnızca harf ve hece görür,
+  birkaç gün sonra zamanı gelen tekrar olmayan günler çıkar.
+- Yeni okuma kelimesinde günlük sayı sınırı yok, yalnızca süre sınırı var. 04 çok kelime eklerse sınır gerekebilir.
+- Kural eşiğinde örnekler bitince baştan sayılıyor; 06'da kural başına 20 ve üstü örnek iyi olur.
