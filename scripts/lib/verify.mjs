@@ -3,9 +3,8 @@ import { alignReadings, reading } from './compare.mjs'
 import { EXPLAINED, LETTER_DIFFERENCES } from './explained.mjs'
 import { splitByWords } from './words.mjs'
 
-/** Sure başındaki kesik harfler: Medine metninde ilk kelime harekesizdir. */
-export const isMuqattaa = (key, medina) =>
-  key.endsWith(':1') && !/[\u064b-\u0650]/.test(medina.split(' ')[0])
+/** Kesik harfler: Medine metninde ayetin ilk kelimesi harekesizdir. */
+export const isMuqattaa = (medina) => !/[\u064b-\u0650]/.test(medina.split(' ')[0])
 
 /** Elifsiz harf iskeleti; taşıyıcısı farklı hemzeler taşıyıcı harfe iner. */
 const letters = (text) =>
@@ -32,7 +31,7 @@ export function crossCheck(verses, tanzil) {
     }
     let pairs
     try {
-      pairs = alignReadings(reading(text, 'tr'), reading(medina, 'medina'), isMuqattaa(key, medina))
+      pairs = alignReadings(reading(text, 'tr'), reading(medina, 'medina'), isMuqattaa(medina))
     } catch (err) {
       unexplained.push(`${key}: ${err.message}`)
       continue
@@ -54,17 +53,23 @@ export function crossCheck(verses, tanzil) {
   return { rules, explained, letterDiffs, unexplained }
 }
 
-/** Metnin kendi içindeki tutarlılığı: her harf harekeli, cezimli ya da uzatma. */
+/** Metnin kendi içindeki tutarlılığı: her harf tek harekeli, cezimli ya da uzatma. */
 export function selfCheck(verses, tanzil) {
   const problems = []
   for (const [key, text] of verses) {
-    if (isMuqattaa(key, tanzil.get(key) ?? 'َ') || key === '42:2') continue
+    // Kesik harfler (ilk kelime) harekesizdir; ayetin kalanı denetlenir.
+    const from = isMuqattaa(tanzil.get(key) ?? 'َ') ? clusters(`${text} `).findIndex(([c]) => c === ' ') : 0
     const sounds = reading(text, 'tr')
     sounds.forEach((s, i) => {
-      if (!s.v && !s.q && !sounds[i + 1]?.s) {
+      if (s.at >= from && !s.v && !s.q && !sounds[i + 1]?.s) {
         problems.push(`${key}: harekesiz harf (${s.c}, ${clusters(text)[s.at].join('')})`)
       }
     })
+    for (const [c, marks] of clusters(text)) {
+      if (marks.match(/[\u064b-\u0650\u0652\u0656\u0670]/g)?.length > 1) {
+        problems.push(`${key}: bir harfte birden çok hareke (${c}${marks})`)
+      }
+    }
     if (/ {2}|^ | $/.test(text)) problems.push(`${key}: fazla boşluk`)
   }
   return problems
@@ -75,7 +80,7 @@ export function splitAll(verses, corpus) {
   const out = new Map()
   for (const [key, words] of corpus) {
     const texts = words.map((w) => w.text)
-    out.set(key, splitByWords(verses.get(key), texts, isMuqattaa(key, texts.join(' '))))
+    out.set(key, splitByWords(verses.get(key), texts, isMuqattaa(texts[0])))
   }
   return out
 }

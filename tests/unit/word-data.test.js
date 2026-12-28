@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import index from '../../src/data/index.json'
 import kelime from '../../src/data/kelime.json'
 import { withTurkishText } from '../../src/lib/arabicText'
-import { getReciter, getTimedWords } from '../../src/lib/recitation'
+import { getReciter, getTimedWords, resumeTime, verseSpan } from '../../src/lib/recitation'
 import { wordAudio, wordStems } from '../../src/lib/words'
 
 const surah = (id) =>
@@ -52,6 +52,20 @@ describe('kelime dizini', () => {
     })
     const untimed = { ...verse, timings: { 7: [-1, -1] } }
     expect(wordAudio(reciter, 1, untimed, 0)).toBeNull()
+  })
+})
+
+describe('kesintisiz tilavette kalınan yer', () => {
+  it('aynı kâride saniyeden, başka kâride aynı ayetin başından sürer', () => {
+    const verses = surah(67)
+    const saved = { contTime: 240, contReciter: 10, contVerse: 20 }
+    expect(resumeTime(saved, verses, 10)).toBe(240)
+    const verse = verses.find((v) => v.verse_number === 20)
+    const other = resumeTime(saved, verses, 8)
+    expect(other).toBe(verseSpan(verse, 8)[0] / 1000)
+    expect(other).toBeGreaterThan(300)
+    expect(resumeTime({ verseNumber: 5 }, verses, 8)).toBe(0)
+    expect(resumeTime(null, verses, 8)).toBe(0)
   })
 })
 

@@ -7,30 +7,41 @@ paketinden** okunur. Gerekçe: [KAYNAKLAR.md](KAYNAKLAR.md).
 ```bash
 node scripts/compare-diyanet.mjs <dosya.docx>            # ayet ayet, karakter karakter fark listesi
 node scripts/build-package.mjs <dosya.docx>              # denetler, .cache/paket/ altına yazar
-npm run build && node scripts/screenshot-package.mjs     # Fâtiha ve Bakara telefon görüntüsü
+npm run build && node scripts/screenshot-package.mjs <paket.json>   # Fâtiha ve Bakara görüntüsü
 node scripts/build-package.mjs <dosya.docx> --onayla     # özeti src/data/packages.json'a yazar
 ```
 - Asıl kaynak Word'dür. Açık kopya yalnızca ayet sınırını bulmaya ve iki anlamlı kodları
   (ör. U+06DC: ط durağı ya da sekte sîni) ayırmaya yarar.
-- Word açık kopyadan ayrılıyorsa paket üretilmez. Her fark için gerekçe `--gerekce farklar.json`
-  (`{"2:259": "gerekçe"}`) ile verilir; metin yine Word'den alınır.
+- Karşılaştırma açıklanacak her şeyi köşeli ayraçlı bir anahtarla listeler; liste boş değilse paket
+  üretilmez. Her madde için gerekçe `--gerekce farklar.json` (`{"2:259": "gerekçe"}`) ile verilir.
+  Gerekçe metni değiştirmez; metin yine Word'den alınır.
+
+  | Anahtar | Anlamı |
+  |---|---|
+  | `2:259` | ayetin metni açık kopyadan farklı |
+  | `numara 2:5` / `numaralar` | ayetin sonunda numarası yok ya da yanlış / belgede hiç numara yok |
+  | `başlık 2:1` | sure başında "sure adı + besmele" dışında bir şey var |
+  | `başlıklar` | sure adları beklenenden farklı yazılmış (tamamı listelenir, tek tek bak) |
+  | `simgeler` | yazı tipine özel, okunamayan karakter; altında durak işareti olabilir |
 - Farktan sayılmayanlar: yaslama uzatması, görünmez denetimler, Hamdullah/standart kod farkı, aynı
-  harfteki işaretlerin yazılış sırası.
+  harfteki işaretlerin yazılış sırası. Atılan noktalama ve süsler sayılarıyla yazılır (ör. secde U+06E9).
+- Word'ün gerçek düzeni henüz görülmedi; numara ya da başlık biçimi farklıysa bu maddeler çıkar.
 - `--onayla`dan sonra commit ve yayın gerekir. Paket dosyasının kendisi **commit edilmez**.
 - Aynı gün aynı Word'den üretilen paket birebir aynıdır. Sürüm tarihi içerdiği için başka gün
-  üretilenin özeti farklıdır: kullanıcıya, onaylanan dosyanın kendisi verilir.
+  üretilenin özeti farklıdır. Dosya adı tarih ve özet taşır: kullanıcıya onaylanan dosyanın kendisi verilir.
 
 ## Doğruluk kapısı
 | Kapı | Ne yakalar |
 |---|---|
-| Word karşılaştırması | Kaynaktan farklı her karakter |
+| Word karşılaştırması | Kaynaktan farklı her karakter; yanlış ayet numarası, sure sınırında fazlalık, okunamayan simge |
 | Tanzil ile okunuş karşılaştırması | Harf, hareke, şedde ve uzunluk hatası (iki yazım ortak ses dizisine çevrilir) |
-| İç tutarlılık | Harekesiz ve cezimsiz kalmış harf, fazla boşluk |
+| İç tutarlılık | Harekesiz ya da çift harekeli harf, fazla boşluk |
 | Kelime sınırı | 77.429 kelimenin hepsinin karşılığı; parçaların birleşimi metnin aynısı |
 | SHA-256 (uygulamada) | Onaylanandan tek bayt farklı dosya; her açılışta yeniden denetlenir |
 
-**Tanzil'in göremediği:** baştaki elifin harekesi (275 yer), med işareti, secavend ve küçük nûn.
-Bunları yalnızca Word karşılaştırması denetler.
+**Tanzil'in göremediği:** baştaki elifin harekesi (275 yer), med işaretinin yokluğu, secavend, küçük nûn
+ve okunuşu değiştirmeyen yazım farkları (uzatma harfi önünde üstün ↔ küçük elif, esre ↔ çeker). Bunları
+yalnızca Word karşılaştırması denetler; asıl kapı odur.
 
 ## Ölçümler (açık kopya, `ccc6caa`; 2026-12-28)
 - 6.236 ayet, 77.429 kelime; açıklanamayan fark 0.
@@ -40,7 +51,8 @@ Bunları yalnızca Word karşılaştırması denetler.
   böler: 2:181, 8:6, 13:37, 37:130.
 - Elif dışında harf farkı 40 ayette (ön ölçüm 42 idi); 16 ayette okunuş farkı tek tek açıklandı.
   Gerekçeler: `scripts/lib/explained.mjs`. Kural ile açıklananlar: `scripts/lib/compare.mjs` `RULES`.
-- 20.000 rastgele hareke bozma denemesinde, med ve baş elif harekesi dışındaki her bozma yakalandı.
+- 20.000 rastgele hareke bozmasının 19.713'ünü Tanzil ve iç denetim yakaladı; kaçan 287'si yukarıdaki
+  türlerdendir (`node scripts/measure-checks.mjs`, her çalıştırmada rastgele).
 
 ## İşaretlerin görünümü (Scheherazade New)
 Metindeki bütün işaretlerin karşılığı var; kutu çıkan işaret yok. Hamdullah yazı tipiyle yan yana

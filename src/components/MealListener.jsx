@@ -26,7 +26,7 @@ export default function MealListener({ surah, verses, translationId }) {
 
   const handleEnded = useCallback(() => {
     markSurahCompleted(surah.id);
-    clearProgress(surah.id);
+    clearProgress(surah.id, ["mealTime"]);
   }, [surah.id]);
 
   const player = useAudioPlayer({ onEnded: handleEnded });
@@ -77,12 +77,13 @@ export default function MealListener({ surah, verses, translationId }) {
 
   useEffect(() => {
     if (!restoredRef.current || currentTime <= 0) return;
-    const id = setTimeout(
-      () => saveProgress(surah.id, { mealTime: currentTime }),
-      1000,
-    );
+    const id = setTimeout(() => {
+      // Bitince silinen konum, bekleyen kayıtla geri gelmesin.
+      if (audioRef.current?.ended) return;
+      saveProgress(surah.id, { mealTime: currentTime });
+    }, 1000);
     return () => clearTimeout(id);
-  }, [currentTime, surah.id]);
+  }, [currentTime, surah.id, audioRef]);
 
   return (
     <>

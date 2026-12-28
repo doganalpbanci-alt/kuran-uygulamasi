@@ -1,9 +1,9 @@
 // Yereldeki metin paketini gerçek uygulamada, telefon boyutunda gösterir:
 //
-//   npm run build && node scripts/screenshot-package.mjs [paket.json]
+//   npm run build && node scripts/screenshot-package.mjs <paket.json>
 //
-// Paket verilmezse .cache/paket/kuran-metin-paketi.json kullanılır. Görüntüler
-// .cache/goruntu/ altına yazılır; Diyanet metni içerdikleri için depoya girmez.
+// Görüntüler .cache/goruntu/ altına yazılır; Diyanet metni içerdikleri için
+// depoya girmez.
 // Paketin onayı yalnızca bu tarayıcıda taklit edilir; src/data/packages.json
 // değişmez.
 import { mkdir, readFile } from 'node:fs/promises'
@@ -12,7 +12,11 @@ import { chromium, devices } from '@playwright/test'
 import { preview } from 'vite'
 import { sha256 } from './lib/sources.mjs'
 
-const file = process.argv[2] ?? fileURLToPath(new URL('../.cache/paket/kuran-metin-paketi.json', import.meta.url))
+const file = process.argv[2]
+if (!file) {
+  console.error('Kullanım: node scripts/screenshot-package.mjs <paket.json>')
+  process.exit(2)
+}
 const pack = await readFile(file, 'utf8')
 const out = new URL('../.cache/goruntu/', import.meta.url)
 await mkdir(out, { recursive: true })

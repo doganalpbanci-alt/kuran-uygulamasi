@@ -20,23 +20,23 @@ const FROM_WORD = Object.fromEntries(Object.entries(TO_WORD).map(([a, b]) => [b,
 
 export const toWordCodes = (text) => [...text].map((c) => TO_WORD[c] ?? c).join('')
 
-// Ayet numarası, süs, ayraç ve yazı tipine özel simgeler: metin değildir.
+// Metin olmayan ayraçlar. Boşluk, rakam ve ayraç dışındakiler sayılıp raporlanır.
 const SEPARATOR = /[\s\u00a0\u2000-\u200b\u202f\u3000\ue000-\uf8ff\ufd3e\ufd3f\u06dd\u06de\u06e9\u0660-\u0669\u06f0-\u06f9\d()[\]{}*.,:;«»"'\-–—/|_﴿﴾]+/
+const EXPECTED_SEPARATOR = /[\s\u00a0\u2000-\u200b\u202f\u3000\ufd3e\ufd3f\u06dd\u0660-\u0669\u06f0-\u06f9\d()[\]{}﴿﴾]/
+const PRIVATE_USE = /[\ue000-\uf8ff]/
 // Yalnızca görünmez yön ve birleştirme denetimleri.
 const INVISIBLE = /[\u200c-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u00ad]/g
 
-/**
- * Karşılaştırmada fark sayılmayanlar: sayfa yaslama uzatması (işaret taşıyan
- * uzatma harfin parçasıdır, kalır), görünmez denetimler ve aynı harf
- * üzerindeki işaretlerin yazılış sırası (Unicode'a göre eşdeğer).
- */
-const plain = (text) =>
-  text
-    .replace(INVISIBLE, '')
-    .replace(/\u0640+(?=[\u064b-\u065f])/g, TATWEEL)
-    .replace(/\u0640(?![\u064b-\u065f])/g, '')
+/** Sayfa yaslama uzatmasını atar; işaret taşıyan uzatma harfin parçasıdır, kalır. */
+const unjustified = (text) =>
+  text.replace(/\u0640+(?=[\u064b-\u065f])/g, TATWEEL).replace(/\u0640(?![\u064b-\u065f])/g, '')
 
-const wordForm = (text) => plain(text).normalize('NFC')
+/**
+ * Karşılaştırmada fark sayılmayanlar: sayfa yaslama uzatması, görünmez
+ * denetimler ve aynı harf üzerindeki işaretlerin yazılış sırası (Unicode'a
+ * göre eşdeğer).
+ */
+const wordForm = (text) => unjustified(text.replace(INVISIBLE, '')).normalize('NFC')
 /** Standart kodlu metnin karşılaştırma biçimi. */
 export const comparable = (text) => wordForm(toWordCodes(text))
 
@@ -91,48 +91,62 @@ function backtrack(trace, n, m) {
   return pairs.reverse()
 }
 
+const isDigits = (piece) => {
+  const digits = [...piece]
+    .map((c) => {
+      const code = c.codePointAt(0)
+      return code >= 0x660 && code <= 0x669 ? code - 0x660 : code >= 0x6f0 && code <= 0x6f9 ? code - 0x6f0 : c
+    })
+    .join('')
+    .match(/\d+/)
+  return digits ? Number(digits[0]) : null
+}
+
 /**
- * guide: Map("sure:ayet" → metin). Dönen:
- *   verses:   Map("sure:ayet" → Word'deki metin, standart kodla)
- *   diffs:    [{ key, word, guide }] karakteri farklı ayetler
- *   numbers:  Word'deki ayet numaralarından kaçı ayet sınırına oturuyor
- *   headings: ayetlerin dışında kalan parçalar (sure adı, besmele…)
+ * guide: Map("sure:ayet" → metin); names: { [sure]: Arapça adı }. Dönen:
+ *   verses: Map("sure:ayet" → Word'deki metin, standart kodla)
+ *   issues: [{ key, text }] — ayet metni farkları ile Word'de açıklanması
+ *           gereken her şey. Boş değilse metin onaylanamaz.
+ *   notes:  bilgi satırları (atılan ayraçlar, başlık sayısı…)
+ *
+ * issues anahtarları: "2:259" (metin farkı), "numara 2:5", "numaralar",
+ * "başlık 2:1", "başlıklar", "simgeler".
  */
-export function readDiyanet(text, guide) {
+export function readDiyanet({ text, symbols = 0 }, guide, names = {}) {
   // Belge Hamdullah kodlu değil de standart kodluysa aynı koda getirilir.
   if (text.includes('\u0656')) text = toWordCodes(text)
-  const doc = []
-  const numberAfter = [] // parçadan sonraki ayet numarası (varsa)
+
+  const doc = [] // ham parçalar
+  const numberAfter = [] // parçadan sonraki sayılar
+  const dropped = new Map()
   for (const piece of text.split(new RegExp(`(${SEPARATOR.source})`, 'u'))) {
+    if (!piece) continue
     if (new RegExp(`^${SEPARATOR.source}$`, 'u').test(piece)) {
-      const digits = [...piece.normalize('NFKC')].map((c) => {
-        const code = c.codePointAt(0)
-        return code >= 0x660 && code <= 0x669 ? code - 0x660 : code >= 0x6f0 && code <= 0x6f9 ? code - 0x6f0 : c
-      }).join('').match(/\d+/)
-      if (digits && doc.length) numberAfter[doc.length - 1] ??= Number(digits[0])
-    } else if (plain(piece)) doc.push(plain(piece))
+      for (const c of piece) if (!EXPECTED_SEPARATOR.test(c)) dropped.set(c, (dropped.get(c) ?? 0) + 1)
+      const number = isDigits(piece)
+      if (number !== null && doc.length) (numberAfter[doc.length - 1] ??= []).push(number)
+    } else if (wordForm(piece)) doc.push(piece)
   }
   const tokens = [] // { key, text }
   for (const [key, verse] of guide) {
     for (const t of verse.split(' ')) if (t) tokens.push({ key, text: t })
   }
+  const keys = [...guide.keys()]
+  const nextKey = new Map(keys.map((k, i) => [k, keys[i + 1] ?? null]))
+  const surahOf = (key) => key.split(':')[0]
 
   const G = tokens.map((t) => skeleton(t.text))
   const W = doc.map(skeleton)
-  const pairs = commonPairs(G, W)
-
-  // Her Word parçası hangi ayete ait? Eşleşenler belli; aradakiler komşudan.
   const owner = Array(doc.length).fill(null)
-  for (const [g, w] of pairs) owner[w] = g
-  const surah = (g) => tokens[g].key.split(':')[0]
-  const startsSurah = (g) => g === tokens.length || g === 0 || surah(g) !== surah(g - 1)
+  for (const [g, w] of commonPairs(G, W)) owner[w] = g
+  const startsSurah = (g) =>
+    g === tokens.length || g === 0 || surahOf(tokens[g].key) !== surahOf(tokens[g - 1].key)
 
-  const headings = []
-  // Ayetin Word'deki parçaları, belge sırasıyla (doc içindeki yerleri).
-  const parts = new Map([...guide.keys()].map((k) => [k, []]))
-  // Başlıktaki bir kelime ayetinkiyle aynıysa (sure adı, ilk kelimeyle aynı)
-  // eşleme yanlış kopyayı seçebilir. Fazlalık bloğu bu durumda sağa ya da
-  // sola kaydırılıp sure sınırına oturtulur; kayan kelimeler birebir aynıdır.
+  const parts = new Map(keys.map((k) => [k, []])) // ayet → doc içindeki yerler
+  // Başlıktaki bir kelimenin harfleri ayetinkiyle aynıysa (sure adı, ilk
+  // kelimeyle aynı) eşleme yanlış kopyayı seçebilir. Fazlalık bloğu bu durumda
+  // sağa ya da sola kaydırılıp sure sınırına oturtulur. Kayan kelimeler de
+  // aşağıda karakter karakter karşılaştırılır.
   for (let w = 0; w < doc.length; w++) {
     if (owner[w] !== null) continue
     let end = w
@@ -154,6 +168,15 @@ export function readDiyanet(text, guide) {
     w = end
   }
 
+  const besmele = guide.has('1:1') ? guide.get('1:1').split(' ').map(comparable) : []
+  const besmeleAt = (from, to) => {
+    for (let i = to - besmele.length; i >= from; i--) {
+      if (besmele.length && besmele.every((t, k) => wordForm(doc[i + k]) === t)) return i
+    }
+    return -1
+  }
+  const hasNumbers = numberAfter.some(Boolean)
+  const headings = [] // { key, from, to }
   for (let w = 0; w < doc.length; w++) {
     if (owner[w] !== null) {
       parts.get(tokens[owner[w]].key).push(w)
@@ -162,60 +185,127 @@ export function readDiyanet(text, guide) {
     let end = w
     while (end < doc.length && owner[end] === null) end++
     const g = w ? owner[w - 1] + 1 : 0
-    if ((owner[end] ?? tokens.length) === g && startsSurah(g)) {
-      headings.push({ before: tokens[g]?.key ?? 'son', text: doc.slice(w, end).join(' ') })
-    } else {
-      // Ayet içindeki fazlalık ya da değişmiş kelime: o ayetin farkıdır.
-      const own = parts.get(tokens[Math.min(g, tokens.length - 1)].key)
-      for (let i = w; i < end; i++) own.push(i)
+    // Ayet numarası, fazla kelimenin önceki ayete mi sonrakine mi ait olduğunu
+    // gösterir: numaradan önce gelen önceki ayettendir.
+    let key = tokens[g]?.key ?? null
+    const previous = g ? tokens[g - 1].key : null
+    if (previous && key !== previous && hasNumbers && !numberAfter[w - 1]) key = previous
+    let i = w
+    while (i < end) {
+      const opensSurah = key === null || key.endsWith(':1')
+      if (opensSurah && !(key && parts.get(key).length)) {
+        // Sure başlığı: ad + besmele. Besmeleden sonrası ayetindir.
+        const at = besmeleAt(i, end)
+        const replaced = (owner[end] ?? tokens.length) - tokens.findIndex((t) => t.key === key)
+        const to = at >= 0 && key !== '1:1' ? at + besmele.length : key === null || replaced <= 0 ? end : Math.max(i, end - replaced)
+        if (to > i) headings.push({ key, from: i, to })
+        i = to
+        if (i >= end) break
+      }
+      if (key === null) break
+      parts.get(key).push(i)
+      if (numberAfter[i]) key = nextKey.get(key)
+      i++
     }
     w = end - 1
   }
 
+  const issues = []
+  const notes = []
   const verses = new Map()
-  const diffs = []
-  const numbers = { ok: 0, wrong: 0 }
   for (const [key, expected] of guide) {
     const own = parts.get(key)
     const raw = own.map((i) => doc[i]).join(' ')
-    const number = numberAfter[own.at(-1)]
-    if (number !== undefined) numbers[number === Number(key.split(':')[1]) ? 'ok' : 'wrong']++
     if (wordForm(raw) === comparable(expected)) {
       // Karakterler aynı (kod ve işaret sırası dışında): standart kodlu hâli.
       verses.set(key, expected)
     } else {
-      const word = fromWordCodes(raw, expected)
+      const word = own
+        .map((i) => fromWordCodes(doc[i], owner[i] === null ? '' : tokens[owner[i]].text))
+        .join(' ')
+      if (comparable(word) !== wordForm(raw)) throw new Error(`${key}: Word metni standart koda çevrilemedi`)
       verses.set(key, word)
-      diffs.push({ key, word, guide: expected })
+      issues.push({ key, text: describeDiff(key, word, expected) })
     }
   }
-  return { verses, diffs, headings, numbers }
+
+  // Ayet numaraları: her ayetin son kelimesinden sonra, yalnızca orada.
+  if (!hasNumbers) {
+    issues.push({ key: 'numaralar', text: 'Word’de ayet numarası bulunamadı; ayet sınırları denetlenemedi.' })
+  } else {
+    for (const key of keys) {
+      const own = parts.get(key)
+      const found = own.flatMap((i) => (numberAfter[i] ?? []).map((n) => [i, n]))
+      const expected = Number(key.split(':')[1])
+      if (!(found.length === 1 && found[0][0] === own.at(-1) && found[0][1] === expected)) {
+        issues.push({
+          key: `numara ${key}`,
+          text: `ayetin sonunda ${expected} beklenirken: ${found.map(([, n]) => n).join(', ') || 'numara yok'}`,
+        })
+      }
+    }
+  }
+
+  // Başlıklar: "سورة <ad>" ve besmele. Beklenen biçimde olmayan her şey listelenir.
+  const seen = new Set()
+  const oddTitles = []
+  for (const { key, from, to } of headings) {
+    const surah = key && surahOf(key)
+    const label = doc.slice(from, to).join(' ')
+    const at = besmeleAt(from, to)
+    const titleEnd = at >= 0 ? at : to
+    const title = W.slice(from, titleEnd).join('')
+    const wantsBesmele = key && !['1', '9'].includes(surah)
+    const numbered = numberAfter.slice(from, titleEnd - 1).some(Boolean)
+    const structural =
+      key === null || seen.has(key) || (at >= 0 && at + besmele.length !== to) || (at >= 0) !== wantsBesmele ||
+      numbered || titleEnd - from > 12 || besmeleAt(from, titleEnd) >= 0
+    seen.add(key)
+    if (structural) issues.push({ key: `başlık ${key ?? 'son'}`, text: label.slice(0, 600) })
+    else if (title !== skeleton(`سورة${names[surah] ?? ''}`)) {
+      // Besmele yoksa başlığın nerede bittiği belli değildir; topluca kabul edilemez.
+      if (wantsBesmele) oddTitles.push(`${key}: ${label}`)
+      else issues.push({ key: `başlık ${key}`, text: label.slice(0, 600) })
+    }
+  }
+  for (const key of keys) {
+    if (key.endsWith(':1') && !seen.has(key)) issues.push({ key: `başlık ${key}`, text: 'sure başlığı yok' })
+  }
+  if (oddTitles.length) issues.push({ key: 'başlıklar', text: `adı beklenenden farklı:\n  ${oddTitles.join('\n  ')}` })
+
+  const list = (entries) => entries.map(([c, n]) => `${name(c)} ×${n}`).join(', ')
+  const privateUse = [...dropped].filter(([c]) => PRIVATE_USE.test(c))
+  const other = [...dropped].filter(([c]) => !PRIVATE_USE.test(c))
+  if (privateUse.length || symbols) {
+    issues.push({ key: 'simgeler', text: `okunamayan yazı tipi simgesi: ${[list(privateUse), symbols && `w:sym ×${symbols}`].filter(Boolean).join(', ')}` })
+  }
+  notes.push(`Sure başlığı: ${headings.length}`)
+  if (other.length) notes.push(`Metin sayılmayan işaretler: ${list(other)}`)
+  return { verses, issues, notes }
 }
 
 /**
- * Hamdullah kodlu metni standart koda çevirir. Bir kod iki işaret olabiliyorsa
- * (U+06DC: ط durağı ya da sekte sîni) rehberde aynı yerdeki işarete bakılır.
+ * Hamdullah kodlu kelimeyi standart koda çevirir. Word'de aynı kod iki işaret
+ * olabilir (U+06DC: ط durağı ya da sekte sîni); hangisi olduğuna rehberdeki
+ * eş kelimede aynı kodun aynı sıradaki kullanımına bakılarak karar verilir.
  */
-function fromWordCodes(raw, guide) {
-  const words = guide.split(' ')
-  return raw
-    .split(' ')
-    .map((token, i) => {
-      const literal = new Set([...(words[i] ?? '')].filter((c) => c in FROM_WORD))
-      return [...token].map((c) => (literal.has(c) ? c : FROM_WORD[c] ?? c)).join('')
-    })
-    .join(' ')
+function fromWordCodes(raw, guideWord) {
+  const uses = {}
+  for (const c of guideWord) (uses[TO_WORD[c] ?? c] ??= []).push(c)
+  return [...unjustified(raw)]
+    .map((c) => (c in FROM_WORD ? uses[c]?.shift() ?? FROM_WORD[c] : c))
+    .join('')
 }
 
 const name = (c) => (c === ' ' ? 'boşluk' : `U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`)
 
 /** Farkı okunur hâle getirir: ortak baş/son dışında kalan parça ve kodları. */
-export function describeDiff({ key, word, guide }) {
+function describeDiff(key, word, guide) {
   const [a, b] = [comparable(word), comparable(guide)].map((t) => [...t])
   let s = 0
   while (s < a.length && s < b.length && a[s] === b[s]) s++
   let e = 0
   while (e < a.length - s && e < b.length - s && a.at(-1 - e) === b.at(-1 - e)) e++
   const part = (t) => t.slice(s, t.length - e).map(name).join(' ') || '(yok)'
-  return `${key}\n  Word:       ${word}\n  Açık kopya: ${guide}\n  fark:       Word ${part(a)} | kopya ${part(b)}`
+  return `fark: Word ${part(a)} | kopya ${part(b)}\n  Word:       ${word}\n  Açık kopya: ${guide}`
 }

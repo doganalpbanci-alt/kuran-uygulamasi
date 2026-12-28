@@ -129,7 +129,12 @@ export async function installPackage(file) {
 async function open(kind) {
   const stored = await readStored(kind);
   if (!stored) return { state: "none", data: null };
-  const approved = (await approvedPackages())[kind];
+  let approved;
+  try {
+    approved = (await approvedPackages())[kind];
+  } catch {
+    return { state: "unchecked", data: null };
+  }
   if (approved?.sha256 !== stored.sha256) return { state: "outdated", data: null };
   if ((await digest(stored.bytes)) !== stored.sha256) {
     return { state: "damaged", data: null };
@@ -143,6 +148,7 @@ async function open(kind) {
  *   none     — hiç yüklenmemiş
  *   missing  — daha önce yüklenmiş ama bu cihazda yok (ör. yedekten dönüldü)
  *   outdated — uygulama artık başka bir sürüm bekliyor
+ *   unchecked — onay listesi okunamadı; paket sağlam olabilir
  *   damaged  — saklanan dosya bozulmuş ya da okunamıyor
  */
 export async function getPackage(kind) {

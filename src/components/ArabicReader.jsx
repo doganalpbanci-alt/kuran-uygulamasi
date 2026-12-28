@@ -44,7 +44,7 @@ export default function ArabicReader({
 
   const handleFinished = useCallback(() => {
     markSurahCompleted(surah.id);
-    clearProgress(surah.id);
+    clearProgress(surah.id, ["verseNumber"]);
   }, [surah.id]);
 
   const player = usePlaylistPlayer({ items, onFinished: handleFinished });

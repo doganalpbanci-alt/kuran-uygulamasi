@@ -37,10 +37,13 @@ const decode = (s) =>
  * sürüm kopyası alınmaz. symbols: yazı tipine bağlı simge sayısı.
  */
 export function docxText(buffer) {
-  const xml = unzipEntry(buffer, 'word/document.xml')
-    .toString('utf8')
+  return bodyText(unzipEntry(buffer, 'word/document.xml').toString('utf8'))
+}
+
+export function bodyText(source) {
+  const xml = source
     .replace(/<mc:Fallback[\s>][\s\S]*?<\/mc:Fallback>/g, '')
-    .replace(/<w:del [\s\S]*?<\/w:del>/g, '')
+    .replace(/<w:(del|moveFrom)(?=[\s>])(?:[^>]*[^>/])?>[\s\S]*?<\/w:\1>/g, '')
   let text = ''
   let symbols = 0
   for (const [, body, tag] of xml.matchAll(

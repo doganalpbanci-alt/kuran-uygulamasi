@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import kelime from '../../src/data/kelime.json'
 import packages from '../../src/data/packages.json'
 import { alignReadings, reading } from '../../scripts/lib/compare.mjs'
-import { describeDiff, readDiyanet } from '../../scripts/lib/diyanet.mjs'
-import { docxText } from '../../scripts/lib/docx.mjs'
+import { readDiyanet } from '../../scripts/lib/diyanet.mjs'
+import { bodyText, docxText } from '../../scripts/lib/docx.mjs'
+import { crossCheck, selfCheck } from '../../scripts/lib/verify.mjs'
 import { splitByWords } from '../../scripts/lib/words.mjs'
 import { makeDocx } from './docx-fixture'
 
@@ -39,32 +40,88 @@ describe('kelimelere bölme', () => {
   })
 })
 
+describe('denetimin kendisi', () => {
+  const problems = (tr, medina) => {
+    const verses = new Map([['5:9', tr]])
+    const tanzil = new Map([['5:9', medina]])
+    return [...crossCheck(verses, tanzil).unexplained, ...selfCheck(verses, tanzil)]
+  }
+  it('ayet başındaki kelimenin kendi şeddesi silinirse yakalar', () => {
+    expect(problems('اَلَّدٖی بَدَ', 'ٱلَّدِى بَدَ')).toEqual([])
+    expect(problems('اَلَدٖی بَدَ', 'ٱلَّدِى بَدَ')).not.toEqual([])
+  })
+  it('kesik harflerde küçük elifi, ardındaki kelimede cezmi arar', () => {
+    expect(problems('حٰمٓ بَدْ', 'حمٓ بَدْ')).toEqual([])
+    expect(problems('حمٓ بَدْ', 'حمٓ بَدْ')).not.toEqual([])
+    expect(problems('حٰمٓ بَد', 'حمٓ بَدْ')).not.toEqual([])
+  })
+})
+
 describe('Word karşılaştırması', () => {
-  // Hamdullah kodlu uydurma belge: U+06DC = ط durağı, U+06EA = çeker.
+  // Hamdullah kodlu uydurma belge: U+06DC = ط durağı ya da sekte, U+06D8 = ز
+  // durağı, U+06E2 = م durağı, U+06EA = çeker. 1:1 besmelenin yerini tutar.
   const guide = new Map([
     ['1:1', 'بَدَ تَسٖی'],
     ['1:2', 'كَلَ مَنَؕ'],
     ['2:1', 'سَرَ حَفَ'],
+    ['2:2', 'عَجًۜاؕ قَدَ'],
+    ['2:3', 'فَنَۘ وَا\u200cكِ'],
   ])
-  const doc = ['بَدَ تَسـ۪ي ﴿١﴾ كَلَ مَنَۜ ﴿٢﴾', 'سُورَةُ سَرَ', 'هَذَ هَذَ', 'سَرَ حَفَ ﴿١﴾']
-  const read = (paragraphs) => readDiyanet(docxText(makeDocx(paragraphs)).text, guide)
+  const names = { 1: 'فَتَ', 2: 'سَرَ' }
+  const doc = [
+    'سُورَةُ فَتَ',
+    'بَدَ تَسـ۪ي ﴿١﴾ كَلَ مَنَۜ ﴿٢﴾',
+    'سُورَةُ سَرَ',
+    'بَدَ تَسـ۪ي',
+    'سَرَ حَفَ ﴿١﴾ عَجًۜاۜ قَدَ ﴿٢﴾ فَنَۢ وَاكِ ﴿٣﴾',
+  ].join('\n')
+  const read = (text) => readDiyanet(docxText(makeDocx(text.split('\n'))), guide, names)
+  const change = (from, to) => {
+    const text = doc.replace(from, to)
+    expect(text).not.toBe(doc)
+    return read(text)
+  }
+  const keys = (from, to) => change(from, to).issues.map((i) => i.key)
 
-  it('kod farkı, yaslama ve başlık dışında aynı metinde fark bulmaz', () => {
+  it('kod farkı, yaslama ve sure başlığı dışında aynı metinde bir şey bulmaz', () => {
     const r = read(doc)
-    expect(r.diffs).toEqual([])
+    expect(r.issues).toEqual([])
     expect(r.verses).toEqual(guide)
-    expect(r.numbers).toEqual({ ok: 3, wrong: 0 })
-    expect(r.headings).toEqual([{ before: '2:1', text: 'سُورَةُ سَرَ هَذَ هَذَ' }])
   })
-  it('tek harekesi değişen, eksik ve fazla kelimeli ayetleri gösterir', () => {
-    const change = (i, from, to) => read(doc.map((p, k) => (k === i ? p.replace(from, to) : p)))
-    const one = change(0, 'كَلَ', 'كِلَ')
-    expect(one.diffs.map((d) => d.key)).toEqual(['1:2'])
-    expect(describeDiff(one.diffs[0])).toContain('Word U+0650 | kopya U+064E')
+  it('değişen, eksik ve fazla karakteri kendi ayetinde gösterir', () => {
+    const one = change('كَلَ', 'كِلَ')
+    expect(one.issues).toHaveLength(1)
+    expect(one.issues[0]).toMatchObject({ key: '1:2', text: expect.stringContaining('Word U+0650 | kopya U+064E') })
     expect(one.verses.get('1:2')).toBe('كِلَ مَنَؕ')
-    expect(change(0, 'كَلَ ', '').diffs.map((d) => d.key)).toEqual(['1:2'])
-    expect(change(0, 'كَلَ', 'كَلَ زَزَ').diffs.map((d) => d.key)).toEqual(['1:2'])
-    expect(change(0, 'مَنَۜ', 'مَنَۚ').diffs.map((d) => d.key)).toEqual(['1:2'])
+    expect(keys('كَلَ ', '')).toEqual(['1:2'])
+    expect(keys('كَلَ', 'كَلَ زَزَ')).toEqual(['1:2'])
+    expect(keys('مَنَۜ', 'مَنَۚ')).toEqual(['1:2'])
+  })
+  it('sure ve ayet sınırındaki fazla kelimeyi başlık sanmaz', () => {
+    expect(keys('سَرَ حَفَ', 'زَزَ سَرَ حَفَ')).toEqual(['2:1'])
+    expect(keys('مَنَۜ ﴿٢﴾', 'مَنَۜ زَزَ ﴿٢﴾')).toEqual(['1:2'])
+    expect(keys('حَفَ ﴿١﴾', 'حَفَ زَزَ ﴿١﴾')).toEqual(['2:1'])
+    expect(keys('وَاكِ ﴿٣﴾', 'وَاكِ ﴿٣﴾ زَزَ')).toEqual(['başlık son'])
+    expect(keys('سُورَةُ سَرَ', 'سُورَةُ زَزَ')).toEqual(['başlıklar'])
+    expect(keys('سُورَةُ فَتَ', 'سُورَةُ فَتَ زَزَ')).toEqual(['başlık 1:1'])
+  })
+  it('ayet numaralarını ve okunamayan simgeleri denetler', () => {
+    expect(keys('حَفَ ﴿١﴾', 'حَفَ ﴿٧﴾')).toEqual(['numara 2:1'])
+    expect(keys('حَفَ ﴿١﴾', 'حَفَ')).toEqual(['numara 2:1'])
+    expect(keys('سَرَ حَفَ ﴿١﴾', 'سَرَ ﴿٤﴾ حَفَ ﴿١﴾')).toEqual(['numara 2:1'])
+    expect(keys(/ ﴿.﴾/g, '')).toEqual(['numaralar'])
+    expect(keys('قَدَ', 'قَدَ\ue010')).toEqual(['simgeler'])
+  })
+  it('kabul edilen farkta metni rehberden değil Word’den alır', () => {
+    expect(change('فَنَۢ', 'فَنَۘ').verses.get('2:3')).toBe('فَنَؗ وَاكِ')
+    expect(change('عَجًۜاۜ', 'زَزَ عَجًۜاۜ').verses.get('2:2')).toBe('زَزَ عَجًۜاؕ قَدَ')
+    expect(change('فَنَۢ وَاكِ', 'فِنَۢ وَا\u200cكِ').verses.get('2:3')).toBe('فِنَۘ وَا\u200cكِ')
+  })
+  it('silinmiş metni ve yinelenen kopyayı almaz, canlı metni korur', () => {
+    const t = (x) => `<w:r><w:t>${x}</w:t></w:r>`
+    const xml = `<w:p><w:rPr><w:del w:id="1"/></w:rPr>${t('A')}</w:p><w:p>${t('B')}<w:del w:id="2">${t('X')}</w:del>` +
+      `<mc:Fallback>${t('Y')}</mc:Fallback>${t('C &amp; D')}<w:sym w:char="F0"/></w:p>`
+    expect(bodyText(xml)).toEqual({ text: 'A\nBC & D \n', symbols: 1 })
   })
   it('Word olmayan dosyayı reddeder', () => {
     expect(() => docxText(Buffer.from('%PDF-1.7 değil'.repeat(5)))).toThrow('.docx')

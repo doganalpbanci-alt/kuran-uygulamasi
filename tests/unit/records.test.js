@@ -108,7 +108,7 @@ describe('ilerleme', () => {
     saveProgress(36, { verseNumber: 12 })
     saveProgress(67, { verseNumber: 3 })
     expect(getProgress(36).verseNumber).toBe(12)
-    clearProgress(36)
+    clearProgress(36, ['verseNumber'])
     expect(getProgress(36)).toBeNull()
     expect(getProgress(67).verseNumber).toBe(3)
   })
@@ -120,6 +120,13 @@ describe('ilerleme alanları', () => {
     saveProgress(36, { contTime: 81.5 })
     saveProgress(36, { mealTime: 40 })
     expect(getProgress(36)).toEqual({ verseNumber: 12, contTime: 81.5, mealTime: 40 })
+  })
+  it('biri bitince diğerlerinin konumu kalır', () => {
+    saveProgress(36, { verseNumber: 12, mealTime: 40 })
+    clearProgress(36, ['mealTime'])
+    expect(getProgress(36)).toEqual({ verseNumber: 12 })
+    clearProgress(36, ['verseNumber'])
+    expect(getProgress(36)).toBeNull()
   })
   it('eski sürümün kaydını okur ve bozmadan günceller', () => {
     writeJson('quran-app:progress', { 36: { verseNumber: 7 }, 67: { verseNumber: 3 } })

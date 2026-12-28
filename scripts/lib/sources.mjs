@@ -51,12 +51,15 @@ export async function readSource(name) {
   return text
 }
 
-/** Açık kopya: Map("sure:ayet" → standart Unicode metin). */
+/** Açık kopya: { verses: Map("sure:ayet" → standart Unicode metin), names: { [sure]: ad } }. */
 export async function readGuide() {
   const { surahs } = JSON.parse(await readSource('acikKopya'))
-  return new Map(
-    surahs.flatMap((s) => s.ayahs.map((a) => [`${s.number}:${a.ayah}`, a.text_unicode])),
-  )
+  return {
+    verses: new Map(
+      surahs.flatMap((s) => s.ayahs.map((a) => [`${s.number}:${a.ayah}`, a.text_unicode])),
+    ),
+    names: Object.fromEntries(surahs.map((s) => [s.number, s.name_arabic_unicode])),
+  }
 }
 
 /** Tanzil: aynı biçim. Sure başlarına eklenmiş besmele çıkarılır. */

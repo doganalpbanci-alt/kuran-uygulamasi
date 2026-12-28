@@ -42,7 +42,11 @@ export function soundDiff(A, i, B, j, muqattaa) {
   const a = A[i]
   const b = B[j]
   if (a.c !== b.c) return undefined
-  if (muqattaa && !b.v && a.v === 'a' && a.l && MUQATTAA_LONG.has(a.c)) return 'HURUF'
+  // Kesik harfler ayetin ilk kelimesidir; iki sesli harf adında küçük elif aranır.
+  if (muqattaa && !b.v && B.slice(1, j + 1).every((x) => !x.first)) {
+    if (!MUQATTAA_LONG.has(a.c)) return a.v || a.s ? undefined : null
+    return a.v === 'a' && a.l && !a.s ? 'HURUF' : undefined
+  }
   const codes = []
   if (a.v !== b.v) {
     if (a.c === 'م' && !a.v && a.q && a.pause && b.v === 'u' && !b.l && b.beforeWasl) codes.push('DURAK_SUKUN')
@@ -59,8 +63,8 @@ export function soundDiff(A, i, B, j, muqattaa) {
   if (a.s !== b.s) {
     const p = B[j - 1]
     if (a.s) return undefined
-    if (j === 0) codes.push('AYET_BASI_IDGAM')
-    else if (!p.v || p.v.endsWith('N')) codes.push('IDGAM')
+    if (j === 0 && b.wasl == null) codes.push('AYET_BASI_IDGAM')
+    else if (p && (!p.v || p.v.endsWith('N'))) codes.push('IDGAM')
     else return undefined
   }
   return codes.length ? codes.join('+') : null

@@ -9,6 +9,8 @@ const NOTES = {
     "Metin paketi bu cihazda yüklü değil; yedek dosyası paketi içermez. Paketi yeniden yükleyene kadar ayetler Medine yazımıyla gösterilir.",
   outdated:
     "Yüklü metin paketi uygulamanın bu sürümünde geçerli değil. Yeni paketi yükleyene kadar ayetler Medine yazımıyla gösterilir.",
+  unchecked:
+    "Metin paketi şu an denetlenemedi. İnternete bağlanıp uygulamayı yeniden aç; o zamana kadar ayetler Medine yazımıyla gösterilir.",
   damaged:
     "Metin paketi okunamadı. Paketi yeniden yükle; o zamana kadar ayetler Medine yazımıyla gösterilir.",
 };

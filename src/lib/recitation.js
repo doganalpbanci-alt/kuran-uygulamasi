@@ -87,6 +87,17 @@ export function verseSpan(verse, reciterId) {
 }
 
 /**
+ * Kesintisiz tilavette kalınan saniye. Kayıtlı saniye yalnızca kendi kârisinin
+ * dosyasında aynı yeri gösterir; başka kâride aynı ayetin başından sürülür.
+ */
+export function resumeTime(saved, verses, reciterId) {
+  if (!saved) return 0;
+  if (saved.contReciter === reciterId) return saved.contTime ?? 0;
+  const verse = verses.find((v) => v.verse_number === saved.contVerse);
+  return verse ? (verseSpan(verse, reciterId)?.[0] ?? 0) / 1000 : 0;
+}
+
+/**
  * Bu bölüm için seçili karinin sure bazlı tilavet adresi (yoksa null).
  *
  * Quran.com karilerinde adres veriyle birlikte gelir. Yalnızca sure kaydı
