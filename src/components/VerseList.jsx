@@ -99,6 +99,7 @@ export default function VerseList({
                 {verse.arabic_words?.length > 0 && (
                   <ArabicVerse
                     words={arabicWordsFor(verse)}
+                    script={verse.script}
                     timeMs={isActive && isPlaying ? arabicTimeMs : null}
                   />
                 )}

@@ -415,13 +415,16 @@ gösterilir. İki modda kaynağı farklıdır:
   aşağıdaki senkron adımı yapıldıkça isabeti artar. Ayarlar'dan
   kapatılabilir.
 
-### Arapça hat desteği
+### Arapça yazımı
 
-Arapça metin Uthmani imlasıyla gelir ve vakf işaretleri (ۖ ۢ ۭ) içerir.
-Uygulama harici font yüklemez — offline'da da aynı görünsün diye
-sistemdeki Arapça hatlar kullanılır. Cihazınızda bu işaretler kutu (▯)
-görünüyorsa ya sadeleştirilmiş metne geçmek ya da bir Kur'an fontunu
-uygulamayla birlikte paketlemek gerekir.
+Uygulama quran.com'un Medine yazımıyla gelir; bu metin cihazdaki hazır yazı tipiyle gösterilir.
+**Ayarlar → Arapça yazımı**'ndan metin paketi yüklenince Türkiye yazımı varsayılan olur, Medine
+yazımı seçenek kalır. Paket IndexedDB'de durur, yedeğe girmez (`src/lib/packages.js`) ve yalnızca
+`src/data/packages.json` içindeki SHA-256 özetine uyuyorsa kabul edilir. Paketteki her parça zaman
+damgalı bir kelimeye karşılık geldiği için kelime imleci iki yazımda da aynı çalışır.
+
+Türkiye yazımı uygulamayla gelen Scheherazade New ile çizilir. Paketin üretimi ve doğrulanması:
+[docs/TURKIYE-YAZIMI.md](docs/TURKIYE-YAZIMI.md).
 
 ## Ayet-ses senkronu
 

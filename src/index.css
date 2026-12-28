@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Türkiye yazımı için; SIL Açık Yazı Tipi Lisansı, dosya değiştirilmedi. */
+@font-face {
+  font-family: "Turkiye Mushafi";
+  src: url("./assets/ScheherazadeNew-Regular.ttf") format("truetype");
+  font-display: block;
+}
+
 @theme {
   --font-sans: "Segoe UI", system-ui, Roboto, sans-serif;
   --font-reading: Georgia, "Times New Roman", serif;
@@ -7,6 +14,7 @@
      uygulama offline'da da aynı görünsün. */
   --font-arabic: "Scheherazade New", "Amiri", "Traditional Arabic",
     "Geeza Pro", "Noto Naskh Arabic", serif;
+  --font-arabic-tr: "Turkiye Mushafi", serif;
 
   --color-cream-50: #faf7ef;
   --color-cream-100: #f3ede0;

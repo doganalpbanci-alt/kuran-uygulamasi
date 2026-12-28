@@ -14,6 +14,9 @@ aşağıdaki sert sınırlardır.
 - Kur'an için yapay ses kullanılmaz.
 - Depo **herkese açık**: kişisel bilgi, kullanıcı ilerlemesi/yedeği, hoca ses kaydı,
   ders kitabı sayfası, API anahtarı ve `.env` commit edilmez.
+- **Diyanet yazımlı metin** (açık kopyası, üretilen paket ve ekran görüntüleri dahil) depoya, dala,
+  teste ve siteye konmaz; kişisel paket olarak yalnızca telefona yüklenir. Yöntem ve doğrulama:
+  `docs/TURKIYE-YAZIMI.md`. Kaynak ve lisans kararları: `docs/KAYNAKLAR.md`.
 - quran.com verisinin depodaki hâli bilinen bir izin sorunudur (E1 işi). Yeni quran.com
   verisi eklenmez.
 - Ücretli adım, kalıcı silme ve depo geçmişini değiştirme: kullanıcının açık onayı gerekir.

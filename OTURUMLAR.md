@@ -2,7 +2,7 @@
 
 "Sıradaki handoff'tan devam et" denince: **Sıradaki** numaralı `handoff/HANDOFF-NN.md` açılır.
 
-**Son tamamlanan:** 01 · **Sıradaki:** 02
+**Son tamamlanan:** 01 · **Sıradaki:** 03 (02 yalnızca Word karşılaştırmasını bekliyor; P oturumunda yapılacak)
 
 ## Yön
 Uygulamaya "Öğren" bölümü ekleniyor: önce Kur'an yazısını okumak, sonra okuduğunu ve dinlediğini
@@ -15,9 +15,9 @@ ekranları bozulmaz. Oturumların tam planı ve "bitti" ölçütleri:
 |---|---|---|---|
 | 00 | [Oturum düzeni ve plan](handoff/HANDOFF-00.md) | yok | bitti |
 | 01 | [Test ve yedekleme](handoff/HANDOFF-01.md) | deploy | bitti |
-| 02 | [Doğrulanmış metin ve kelime verisi](handoff/HANDOFF-02.md) | deploy | planlı |
-| 03 | Öğrenme motoru | deploy | taslak |
-| 04 | Okuma müfredatı Ar-Ge'si | yok | taslak |
+| 02 | [Doğrulanmış metin ve kelime verisi](handoff/HANDOFF-02.md) | deploy | aktif |
+| 03 | [Öğrenme motoru](handoff/HANDOFF-03.md) | deploy | planlı |
+| 04 | [Okuma müfredatı Ar-Ge'si](handoff/HANDOFF-04.md) | yok | planlı |
 | 05 | Harfler | deploy | taslak |
 | 06 | Okuma kuralları | deploy | taslak |
 | 07 | İlk sureleri okumak | deploy | taslak |
@@ -32,5 +32,6 @@ ekranları bozulmaz. Oturumların tam planı ve "bitti" ölçütleri:
 Durum: `planlı` · `taslak` · `aktif` · `bitti` · `ertelendi`.
 
 ## Ara işler
-- [ ] "Kaldığı ayetten devam" çalışmıyor: `ArabicReader` `verseIndex` kaydediyor, `src/lib/progress.js` bu alanı atıyor (01'de bulundu; 02 ile birlikte düzeltilecek).
+- [x] "Kaldığı ayetten devam" çalışmıyordu; 02'de düzeltildi.
+- [ ] Yazı tipi ayarı etkisiz: Tailwind 4'te `font-[var(--font-reading)]` ve `font-[var(--font-arabic)]` yazı tipini değil kalınlığı ayarlıyor, doğrusu `font-(family-name:--font-…)` (02'de bulundu; görünümü değiştireceği için P'ye bırakıldı).
 - [ ] `claude/01-deneme-kirik` dalı uzakta duruyor (silme isteği 403 aldı). Bilerek bozuk kod içerir, **birleştirilmez**; zararsızdır, kullanıcı isterse siler.

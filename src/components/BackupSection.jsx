@@ -10,6 +10,7 @@ import {
   requestPersistence,
   summarize,
 } from "../lib/backup";
+import { getPackage } from "../lib/packages";
 import { localDateString } from "../lib/storage";
 
 const ROWS = [
@@ -85,11 +86,17 @@ export default function BackupSection({ onRestored }) {
     }
   };
 
-  const handleRestore = () => {
+  const handleRestore = async () => {
     try {
       applyBackup(pending);
       onRestored();
-      setMessage({ text: "Kayıtların geri yüklendi." });
+      const { state } = await getPackage("metin");
+      setMessage({
+        text:
+          state === "missing"
+            ? "Kayıtların geri yüklendi. Metin paketi yedekte bulunmaz ve bu cihazda yüklü değil; aşağıdaki Arapça yazımı bölümünden yeniden yükle."
+            : "Kayıtların geri yüklendi.",
+      });
     } catch (err) {
       setMessage({ error: true, text: errorText(err) });
     }
@@ -104,7 +111,7 @@ export default function BackupSection({ onRestored }) {
       <p className="mt-1 text-xs text-ink-700/60 dark:text-cream-200/60">
         Serin, işaretlediklerin, yer işaretlerin, rutinin ve ayarların yalnızca
         bu cihazda durur. Yedek hepsini tek dosyada toplar; indirilen sesler
-        dahil değildir.
+        ve metin paketi dahil değildir.
       </p>
       <p className="mt-2 text-xs text-ink-700/60 dark:text-cream-200/60">
         {lastBackup

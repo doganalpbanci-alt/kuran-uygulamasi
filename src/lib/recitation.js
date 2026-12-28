@@ -55,7 +55,8 @@ export function getTimedWords(verse, reciterId, { continuous = false } = {}) {
     const hasTiming =
       start != null && end != null && start >= 0 && end > start;
     return {
-      text,
+      // Türkiye yazımının parçaları boşluklarını kendi taşır (bkz. arabicText.js).
+      text: verse.script === "tr" ? text : `${text} `,
       start: hasTiming ? start : null,
       end: hasTiming ? end : null,
     };
@@ -83,6 +84,17 @@ export function decodeContinuous(encoded) {
 export function verseSpan(verse, reciterId) {
   const d = decodeContinuous(verse.ctimings?.[reciterId]);
   return d ? [d[0], d[1]] : null;
+}
+
+/**
+ * Kesintisiz tilavette kalınan saniye. Kayıtlı saniye yalnızca kendi kârisinin
+ * dosyasında aynı yeri gösterir; başka kâride aynı ayetin başından sürülür.
+ */
+export function resumeTime(saved, verses, reciterId) {
+  if (!saved) return 0;
+  if (saved.contReciter === reciterId) return saved.contTime ?? 0;
+  const verse = verses.find((v) => v.verse_number === saved.contVerse);
+  return verse ? (verseSpan(verse, reciterId)?.[0] ?? 0) / 1000 : 0;
 }
 
 /**

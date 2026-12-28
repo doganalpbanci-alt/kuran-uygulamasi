@@ -5,6 +5,7 @@ import StreakSummary from "./components/StreakSummary";
 import ReadingScreen from "./components/ReadingScreen";
 import SyncMode from "./components/SyncMode";
 import SettingsScreen from "./components/SettingsScreen";
+import SourcesScreen from "./components/SourcesScreen";
 import BookmarksScreen from "./components/BookmarksScreen";
 import DailyRecitationsScreen from "./components/DailyRecitationsScreen";
 import AddDailyItemScreen from "./components/AddDailyItemScreen";
@@ -266,8 +267,13 @@ export default function App() {
       <SettingsScreen
         onBack={() => setScreen("home")}
         onOpenSyncPicker={() => setScreen("sync-picker")}
+        onOpenSources={() => setScreen("sources")}
       />
     );
+  }
+
+  if (screen === "sources") {
+    return <SourcesScreen onBack={() => setScreen("settings")} />;
   }
 
   if (screen === "bookmarks") {

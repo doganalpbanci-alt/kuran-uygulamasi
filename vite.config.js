@@ -36,10 +36,12 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,json,ttf}'],
         // Ayet ve tefsir dosyaları bilerek precache edilmiyor: amaç
         // uygulamayı küçük tutup her bölümü açıldığında indirmek.
         globIgnores: ['**/data/**'],
+        // Lisans metinleri uygulama ekranı değil, düz dosyadır.
+        navigateFallbackDenylist: [/\/lisanslar\//],
         runtimeCaching: [
           {
             // Bölüm verisi: bir kez indirilince kalıcı olarak offline.

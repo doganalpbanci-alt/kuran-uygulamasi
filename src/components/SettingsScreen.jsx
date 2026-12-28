@@ -4,16 +4,19 @@ import { getReciter } from "../lib/recitation";
 import { getTranslation } from "../lib/translations";
 import { ReciterPicker, TranslationPicker } from "./Pickers";
 import BackupSection from "./BackupSection";
+import TextPackageSection from "./TextPackageSection";
 import { FONT_SCALES, READING_FONTS, applyAppearance } from "../lib/appearance";
 import {
   notificationsSupported,
   requestNotificationPermission,
 } from "../lib/notifications";
 
-export default function SettingsScreen({ onBack, onOpenSyncPicker }) {
+export default function SettingsScreen({ onBack, onOpenSyncPicker, onOpenSources }) {
   const [prefs, setPrefs] = useState(getPrefs);
   const currentReciterId = getReciter(prefs.reciterId).id;
   const currentTranslationId = getTranslation(prefs.translationId).id;
+  // Geri yüklemeden sonra bölümü baştan kurar.
+  const [restoredCount, setRestoredCount] = useState(0);
   const [permission, setPermission] = useState(
     notificationsSupported ? Notification.permission : "unsupported",
   );
@@ -48,6 +51,7 @@ export default function SettingsScreen({ onBack, onOpenSyncPicker }) {
     const next = getPrefs();
     setPrefs(next);
     applyAppearance(next);
+    setRestoredCount((n) => n + 1);
   };
 
   return (
@@ -67,6 +71,8 @@ export default function SettingsScreen({ onBack, onOpenSyncPicker }) {
       </div>
 
       <BackupSection onRestored={handleRestored} />
+
+      <TextPackageSection key={restoredCount} />
 
       <section className="mt-4 rounded-2xl border border-teal-600/15 p-4 dark:border-cream-200/15">
         <h2 className="text-sm font-semibold text-ink-900 dark:text-cream-100">
@@ -294,6 +300,14 @@ export default function SettingsScreen({ onBack, onOpenSyncPicker }) {
           Senkron moduna git
         </button>
       </section>
+
+      <button
+        type="button"
+        onClick={onOpenSources}
+        className="mt-4 self-start text-sm text-teal-700 underline dark:text-gold-500"
+      >
+        Kaynaklar ve izinler
+      </button>
     </div>
   );
 }

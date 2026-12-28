@@ -4,7 +4,7 @@ import { test as base, expect } from '@playwright/test'
 export { expect }
 
 /** Sessiz, kısa bir WAV: gerçek kâri sesi teste girmez, dış adrese gidilmez. */
-function silentWav(seconds) {
+export function silentWav(seconds) {
   const rate = 8000
   const size = Math.round(rate * seconds)
   const buf = Buffer.alloc(44 + size, 128)
