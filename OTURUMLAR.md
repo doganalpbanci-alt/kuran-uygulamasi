@@ -2,7 +2,7 @@
 
 "Sıradaki handoff'tan devam et" denince: **Sıradaki** numaralı `handoff/HANDOFF-NN.md` açılır.
 
-**Son tamamlanan:** 01 · **Sıradaki:** 02
+**Son tamamlanan:** 00 · **Sıradaki:** 01
 
 ## Yön
 Uygulamaya "Öğren" bölümü ekleniyor: önce Kur'an yazısını okumak, sonra okuduğunu ve dinlediğini
@@ -14,7 +14,7 @@ ekranları bozulmaz. Oturumların tam planı ve "bitti" ölçütleri:
 | No | Oturum | Riskli adım | Durum |
 |---|---|---|---|
 | 00 | [Oturum düzeni ve plan](handoff/HANDOFF-00.md) | yok | bitti |
-| 01 | [Test ve yedekleme](handoff/HANDOFF-01.md) | deploy | bitti |
+| 01 | [Test ve yedekleme](handoff/HANDOFF-01.md) | deploy | aktif |
 | 02 | [Doğrulanmış metin ve kelime verisi](handoff/HANDOFF-02.md) | deploy | planlı |
 | 03 | Öğrenme motoru | deploy | taslak |
 | 04 | Okuma müfredatı Ar-Ge'si | yok | taslak |

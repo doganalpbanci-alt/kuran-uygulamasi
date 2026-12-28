@@ -32,7 +32,7 @@ düzen, kayıtları kaybetmeyen yedekleme.
 ## Bitiş noktası
 - [x] `npm run check` temiz bir kopyada (`npm ci` sonrası) geçiyor; süre yazılı
 - [x] GitHub'da kontrol işi dalda yeşil
-- [x] Bilerek bozulan geçici dalda (`claude/01-deneme-kirik`) kontrol kırmızı ve yayın işi başlamamış; yayın işinin kontrole bağlı olduğu workflow'da görülüyor. Deneme dalı sonra silinir
+- [ ] Bilerek bozulan geçici dalda (`claude/01-deneme-kirik`) kontrol kırmızı ve yayın işi başlamamış; yayın işinin kontrole bağlı olduğu workflow'da görülüyor. Deneme dalı sonra silinir
 - [x] Dolu kayıtlarla alınan yedek boş tarayıcı profiline yüklenince bütün anahtarlar birebir aynı (otomatik test)
 - [x] Bozuk, yabancı ve yeni sürüm dosyalarda mevcut kayıtlar değişmiyor (otomatik test)
 - [x] Önce/sonra görüntülerinde Ayarlar dışında görünür fark yok
@@ -56,7 +56,10 @@ düzen, kayıtları kaybetmeyen yedekleme.
     Görüntüler depoya konmadı.
   - Bağımsız inceleme ve `/code-review`: bulunan 6 hata düzeltildi (en önemlileri: geri dönüşün
     hiç çalışmaması, başarısız geri yüklemenin kayıtları silebilmesi).
-- **Kalan / sonraki oturuma:** Kapsamdan kalan yok. Birleştirme, yayın ve canlı geri dönüş
+- **Kalan / sonraki oturuma:** Uzaktaki `claude/01-deneme-kirik` dalı silinemedi
+  (GitHub vekili 403 verdi); deneme tamam, yalnızca dalın silinmesi kaldı. Silinince o bitiş
+  maddesi işaretlenir, `OTURUMLAR.md`'de 01 "bitti" yapılır. Dal **birleştirilmemeli**: bilerek
+  bozuk kod içerir. Birleştirme, yayın ve canlı geri dönüş
   denemesi P oturumunda (`docs/YAYIN.md`).
 - **Önemli dosyalar:** `src/lib/backup.js`, `src/components/BackupSection.jsx`,
   `.github/workflows/deploy.yml`, `tests/`, `playwright.config.js`, `vitest.config.js`, `docs/YAYIN.md`
