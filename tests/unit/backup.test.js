@@ -156,6 +156,10 @@ describe('hatırlatma', () => {
     fill({ 'quran-app:last-backup': '"2026-11-27T10:00:00.000Z"' })
     expect(isBackupDue(now)).toBe(true)
   })
+  it('sonradan eklenen bir bölümün kaydı için de hatırlatır', () => {
+    fill({ 'quran-app:learn-progress': '{"elif":3}' })
+    expect(isBackupDue(now)).toBe(true)
+  })
   it('bozuk tarih yedek yok sayılır', () => {
     fill({ 'quran-app:last-backup': '"dün"' })
     expect(getLastBackupDate()).toBeNull()

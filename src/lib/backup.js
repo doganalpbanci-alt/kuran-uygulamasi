@@ -165,7 +165,12 @@ export function getLastBackupDate() {
 /** Kaybedilecek kayıt varsa ve yedek yoksa ya da eskiyse. */
 export function isBackupDue(now = new Date()) {
   try {
-    if (!Object.values(summarize()).some((n) => n > 0)) return false;
+    // Ayarlar yeniden seçilebilir; geri kalan her kayıt, sonradan
+    // eklenecek bölümlerinki de dahil, yedeğe değer.
+    const ignored = [PREFIX + "prefs", LAST_BACKUP_KEY];
+    if (Object.keys(readRecords()).every((key) => ignored.includes(key))) {
+      return false;
+    }
   } catch {
     return false; // Depolama kapalı: yedeklenecek bir şey yok.
   }

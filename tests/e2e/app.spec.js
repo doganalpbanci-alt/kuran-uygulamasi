@@ -75,10 +75,13 @@ test('tilavet doğru adresten başlar ve ayet ayet ilerler', async ({ page, audi
 
 test('ayete dokununca o ayetten çalar', async ({ page, audioRequests }) => {
   await openSurah(page, 'İhlas')
-  await page.getByRole('button', { name: '3. ayeti baştan oynat' }).click()
-  await expect(page.getByText('Ayet 3 · 4/5')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Duraklat' })).toBeVisible()
-  expect(audioRequests).toContain('https://verses.quran.com/Alafasy/mp3/112003.mp3')
+  await page.getByRole('button', { name: '4. ayeti baştan oynat' }).click()
+  await expect(page.getByText('Ayet 4 · 5/5')).toBeVisible()
+  await expect.poll(() => audioRequests).toContain('https://verses.quran.com/Alafasy/mp3/112004.mp3')
+  // Son ayet gerçekten çalıp bitince sure okundu sayılır.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('quran-app:completed-dates')))
+    .not.toBeNull()
 })
 
 test('favori sayfa yenilenince de durur', async ({ page }) => {

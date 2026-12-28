@@ -397,8 +397,8 @@ bölümün ilerlemesini götürmez.
 
 Uygulama açılışta tarayıcıdan kalıcı saklama ister
 (`navigator.storage.persist`); Firefox bunu izin penceresiyle sorduğu için
-orada istek yalnızca "Yedekle"ye dokununca yapılır. Kayıt varsa ve son
-yedek 30 günden eskiyse Ayarlar'da kısa bir hatırlatma görünür.
+orada istek yalnızca "Yedekle"ye dokununca yapılır. Ayarlar dışında bir
+kayıt varsa ve hiç yedek yoksa ya da son yedek 30 günden eskiyse Ayarlar'da kısa bir hatırlatma görünür.
 
 ## Kelime imleci
 
