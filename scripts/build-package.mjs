@@ -42,10 +42,10 @@ if (!opt.deneme) {
   const result = readDiyanet(docxText(buffer), guide.verses, guide.names)
   verses = result.verses
   const reasons = opt.gerekce ? JSON.parse(await readFile(opt.gerekce, 'utf8')) : {}
-  const open = result.issues.filter(({ key }) => !reasons[key]?.trim())
+  const open = result.issues.filter(({ key, blocking }) => blocking || !reasons[key]?.trim())
   if (open.length) {
     for (const { key, text } of open) console.error(`[${key}] ${text}\n`)
-    console.error(`Gerekçesiz madde: ${open.length}. Paket üretilmedi.`)
+    console.error(`Gerekçesiz ya da geçilemez madde: ${open.length}. Paket üretilmedi.`)
     process.exit(1)
   }
   accepted = Object.fromEntries(result.issues.map(({ key }) => [key, reasons[key]]))

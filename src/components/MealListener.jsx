@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useAudioPlayer } from "../hooks/useAudioPlayer";
+import { useSavedPosition } from "../hooks/useSavedPosition";
 import { markSurahCompleted } from "../lib/streak";
 import { clearProgress, getProgress, saveProgress } from "../lib/progress";
 import {
@@ -24,7 +25,14 @@ export default function MealListener({ surah, verses, translationId }) {
     [verses, translationId],
   );
 
+  const forgetRef = useRef(null);
+  const savePosition = useCallback(
+    (position) => saveProgress(surah.id, position),
+    [surah.id],
+  );
+
   const handleEnded = useCallback(() => {
+    forgetRef.current?.();
     markSurahCompleted(surah.id);
     clearProgress(surah.id, ["mealTime"]);
   }, [surah.id]);
@@ -75,15 +83,16 @@ export default function MealListener({ surah, verses, translationId }) {
     return () => audio.removeEventListener("loadedmetadata", restore);
   }, [surah.id, audioRef]);
 
-  useEffect(() => {
-    if (!restoredRef.current || currentTime <= 0) return;
-    const id = setTimeout(() => {
-      // Bitince silinen konum, bekleyen kayıtla geri gelmesin.
-      if (audioRef.current?.ended) return;
-      saveProgress(surah.id, { mealTime: currentTime });
-    }, 1000);
-    return () => clearTimeout(id);
-  }, [currentTime, surah.id, audioRef]);
+  forgetRef.current = useSavedPosition({
+    position: () =>
+      restoredRef.current && currentTime > 0 && !audioRef.current?.ended
+        ? { mealTime: currentTime }
+        : null,
+    currentTime,
+    isPlaying,
+    source: surah.audio.url,
+    save: savePosition,
+  });
 
   return (
     <>

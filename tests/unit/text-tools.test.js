@@ -110,11 +110,21 @@ describe('Word karşılaştırması', () => {
     expect(keys('حَفَ ﴿١﴾', 'حَفَ')).toEqual(['numara 2:1'])
     expect(keys('سَرَ حَفَ ﴿١﴾', 'سَرَ ﴿٤﴾ حَفَ ﴿١﴾')).toEqual(['numara 2:1'])
     expect(keys(/ ﴿.﴾/g, '')).toEqual(['numaralar'])
+    expect(keys('حَفَ ﴿١﴾', 'حَفَ ﴿١﴾ ﴿٩﴾')).toEqual(['numara 2:1'])
+    expect(keys('سُورَةُ سَرَ\nبَدَ تَسـ۪ي', 'سُورَةُ سَرَ\nبَدَ تَسـ۪ي ﴿٧﴾')).toEqual(['başlık 2:1'])
+    expect(keys('مَنَۜ ﴿٢﴾', 'مَنَۜ ﴿٢﴾ ۚ')).toEqual(['başlık 2:1'])
     expect(keys('قَدَ', 'قَدَ\ue010')).toEqual(['simgeler'])
   })
   it('kabul edilen farkta metni rehberden değil Word’den alır', () => {
-    expect(change('فَنَۢ', 'فَنَۘ').verses.get('2:3')).toBe('فَنَؗ وَاكِ')
+    expect(change('فَنَۢ', 'فَنَۘ').verses.get('2:3')).toBe('فَنَؗ وَا\u200cكِ')
     expect(change('عَجًۜاۜ', 'زَزَ عَجًۜاۜ').verses.get('2:2')).toBe('زَزَ عَجًۜاؕ قَدَ')
+    expect(change('فَنَۢ', 'فِنَۢ\u200f').verses.get('2:3')).toBe('فِنَۘ وَا\u200cكِ')
+  })
+  it('sekte mi durak mı bilinemeyen farkı gerekçeyle bile geçirmez', () => {
+    for (const to of ['عَجًاۜ', 'عِجًۜاۜ', 'عَجًۜاۜقَدَ']) {
+      const { issues } = change(to.length > 9 ? 'عَجًۜاۜ قَدَ' : 'عَجًۜاۜ', to)
+      expect(issues.filter((i) => i.blocking).map((i) => i.key), to).toEqual(['belirsiz 2:2'])
+    }
     expect(change('فَنَۢ وَاكِ', 'فِنَۢ وَا\u200cكِ').verses.get('2:3')).toBe('فِنَۘ وَا\u200cكِ')
   })
   it('silinmiş metni ve yinelenen kopyayı almaz, canlı metni korur', () => {

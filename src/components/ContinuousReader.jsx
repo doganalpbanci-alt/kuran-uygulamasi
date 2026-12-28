@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useContinuousPlayer } from "../hooks/useContinuousPlayer";
+import { useSavedPosition } from "../hooks/useSavedPosition";
 import { markSurahCompleted } from "../lib/streak";
 import { clearProgress, getProgress, saveProgress } from "../lib/progress";
 import {
@@ -30,7 +31,14 @@ export default function ContinuousReader({
   // Kelime imleci yalnızca kelime zaman damgası olan karilerde.
   const wordCursor = getPrefs().wordCursor && reciterSync(reciter) === "word";
 
+  const forgetRef = useRef(null);
+  const savePosition = useCallback(
+    (position) => saveProgress(surah.id, position),
+    [surah.id],
+  );
+
   const handleFinished = useCallback(() => {
+    forgetRef.current?.();
     markSurahCompleted(surah.id);
     clearProgress(surah.id, ["contTime", "contReciter", "contVerse"]);
   }, [surah.id]);
@@ -60,7 +68,10 @@ export default function ContinuousReader({
     const restore = () => {
       if (restoredRef.current) return;
       const time = resumeTime(getProgress(surah.id), verses, reciter.id);
-      if (time > 0 && time < audio.duration - 5) audio.currentTime = time;
+      // Kullanıcı ses yüklenmeden bir ayete dokunduysa seçimi korunur.
+      if (audio.currentTime === 0 && time > 0 && time < audio.duration - 5) {
+        audio.currentTime = time;
+      }
       restoredRef.current = true;
     };
     if (audio.readyState >= 1) restore();
@@ -70,19 +81,24 @@ export default function ContinuousReader({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surah.id, url, audioRef]);
 
-  useEffect(() => {
-    if (!restoredRef.current || currentTime <= 0) return;
-    const id = setTimeout(() => {
-      // Bitince silinen konum, bekleyen kayıtla geri gelmesin.
-      if (audioRef.current?.ended) return;
-      saveProgress(surah.id, {
+  forgetRef.current = useSavedPosition({
+    position: () => {
+      if (!restoredRef.current || currentTime <= 0 || audioRef.current?.ended) {
+        return null;
+      }
+      const verse = verses[index]?.verse_number;
+      return {
         contTime: currentTime,
         contReciter: reciter.id,
-        contVerse: verses[index]?.verse_number,
-      });
-    }, 1000);
-    return () => clearTimeout(id);
-  }, [currentTime, surah.id, audioRef, reciter.id, verses, index]);
+        // Zaman damgası olmayan kâride ayet bilinmez; önceki ayet kaydı kalır.
+        ...(verse !== undefined && { contVerse: verse }),
+      };
+    },
+    currentTime,
+    isPlaying,
+    source: url,
+    save: savePosition,
+  });
 
   useEffect(() => {
     if (!isPlaying) return;

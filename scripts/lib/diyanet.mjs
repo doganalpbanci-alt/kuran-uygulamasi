@@ -91,26 +91,28 @@ function backtrack(trace, n, m) {
   return pairs.reverse()
 }
 
-const isDigits = (piece) => {
+/** Ayraçtaki bütün sayılar. */
+const numbersIn = (piece) => {
   const digits = [...piece]
     .map((c) => {
       const code = c.codePointAt(0)
       return code >= 0x660 && code <= 0x669 ? code - 0x660 : code >= 0x6f0 && code <= 0x6f9 ? code - 0x6f0 : c
     })
     .join('')
-    .match(/\d+/)
-  return digits ? Number(digits[0]) : null
+    .match(/\d+/g)
+  return (digits ?? []).map(Number)
 }
 
 /**
  * guide: Map("sure:ayet" → metin); names: { [sure]: Arapça adı }. Dönen:
  *   verses: Map("sure:ayet" → Word'deki metin, standart kodla)
- *   issues: [{ key, text }] — ayet metni farkları ile Word'de açıklanması
+ *   issues: [{ key, text, blocking? }] — ayet metni farkları ile Word'de açıklanması
  *           gereken her şey. Boş değilse metin onaylanamaz.
  *   notes:  bilgi satırları (atılan ayraçlar, başlık sayısı…)
  *
  * issues anahtarları: "2:259" (metin farkı), "numara 2:5", "numaralar",
- * "başlık 2:1", "başlıklar", "simgeler".
+ * "başlık 2:1", "başlıklar", "simgeler", "belirsiz 18:1" (blocking: gerekçeyle
+ * de geçilemez).
  */
 export function readDiyanet({ text, symbols = 0 }, guide, names = {}) {
   // Belge Hamdullah kodlu değil de standart kodluysa aynı koda getirilir.
@@ -118,13 +120,15 @@ export function readDiyanet({ text, symbols = 0 }, guide, names = {}) {
 
   const doc = [] // ham parçalar
   const numberAfter = [] // parçadan sonraki sayılar
+  const leading = [] // belgenin ilk kelimesinden önceki sayılar
   const dropped = new Map()
   for (const piece of text.split(new RegExp(`(${SEPARATOR.source})`, 'u'))) {
     if (!piece) continue
     if (new RegExp(`^${SEPARATOR.source}$`, 'u').test(piece)) {
       for (const c of piece) if (!EXPECTED_SEPARATOR.test(c)) dropped.set(c, (dropped.get(c) ?? 0) + 1)
-      const number = isDigits(piece)
-      if (number !== null && doc.length) (numberAfter[doc.length - 1] ??= []).push(number)
+      const numbers = numbersIn(piece)
+      if (numbers.length && doc.length) (numberAfter[doc.length - 1] ??= []).push(...numbers)
+      else leading.push(...numbers)
     } else if (wordForm(piece)) doc.push(piece)
   }
   const tokens = [] // { key, text }
@@ -220,12 +224,26 @@ export function readDiyanet({ text, symbols = 0 }, guide, names = {}) {
       // Karakterler aynı (kod ve işaret sırası dışında): standart kodlu hâli.
       verses.set(key, expected)
     } else {
+      const ambiguous = []
       const word = own
-        .map((i) => fromWordCodes(doc[i], owner[i] === null ? '' : tokens[owner[i]].text))
+        .map((i) => {
+          const pair = owner[i] === null ? null : tokens[owner[i]].text
+          if (pair && wordForm(doc[i]) === comparable(pair)) return pair
+          const code = [...doc[i]].find((c) => c in FROM_WORD && expected.includes(c) && !(c in TO_WORD))
+          if (code) ambiguous.push(`${name(code)}, ${doc[i]}`)
+          return fromWordCodes(doc[i])
+        })
         .join(' ')
       if (comparable(word) !== wordForm(raw)) throw new Error(`${key}: Word metni standart koda çevrilemedi`)
       verses.set(key, word)
-      issues.push({ key, text: describeDiff(key, word, expected) })
+      issues.push({ key, text: describeDiff(word, expected) })
+      if (ambiguous.length) {
+        issues.push({
+          key: `belirsiz ${key}`,
+          blocking: true,
+          text: `bu ayette iki anlamı olan kod, farklı yazılmış kelimede: ${ambiguous.join(' · ')}. Hangi işaret olduğu bilinemez; gerekçeyle geçilemez.`,
+        })
+      }
     }
   }
 
@@ -251,21 +269,23 @@ export function readDiyanet({ text, symbols = 0 }, guide, names = {}) {
   const oddTitles = []
   for (const { key, from, to } of headings) {
     const surah = key && surahOf(key)
-    const label = doc.slice(from, to).join(' ')
+    const full = doc.slice(from, to).join(' ')
+    const label = full.length > 600 ? `${full.slice(0, 600)} … (kısaltıldı)` : full
     const at = besmeleAt(from, to)
     const titleEnd = at >= 0 ? at : to
     const title = W.slice(from, titleEnd).join('')
     const wantsBesmele = key && !['1', '9'].includes(surah)
-    const numbered = numberAfter.slice(from, titleEnd - 1).some(Boolean)
+    const numbered = numberAfter.slice(from, to).some(Boolean) || (from === 0 && leading.length > 0)
     const structural =
       key === null || seen.has(key) || (at >= 0 && at + besmele.length !== to) || (at >= 0) !== wantsBesmele ||
-      numbered || titleEnd - from > 12 || besmeleAt(from, titleEnd) >= 0
+      numbered || titleEnd - from > 12 || besmeleAt(from, titleEnd) >= 0 ||
+      W[from] !== skeleton('سورة') || W.slice(from, to).includes('')
     seen.add(key)
-    if (structural) issues.push({ key: `başlık ${key ?? 'son'}`, text: label.slice(0, 600) })
+    if (structural) issues.push({ key: `başlık ${key ?? 'son'}`, text: label })
     else if (title !== skeleton(`سورة${names[surah] ?? ''}`)) {
       // Besmele yoksa başlığın nerede bittiği belli değildir; topluca kabul edilemez.
       if (wantsBesmele) oddTitles.push(`${key}: ${label}`)
-      else issues.push({ key: `başlık ${key}`, text: label.slice(0, 600) })
+      else issues.push({ key: `başlık ${key}`, text: label })
     }
   }
   for (const key of keys) {
@@ -284,23 +304,17 @@ export function readDiyanet({ text, symbols = 0 }, guide, names = {}) {
   return { verses, issues, notes }
 }
 
-/**
- * Hamdullah kodlu kelimeyi standart koda çevirir. Word'de aynı kod iki işaret
- * olabilir (U+06DC: ط durağı ya da sekte sîni); hangisi olduğuna rehberdeki
- * eş kelimede aynı kodun aynı sıradaki kullanımına bakılarak karar verilir.
- */
-function fromWordCodes(raw, guideWord) {
-  const uses = {}
-  for (const c of guideWord) (uses[TO_WORD[c] ?? c] ??= []).push(c)
-  return [...unjustified(raw)]
-    .map((c) => (c in FROM_WORD ? uses[c]?.shift() ?? FROM_WORD[c] : c))
-    .join('')
+/** Hamdullah kodlu kelimeyi standart koda çevirir. */
+function fromWordCodes(raw) {
+  // U+200C harf birleşimini ayırdığı için kalır; diğer görünmezler atılır.
+  const visible = raw.replace(INVISIBLE, (c) => (c === '\u200c' ? c : '')).replace(/\u200c(?=[\u064b-\u065f])/g, '')
+  return [...unjustified(visible)].map((c) => FROM_WORD[c] ?? c).join('')
 }
 
 const name = (c) => (c === ' ' ? 'boşluk' : `U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`)
 
 /** Farkı okunur hâle getirir: ortak baş/son dışında kalan parça ve kodları. */
-function describeDiff(key, word, guide) {
+function describeDiff(word, guide) {
   const [a, b] = [comparable(word), comparable(guide)].map((t) => [...t])
   let s = 0
   while (s < a.length && s < b.length && a[s] === b[s]) s++

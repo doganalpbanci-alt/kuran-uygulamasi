@@ -14,7 +14,8 @@ node scripts/build-package.mjs <dosya.docx> --onayla     # özeti src/data/packa
   (ör. U+06DC: ط durağı ya da sekte sîni) ayırmaya yarar.
 - Karşılaştırma açıklanacak her şeyi köşeli ayraçlı bir anahtarla listeler; liste boş değilse paket
   üretilmez. Her madde için gerekçe `--gerekce farklar.json` (`{"2:259": "gerekçe"}`) ile verilir.
-  Gerekçe metni değiştirmez; metin yine Word'den alınır.
+  Gerekçe metni değiştirmez; metin yine Word'den alınır. `başlık`
+  maddelerindeki fazlalık ayet metni sayılmaz ve pakete girmez; ayete aitse gerekçe yazma, dur.
 
   | Anahtar | Anlamı |
   |---|---|
@@ -22,6 +23,7 @@ node scripts/build-package.mjs <dosya.docx> --onayla     # özeti src/data/packa
   | `numara 2:5` / `numaralar` | ayetin sonunda numarası yok ya da yanlış / belgede hiç numara yok |
   | `başlık 2:1` | sure başında "sure adı + besmele" dışında bir şey var |
   | `başlıklar` | sure adları beklenenden farklı yazılmış (tamamı listelenir, tek tek bak) |
+  | `belirsiz 18:1` | sekte mi ط durağı mı bilinemiyor; **gerekçeyle de geçilemez**, dur |
   | `simgeler` | yazı tipine özel, okunamayan karakter; altında durak işareti olabilir |
 - Farktan sayılmayanlar: yaslama uzatması, görünmez denetimler, Hamdullah/standart kod farkı, aynı
   harfteki işaretlerin yazılış sırası. Atılan noktalama ve süsler sayılarıyla yazılır (ör. secde U+06E9).
@@ -51,8 +53,8 @@ yalnızca Word karşılaştırması denetler; asıl kapı odur.
   böler: 2:181, 8:6, 13:37, 37:130.
 - Elif dışında harf farkı 40 ayette (ön ölçüm 42 idi); 16 ayette okunuş farkı tek tek açıklandı.
   Gerekçeler: `scripts/lib/explained.mjs`. Kural ile açıklananlar: `scripts/lib/compare.mjs` `RULES`.
-- 20.000 rastgele hareke bozmasının 19.713'ünü Tanzil ve iç denetim yakaladı; kaçan 287'si yukarıdaki
-  türlerdendir (`node scripts/measure-checks.mjs`, her çalıştırmada rastgele).
+- 20.000 rastgele hareke bozmasının 19.713'ünü Tanzil ve iç denetim yakaladı; kaçan 287'si
+  yukarıdaki türlerdendir; tek tük med yerine şedde ve kesik harflerde med yerine cezim de kaçabilir (`node scripts/measure-checks.mjs`, her çalıştırmada rastgele).
 
 ## İşaretlerin görünümü (Scheherazade New)
 Metindeki bütün işaretlerin karşılığı var; kutu çıkan işaret yok. Hamdullah yazı tipiyle yan yana
