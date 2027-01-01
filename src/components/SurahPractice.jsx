@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useClipPlayer } from "../hooks/useClipPlayer";
 import { getEntry } from "../lib/dataStore";
 import { verseClip } from "../lib/learn/audio";
-import { PLACES_SOURCE, SURAHS, openVerse, stopNote, verseCount, surahAudioUrls, verseItem, verseVoice } from "../lib/learn/surahs";
+import { ruleInfo } from "../lib/learn/curriculum";
+import { PLACES_SOURCE, SURAHS, hasPause, openVerse, stopNote, verseCount, surahAudioUrls, verseItem, verseVoice } from "../lib/learn/surahs";
 import { isReady } from "../lib/learn/thresholds";
 import { ListenButton, NOTE, OUTLINE, PRIMARY, WordSound } from "./LearnParts";
 import { Arabic, LessonTitle } from "./LearnText";
@@ -113,6 +114,7 @@ const STATES = { ready: "✓ öğrendin", seen: "çalışıyorsun", none: "henü
 function WordPanel({ content, state, verse, verseKey, index, quiet, onPlay }) {
   const word = verse.words[index];
   const last = index === verse.words.length - 1;
+  const vakf = ruleInfo(content, content.items.find((it) => it.id === "kural-vakf"));
   const stop = last ? stopNote(word.text) : null;
   const stageOf = (lesson) => {
     const ids = content.items.filter((it) => lesson.parts.includes(it.part)).map((it) => it.id);
@@ -146,11 +148,12 @@ function WordPanel({ content, state, verse, verseKey, index, quiet, onPlay }) {
       </div>
       <p className={`mt-3 ${TEXT}`}>
         {!last
-          ? "Ayetin içindesin: durmadan sonraki kelimeye geç."
+          ? !hasPause(word.text) && "Ayetin içindesin: durmadan sonraki kelimeye geç."
           : stop
             ? `Ayetin sonunda dur: ${stop}.`
             : "Ayetin sonunda dur; nasıl durulduğunu kâriden dinle."}
       </p>
+      {stop && <p className={`${NOTE} text-left`}>Kaynak: {vakf.source}. Hoca kontrolü bekliyor.</p>}
       <h3 className="mt-3 text-sm font-semibold text-ink-900 dark:text-cream-100">Bu kelimeyi okutan dersler</h3>
       <ul className="mt-1 flex flex-col">
         {word.lessons.map((id) => {

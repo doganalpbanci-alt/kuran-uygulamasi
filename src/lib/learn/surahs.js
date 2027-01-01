@@ -4,7 +4,7 @@ import { RECITERS, getReciter, getTimedWords, verseAudioUrl } from "../recitatio
 import data from "../../data/ilk-sureler.json";
 import voices from "../../data/sure-ses.json";
 import { verseClip, wordClip } from "./audio.js";
-import { stopSound } from "./syllables.js";
+import { PAUSES, stopSound } from "./syllables.js";
 
 /**
  * Sure okuma ekranının verisi. Dersler ve tecvid yerleri scripts/build-sureler.mjs'ten, kelime takibinin
@@ -60,6 +60,9 @@ export function openVerse(pack, key) {
   });
   return { marked, places, words };
 }
+
+/** Durak işareti taşıyan kelimede durmak ya da geçmek kendi dersinde anlatılır; ekran burada yön vermez. */
+export const hasPause = (text) => [...text].some((c) => PAUSES.includes(c));
 
 const STOPS = {
   cezim: "son harf cezimli okunur",

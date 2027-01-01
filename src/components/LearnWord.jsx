@@ -179,7 +179,7 @@ export function Reading({
             <Span span={span} className={sizeOf(span)} />
           </span>
         )}
-        {span.from < span.to && <p className={NOTE}>{BESIDE}</p>}
+        {span.from < span.to && !(open && syllables) && <p className={NOTE}>{BESIDE}</p>}
         <p className={NOTE}>{placeName(surah, verse)}</p>
       </div>
       {question && (

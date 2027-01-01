@@ -234,6 +234,12 @@ Kaynakta anlatımı bulunmayan ya da tek kaynağa dayanan yerler. Hepsi kontrol 
 9. Aynı kelimede iki durak işareti (ör. 105:4:4; üç noktanın yanındakiler dışında) ve ayet sonundaki lâm-elif durağı: kaynak ayet içini ve tek işareti
    anlatır; örneklere alınmadı.
 
+10. Ayn durak işareti metinde 445 kelimede var, hepsi ayet sonunda ya da başka bir işaretle birlikte; bu yüzden örneği yok. Ayet
+   sonundaki ayn da ders metnindeki gibi mi anlaşılmalı?
+11. Şeddeli harfte (ör. 111:1:5), âsarda ve zaten cezimli harfte (ör. 108:2:3) durmak: Tecvidli s. 31 saymaz; uygulama susar.
+12. İki üstünle biten kelimede durunca tek üstün uzar mı? Kaynak "tek üstüne döner" der, uzunluğu söylemez.
+13. 109:4:5: cezimli dal sonraki te'ye katıldığı için kalkale listesine alınmadı; kaynağın kalkale tanımı bu istisnayı yazmaz.
+
 ## Sesler
 - **Kelime:** müfredattaki her kelimenin en az 3 kâride kelime zamanı var; kelimeler kâri kaydından kesilir, ayetleri en çok
   60 saniyedir. Her harf için en az 5 kelime kaydı şartı sağlandı (en azı 18, ث).
@@ -258,13 +264,14 @@ Kaynakta anlatımı bulunmayan ya da tek kaynağa dayanan yerler. Hepsi kontrol 
 var. Denetim makineyledir, kulakla dinlenmedi.
 
 ### 3. basamak, yeni örnekler ve 11 sure (07)
-Aynı ölçütlerle 1264 aday kelime ve bölüm (15126 kesim, 6017'si şüpheli), ardından 11 surenin 230 kelimesi ve birleşme yerleri
+Aynı ölçütlerle 1264 aday kelime ve bölüm (15126 kesim, 6202'si şüpheli), ardından 11 surenin 230 kelimesi ve birleşme yerleri
 denetlendi. Yenilikler: ayet başına bir kez hizalanır; iki kelimelik bölümde kâri arada durmuşsa (250 ms sessizlik) kesim şüphelidir;
-ayetin son kelimesinde ve ardından durulan kelimede bitiş kayması sayılmaz (sessizliğin neresine konsa doğrudur; erken kesilirse
-enerji ölçütü yakalar). Gücü: 11 surede zamanlar bilerek 200 ms kaydırılınca 2745 kesimin 2708'i (%98,7) yakalandı.
+ayetin son kelimesinde ve ardından durulan kelimede bitiş kayması sayılmaz (sessizliğin neresine konsa doğrudur); onun yerine kesimden
+sonra 250 ms'den çok ses kalıyorsa sonu kesilmiş sayılır (bağımsız incelemede bulundu, 320 kesim). Gücü: 11 surede zamanlar bilerek 200 ms ileri
+kaydırılınca 2745 kesimin 2668'i (%97,2), geri kaydırılınca 2703'ü (%98,5) yakalandı.
 1. ve 2. basamağın yayımlanmış sonuçları yinelenmedi.
 
-**Güvenilir kesimi olmayan**, ayetin tamamı çalan yerler: 96:1:2, 2:129:11, 16:11:5, 83:13:3, 2:2:4-5, 42:2:1 (3. basamağın 06'dan
+**Güvenilir kesimi olmayan**, ayetin tamamı çalan yerler: 96:1:2, 2:129:11, 16:11:5, 83:13:3, 6:51:12, 2:262:18, 2:23:12, 2:2:4-5, 42:2:1 (3. basamağın 06'dan
 önceki örnekleri; sırası değişmesin diye kaldı); 11 surede 107:5:2, 109:4:4, 110:3:4, 111:5:4, 111:5:3-4.
 
 **Kelime takibi kapalı kelime** (11 surenin 230 kelimesinden; yerleri `src/data/sure-ses.json` → `off`):

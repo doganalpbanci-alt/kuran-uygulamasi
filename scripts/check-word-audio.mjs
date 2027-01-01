@@ -196,6 +196,7 @@ function edges(level, start, end) {
 const shift = Number(option('kay') ?? 0)
 const QUIET = 30 // dB: ayetin yüksek düzeyinin bu kadar altı sessizliktir
 const PAUSE = 250 // ms: bundan uzun sessizlik duruştur
+const TAIL = 250 // ms: kelimenin kesiminden sonra bu kadar ses kalmışsa sonu kesilmiştir
 const EXTRA = 400 // ms: iki kelimenin zamanı arasında bundan uzun ses kalmışsa bir şey atlanmıştır
 
 /** [from, to) ms arasındaki en uzun sessizlik ve toplam ses (ms). */
@@ -209,6 +210,12 @@ function quietAndLoud(level, from, to) {
     else { run = 0; loud += FRAME }
   }
   return { longest, loud }
+}
+
+/** Kesimden sonra, sonraki kelimeye ya da dosyanın sonuna kadar kalan ses (ms); eşik ayetin yüksek düzeyinin 20 dB altıdır. */
+function tailOf(level, end, next = Infinity) {
+  const floor = quantile(level, 0.95) - 20
+  return level.slice(Math.round(end / FRAME), Math.round(Math.min(next, level.length * FRAME) / FRAME)).filter((x) => x > floor).length * FRAME
 }
 
 /** Ayetin verilen bölümleri: { rows, pauses: { kâri: [ardından durulan kelime] }, extra: { kâri: [ardında fazladan ses kalan kelime] } } */
@@ -248,13 +255,15 @@ async function check({ surah, verse, parts }) {
       const [start, end] = own.map((ms) => ms + shift)
       const others = mapped[c].map((m) => m[p]).filter(Boolean)
       const off = others.length ? [start, end].map((ms, i) => Math.round(Math.abs(median(others.map((o) => o[i])) - ms))) : [9999, 9999]
-      // Ardından durulan kelimenin sonu sessizliğin neresine konsa doğrudur; erken kesilmişse enerji ölçütü yakalar.
-      if (others.length && !shift && (part.to === times.length || pauses[clip.reciter].includes(part.to))) off[1] = 0
+      // Ardından durulan kelimenin sonu sessizliğin neresine konsa doğrudur; erken kesilmişse kalan ses ele verir.
+      const free = part.to === times.length || pauses[clip.reciter].includes(part.to)
+      if (others.length && free) off[1] = 0
+      const tail = free ? tailOf(clip.level, end, times[part.to]?.[0]) : 0
       const stops = pauses[clip.reciter].some((w) => w >= part.from && w < part.to)
       return [{
-        ref: part.key, reciter: clip.reciter, off,
+        ref: part.key, reciter: clip.reciter, off, tail,
         // Komşusuna bağlanarak okunan bölümde kâri durmuşsa kayıt işareti göstermez.
-        doubts: [...edges(clip.level, start, end), ...(Math.max(...off) > MAX_OFF ? ['kayma'] : []), ...(stops ? ['duruş'] : [])],
+        doubts: [...edges(clip.level, start, end), ...(Math.max(...off) > MAX_OFF ? ['kayma'] : []), ...(stops ? ['duruş'] : []), ...(tail >= TAIL ? ['kesik'] : [])],
       }]
     })
   })
@@ -296,6 +305,18 @@ if (!isMainThread) {
     worker.on('error', fail)
     next()
   })))
+  // Kalan ses ölçütünden önce hesaplanmış kesimler, hizalama yinelenmeden tamamlanır.
+  const missing = keys.flatMap((k) => (saved.rows[k] ?? []).filter((r) => r.tail === undefined))
+  await Promise.all(Array.from({ length: availableParallelism() }, async () => {
+    for (let row; (row = missing.pop());) {
+      const { surah, verse, to } = parse(row.ref)
+      const { timings, arabic_words: list } = (await json(`public/data/surah-${surah}.json`)).verses.find((v) => v.verse_number === verse)
+      const t = timings[row.reciter]
+      const free = to === list.length || saved.verses[`${surah}:${verse}`].pauses[row.reciter].includes(to)
+      row.tail = free ? tailOf((await listen({ ...reciters.find((r) => r.id === row.reciter) }, surah, verse)).level, t[to * 2 - 1], t[to * 2] >= 0 ? t[to * 2] : undefined) : 0
+      if (row.tail >= TAIL) row.doubts.push('kesik')
+    }
+  }))
   await write()
   await report(keys, saved, known)
 }
@@ -306,7 +327,7 @@ async function report(keys, saved, known) {
   if (earlier.length) console.log(`Daha önce denetlenmiş, yinelenmeyen: ${earlier.length}`)
   const doubtful = rows.filter((r) => r.doubts.length)
   const count = (name) => doubtful.filter((r) => r.doubts.includes(name)).length
-  console.log(`Denetlenen kesim: ${rows.length} (${keys.length - earlier.length} kelime ya da bölüm, ${reciters.length} kâri). Şüpheli: ${doubtful.length} (baş ${count('baş')}, son ${count('son')}, kayma ${count('kayma')}, duruş ${count('duruş')})`)
+  console.log(`Denetlenen kesim: ${rows.length} (${keys.length - earlier.length} kelime ya da bölüm, ${reciters.length} kâri). Şüpheli: ${doubtful.length} (baş ${count('baş')}, son ${count('son')}, kayma ${count('kayma')}, duruş ${count('duruş')}, kesik ${count('kesik')})`)
   for (const r of reciters) {
     const mine = rows.filter((x) => x.reciter === r.id)
     console.log(`  ${r.name}${r.style ? ` (${r.style})` : ''}: ${mine.filter((x) => x.doubts.length).length} / ${mine.length}`)
@@ -320,7 +341,7 @@ async function report(keys, saved, known) {
 
   const old = (await json('src/data/kelime-ses.json')).doubtful
   const all = only ? [...new Set([...Object.keys(old), ...keys])] : keys
-  const list = Object.fromEntries(all.map((key) => [key, old[key] ?? (saved.rows[key] && reciters.map((r) => r.id).filter((id) => !saved.rows[key].some((x) => x.reciter === id && !x.doubts.length)).sort((a, b) => a - b))]).filter(([, l]) => l))
+  const list = Object.fromEntries(all.map((key) => [key, saved.rows[key] ? reciters.map((r) => r.id).filter((id) => old[key]?.includes(id) || !saved.rows[key].some((x) => x.reciter === id && !x.doubts.length)).sort((a, b) => a - b) : old[key]]).filter(([, l]) => l))
   const head = { format: 1, note: 'scripts/check-word-audio.mjs üretir: denetlenen kelime ya da bölüm → güvenilir kesimi olmayan kâri numaraları. Ders bu kesimleri ve listede olmayan kelimeyi çalmaz.' }
   const lines = (object) => Object.entries(object).map(([k, l]) => `  ${JSON.stringify(k)}: ${JSON.stringify(l)}`).join(',\n')
   await writeFile(new URL('src/data/kelime-ses.json', root), `${JSON.stringify(head).slice(0, -1)},\n"doubtful": {\n${lines(list)}\n}}\n`)

@@ -516,8 +516,10 @@ export async function saveVerseTake(id, samples, day) {
   const wav = toWav(samples, RATE);
   try {
     // İlk kayıt okunamıyorsa üstüne yazılmaz; hata söylenir.
-    const { first } = await getVerseTakes(id);
-    await db.put("takes", { id: first ? id : firstId(id), wav, day });
+    await db.change("takes", (store) => {
+      const first = store.get(firstId(id));
+      first.onsuccess = () => store.put({ id: first.result ? id : firstId(id), wav, day });
+    });
   } catch {
     throw new SoundError("Kaydın saklanamadı (depolama dolu ya da kapalı olabilir).");
   }

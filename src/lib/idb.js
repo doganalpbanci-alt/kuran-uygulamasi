@@ -37,6 +37,8 @@ export function makeDb(name, stores) {
   return {
     get: (store, key) => read(store, (s) => s.get(key)),
     keys: (store) => read(store, (s) => s.getAllKeys()),
+    /** Tek işlem içinde okuyup yazmak için: araya başka sekme giremez. */
+    change: write,
     put: (store, ...records) => write(store, (s) => records.forEach((r) => s.put(r))),
     remove: (store, ...keys) => write(store, (s) => keys.forEach((k) => s.delete(k))),
     clear: (store) => write(store, (s) => s.clear()),

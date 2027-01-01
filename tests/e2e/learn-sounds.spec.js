@@ -164,6 +164,8 @@ test('onaylanan satırın sesi derste doğru harfle çalar; onaylanmayan hiç ç
   await page.waitForTimeout(1500)
   await page.getByRole('button', { name: 'Kaydı bitir' }).click()
   await expect(page.getByRole('button', { name: 'Önce hoca, sonra sen' })).toBeVisible()
+  // Düğmenin yazısı çalma başlamadan da bir an görünür; iki sesin de çalması beklenir.
+  await expect.poll(() => page.evaluate(() => window.played.length)).toBe(2)
   const both = await heard(page)
   expect(both).toHaveLength(2)
   expect(both[0]).toBe(TONES.get('harf-0644'))
