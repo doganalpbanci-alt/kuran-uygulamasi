@@ -28,7 +28,8 @@ React 19, Vite 8, Tailwind 4, vite-plugin-pwa; JavaScript. Kod ve commit İngili
 arayüz ve kullanıcıyla iletişim Türkçe.
 - `npm ci` · `npm run dev` · `npm run lint` · `npm run build`
 - **Kontrol: `npm run check`** (lint + birim testleri + derleme + tarayıcı testleri; ~15 sn).
-  Kural kelimeleri gerçek paketle `node scripts/check-rules.mjs` ile denetlenir.
+  Kural kelimeleri gerçek paketle `node scripts/check-rules.mjs --butun` ile denetlenir. Onaylı metin paketi gelince
+  yeniden üretilecekler: `docs/OGRENME-MOTORU.md` → Sure okuma ekranı.
   Parçaları: `npm test` (`tests/unit`), `npm run test:e2e` (`tests/e2e`). Dış ses adresleri testte
   taklit edilir; beklenmeyen dış istek testi düşürür.
 - Kalıcı kayıtlar `quran-app:` önekiyle yazılır; o zaman yedeğe kendiliğinden girer

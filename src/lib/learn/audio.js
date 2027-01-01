@@ -4,7 +4,7 @@ import { RECITERS, getReciter, verseAudioUrl } from "../recitation";
 import { wordAudio } from "../words";
 import checked from "../../data/kelime-ses.json";
 import { parseRef } from "./content.js";
-import { introExamples, refOf } from "./rules.js";
+import { introExamples, refOf, spanOf } from "./rules.js";
 
 /**
  * Derste çalınan sesler; yalnızca kâri kaydı. Seçili kâride kelimenin zamanı
@@ -16,17 +16,19 @@ const candidates = () => [...new Set([getReciter(getPrefs().reciterId), getRecit
 const findVerse = async (surah, number) =>
   (await loadVerses(surah)).find((v) => v.verse_number === number);
 
-/** "sure:ayet:kelime" için { url, start, end, reciter }; güvenilir kesim yoksa null. */
+/** "sure:ayet:kelime" ya da komşu kelimelerle "sure:ayet:k-m" için { url, start, end, reciter }; güvenilir kesim yoksa null. */
 export async function wordClip(ref) {
-  const { surah, verse: number, word } = parseRef(ref);
+  const { surah, verse: number } = parseRef(ref);
+  const [first, last = first] = ref.split(":")[2].split("-").map(Number);
   const verse = await findVerse(surah, number);
   if (!verse) return null;
   const doubtful = checked.doubtful[ref];
   if (!doubtful) return null; // Kesimleri denetlenmemiş kelime çalınmaz.
   for (const reciter of candidates()) {
     if (doubtful.includes(reciter.id)) continue;
-    const clip = wordAudio(reciter, surah, verse, word - 1);
-    if (clip) return { ...clip, reciter: reciter.name };
+    const from = wordAudio(reciter, surah, verse, first - 1);
+    const to = wordAudio(reciter, surah, verse, last - 1);
+    if (from && to) return { ...from, end: to.end, reciter: reciter.name };
   }
   return null;
 }
@@ -45,7 +47,9 @@ export async function lessonAudioUrls(open, steps) {
       if (s.k === "dinle") return [verseClip(s.v)];
       const item = open.get(s.i);
       if (item.text) return [];
-      return (s.k === "tanit" ? introExamples(item) : [refOf(item, s)]).map(wordClip);
+      return (s.k === "tanit" ? introExamples(item) : [refOf(item, s)]).map(
+        async (ref) => (await wordClip(spanOf(item, ref, open.pack)?.clip ?? ref)) ?? verseClip(ref.replace(/:\d+$/, "")),
+      );
     }),
   );
   return [...new Set(clips.filter(Boolean).map((c) => c.url))];

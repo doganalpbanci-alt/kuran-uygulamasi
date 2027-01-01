@@ -1,11 +1,14 @@
-// Açık basamaklardaki ders kelimelerinin (okuma ve kural örnekleri) kâri kaydındaki başını ve sonunu ses enerjisiyle denetler;
+// Derste ve sure ekranında çalınan kelimelerin kâri kaydındaki başını ve sonunu ses enerjisiyle denetler;
 // ayrıca sınırları öbür kârilerle karşılaştırır.
 //
-//   node scripts/check-word-audio.mjs [--yaz] [--kelime=1:1:1,1:1:2]
+//   node scripts/check-word-audio.mjs [--yaz] [--kelime=1:1:1,1:1:2-3] [--aday=dosya.json] [--yenile] [--kay=ms]
 //
-// Ayet kayıtları .cache/kari/'ye indirilir (1 ve 2. basamak için ~1,5 GB); depoya konmaz. ffmpeg gerekir.
-// --yaz: denetlenen kelimeleri ve şüpheli kesimlerini src/data/kelime-ses.json'a yazar; ders şüpheliyi çalmaz.
-// --kelime: yalnızca verilen adresler; --yaz ile listeye eklenir (bütün müfredat ~15 dk sürer).
+// Denetlenenler: açık basamakların kelimeleri, 11 surenin bütün kelimeleri ve tecvid yerleri. İki kelimelik bölüm
+// "s:a:k-m" ile yazılır; okunmayan elif gibi komşusuyla okunan kelimelerde bütün bölüm denetlenir (metin paketi gerekir).
+// Ayet kayıtları .cache/kari/'ye indirilir (~4 GB); depoya konmaz. ffmpeg gerekir. Sonuçlar .cache/kari-sonuc.json'da
+// birikir, yalnızca yeni kelimeler hesaplanır; --yenile hepsini baştan hesaplar.
+// --yaz: şüpheli kesimleri src/data/kelime-ses.json'a, 11 surenin kelime takibini src/data/sure-ses.json'a yazar.
+// --aday: müfredata henüz girmemiş kelimelerin listesi ([adres]); yalnızca onlar denetlenir.
 // Ölçütler ve sınırları: docs/MUFREDAT.md → Sesler.
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -13,8 +16,10 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
+import { Worker, isMainThread, parentPort } from 'node:worker_threads'
 import { openCurriculum } from '../src/lib/learn/curriculum.js'
+import { spanOf } from '../src/lib/learn/rules.js'
+import { readPack } from './lib/okuma-verisi.mjs'
 
 const run = promisify(execFile)
 const root = new URL('../', import.meta.url)
@@ -25,11 +30,27 @@ await mkdir(cache, { recursive: true })
 const RATE = 16000
 const FRAME = 10 // ms
 const pad = (n) => String(n).padStart(3, '0')
-const { items } = openCurriculum(await json('src/data/mufredat.json'))
 const { reciters } = await json('src/data/index.json')
-const lessonRefs = items.flatMap((it) => it.examples ?? it.ref ?? [])
-const only = process.argv.find((a) => a.startsWith('--kelime='))?.slice(9).split(',')
-const words = (only ?? lessonRefs).map((ref) => ref.split(':').map(Number))
+const option = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
+const SURAHS = [1, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114]
+const parse = (key) => {
+  const [surah, verse, words] = key.split(':')
+  const [from, to = from] = words.split('-').map(Number)
+  return { key, surah: Number(surah), verse: Number(verse), from, to }
+}
+
+/** Derste ve sure ekranında çalınan bütün bölümler. */
+async function lessonKeys() {
+  const pack = readPack()
+  const { items } = openCurriculum(await json('src/data/mufredat.json'))
+  const keys = items.flatMap((it) => [...(it.examples ?? []), ...(it.contrast ?? []), ...(it.ref ? [it.ref] : [])].map((ref) => spanOf(it, ref, pack)?.clip ?? ref))
+  const surahs = await json('src/data/ilk-sureler.json').catch(() => ({ verses: {} }))
+  for (const s of SURAHS) for (let v = 1; pack.verses[`${s}:${v}`]; v++) pack.verses[`${s}:${v}`].forEach((_, i) => keys.push(`${s}:${v}:${i + 1}`))
+  for (const [verse, { places }] of Object.entries(surahs.verses)) for (const [, from, , to] of places) if (from !== to) keys.push(`${verse}:${from}-${to}`)
+  return [...new Set(keys)]
+}
+const candidates = option('aday')
+const only = option('kelime')?.split(',') ?? (candidates && JSON.parse(await readFile(candidates, 'utf8')))
 
 /** Ayet kaydının yereldeki yolu; yoksa indirilir. Yarım inen dosya kalmasın diye önce geçici ada yazılır. */
 async function download(reciter, surah, verse) {
@@ -68,7 +89,7 @@ const median = (list) => quantile(list, 0.5)
 
 const EDGE = 60 // ms: sınırın iki yanında aranan sessizleşme
 const MIN_DROP = 6 // dB: sınırda ses, kelimenin en yüksek düzeyinin en az bu kadar altına inmeli
-const MAX_OFF = Number(process.argv.find((a) => a.startsWith('--fark='))?.slice(7) ?? 150) // ms: öbür kârilere göre kayma
+const MAX_OFF = Number(option('fark') ?? 150) // ms: öbür kârilere göre kayma
 
 // --- Kârileri karşılaştırma: aynı ayetin iki okunuşu ses benzerliğiyle hizalanır (DTW);
 // bir kârinin sınırı, öbürlerinin sınırlarının düştüğü yerden uzaksa zaman yanlıştır.
@@ -172,67 +193,178 @@ function edges(level, start, end) {
 }
 
 // --kay=200: denetimin gücünü sınar; denetlenen kesimin zamanı bilerek kaydırılır.
-const shift = Number(process.argv.find((a) => a.startsWith('--kay='))?.slice(6) ?? 0)
+const shift = Number(option('kay') ?? 0)
+const QUIET = 30 // dB: ayetin yüksek düzeyinin bu kadar altı sessizliktir
+const PAUSE = 250 // ms: bundan uzun sessizlik duruştur
+const TAIL = 250 // ms: kelimenin kesiminden sonra bu kadar ses kalmışsa sonu kesilmiştir
+const EXTRA = 400 // ms: iki kelimenin zamanı arasında bundan uzun ses kalmışsa bir şey atlanmıştır
 
-async function check([surah, number, word]) {
+/** [from, to) ms arasındaki en uzun sessizlik ve toplam ses (ms). */
+function quietAndLoud(level, from, to) {
+  const floor = quantile(level, 0.95) - QUIET
+  let run = 0
+  let longest = 0
+  let loud = 0
+  for (let f = Math.max(0, Math.round(from / FRAME)); f < Math.min(level.length, Math.round(to / FRAME)); f++) {
+    if (level[f] < floor) longest = Math.max(longest, ++run * FRAME)
+    else { run = 0; loud += FRAME }
+  }
+  return { longest, loud }
+}
+
+/** Kesimden sonra, sonraki kelimeye ya da dosyanın sonuna kadar kalan ses (ms); eşik ayetin yüksek düzeyinin 20 dB altıdır. */
+function tailOf(level, end, next = Infinity) {
+  const floor = quantile(level, 0.95) - 20
+  return level.slice(Math.round(end / FRAME), Math.round(Math.min(next, level.length * FRAME) / FRAME)).filter((x) => x > floor).length * FRAME
+}
+
+/** Ayetin verilen bölümleri: { rows, pauses: { kâri: [ardından durulan kelime] }, extra: { kâri: [ardında fazladan ses kalan kelime] } } */
+async function check({ surah, verse, parts }) {
   const { verses } = await json(`public/data/surah-${surah}.json`)
-  const { timings } = verses.find((v) => v.verse_number === number)
+  const { timings, arabic_words: list } = verses.find((v) => v.verse_number === verse)
   const clips = []
   for (const reciter of reciters) {
-    const [start, end] = (timings?.[reciter.id] ?? []).slice((word - 1) * 2, word * 2)
-    if (!(start >= 0 && end > start)) continue
-    const { level, pcm } = await listen(reciter, surah, number)
-    clips.push({ reciter: reciter.id, start, end, level, sound: features(pcm) })
+    const times = list.map((_, i) => (timings?.[reciter.id] ?? []).slice(i * 2, i * 2 + 2)).map(([a, b]) => (a >= 0 && b > a ? [a, b] : null))
+    if (!times.some(Boolean)) continue
+    const { level, pcm } = await listen(reciter, surah, verse)
+    clips.push({ reciter: reciter.id, times, level, sound: features(pcm) })
   }
-  return clips.map((clip) => {
-    const [start, end] = [clip.start + shift, clip.end + shift]
-    const others = clips.filter((c) => c !== clip).map((c) => align(c.sound, clip.sound, [c.start, c.end]))
-    const off = [start, end].map((ms, i) => Math.round(Math.abs(median(others.map((o) => o[i])) - ms)))
-    return {
-      ref: `${surah}:${number}:${word}`, reciter: clip.reciter, off,
-      doubts: [...edges(clip.level, start, end), ...(Math.max(...off) > MAX_OFF ? ['kayma'] : [])],
+  const edgesOf = (clip, { from, to }) => clip.times[from - 1] && clip.times[to - 1] && [clip.times[from - 1][0], clip.times[to - 1][1]]
+  // Öbür kârilerin sınırlarının bu kâride düştüğü yerler; iki kayıt ayet başına bir kez hizalanır.
+  const mapped = clips.map((clip) => clips.filter((c) => c !== clip).map((other) => {
+    const at = parts.map((p) => edgesOf(other, p))
+    const flat = align(other.sound, clip.sound, at.filter(Boolean).flat())
+    let n = 0
+    return at.map((x) => x && [flat[n++], flat[n++]])
+  }))
+  const pauses = {}
+  const extra = {}
+  const rows = clips.flatMap((clip, c) => {
+    const { times } = clip
+    const mid = (t) => (t[0] + t[1]) / 2
+    pauses[clip.reciter] = []
+    extra[clip.reciter] = []
+    for (let i = 0; i + 1 < times.length; i++) {
+      if (!times[i] || !times[i + 1]) continue
+      if (quietAndLoud(clip.level, mid(times[i]), mid(times[i + 1])).longest >= PAUSE) pauses[clip.reciter].push(i + 1)
+      if (quietAndLoud(clip.level, times[i][1], times[i + 1][0]).loud >= EXTRA) extra[clip.reciter].push(i + 1)
     }
+    return parts.flatMap((part, p) => {
+      const own = edgesOf(clip, part)
+      if (!own) return []
+      const [start, end] = own.map((ms) => ms + shift)
+      const others = mapped[c].map((m) => m[p]).filter(Boolean)
+      const off = others.length ? [start, end].map((ms, i) => Math.round(Math.abs(median(others.map((o) => o[i])) - ms))) : [9999, 9999]
+      // Ardından durulan kelimenin sonu sessizliğin neresine konsa doğrudur; erken kesilmişse kalan ses ele verir.
+      const free = part.to === times.length || pauses[clip.reciter].includes(part.to)
+      if (others.length && free) off[1] = 0
+      const tail = free ? tailOf(clip.level, end, times[part.to]?.[0]) : 0
+      const stops = pauses[clip.reciter].some((w) => w >= part.from && w < part.to)
+      return [{
+        ref: part.key, reciter: clip.reciter, off, tail,
+        // Komşusuna bağlanarak okunan bölümde kâri durmuşsa kayıt işareti göstermez.
+        doubts: [...edges(clip.level, start, end), ...(Math.max(...off) > MAX_OFF ? ['kayma'] : []), ...(stops ? ['duruş'] : []), ...(tail >= TAIL ? ['kesik'] : [])],
+      }]
+    })
   })
+  return { verse: `${surah}:${verse}`, rows, pauses, extra }
 }
 
-// Hesap uzundur: kelimeler işlemciler arasında paylaştırılır.
-let rows
-if (isMainThread) {
-  const verses = [...new Set(words.map(([s, v]) => `${s}:${v}`))].flatMap((key) => reciters.map((r) => [r, ...key.split(':').map(Number)]))
-  const fetchNext = async () => { while (verses.length) await download(...verses.pop()) }
-  await Promise.all(Array.from({ length: 8 }, fetchNext))
-  const parts = Array.from({ length: availableParallelism() }, (_, i) => i)
-  rows = (await Promise.all(parts.map((part) => new Promise((done, fail) => {
-    const worker = new Worker(new URL(import.meta.url), { workerData: { part, of: parts.length }, argv: process.argv.slice(2) })
-    worker.once('message', done)
-    worker.once('error', fail)
-  })))).flat()
+const group = (keys) => [...Map.groupBy(keys.map(parse), (p) => `${p.surah}:${p.verse}`).values()].map((parts) => ({ surah: parts[0].surah, verse: parts[0].verse, parts }))
+
+if (!isMainThread) {
+  parentPort.on('message', async (job) => parentPort.postMessage(await check(job)))
 } else {
-  const mine = []
-  for (const [i, word] of words.entries()) if (i % workerData.of === workerData.part) mine.push(...await check(word))
-  parentPort.postMessage(mine)
-  process.exit()
+  const keys = only ?? await lessonKeys()
+  const store = new URL('.cache/kari-sonuc.json', root)
+  const saved = !shift && !process.argv.includes('--yenile') && existsSync(store) ? JSON.parse(await readFile(store, 'utf8')) : { rows: {}, verses: {} }
+  const known = (await json('src/data/kelime-ses.json')).doubtful
+  // Yayımlanmış denetimler yinelenmez; 11 surenin kelimeleri takip için her zaman hesaplanır.
+  const needed = (k) => only || process.argv.includes('--yenile') || SURAHS.includes(parse(k).surah) || !known[k]
+  const jobs = group(keys.filter((k) => !saved.rows[k] && needed(k)))
+  const seconds = new Map()
+  for (const j of jobs) {
+    const { verses } = await json(`public/data/surah-${j.surah}.json`)
+    seconds.set(j, Math.max(...Object.values(verses.find((v) => v.verse_number === j.verse).timings).map((t) => t.at(-1))))
+  }
+  jobs.sort((a, b) => seconds.get(b) - seconds.get(a)) // Uzun ayetler önce: işlemciler birlikte biter.
+  const urls = jobs.flatMap((j) => reciters.map((r) => [r, j.surah, j.verse]))
+  await Promise.all(Array.from({ length: 12 }, async () => { while (urls.length) await download(...urls.pop()) }))
+  if (jobs.length) console.error(`${jobs.length} ayet hesaplanıyor`)
+  const write = () => shift ? null : writeFile(store, JSON.stringify(saved))
+  let done = 0
+  await Promise.all(Array.from({ length: Math.min(jobs.length, availableParallelism()) }, () => new Promise((finish, fail) => {
+    const worker = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2) })
+    const next = () => { const job = jobs.shift(); if (job) worker.postMessage(job); else { worker.terminate(); finish() } }
+    worker.on('message', async ({ verse, rows, pauses, extra }) => {
+      for (const [key, list] of Map.groupBy(rows, (r) => r.ref)) saved.rows[key] = list
+      saved.verses[verse] = { pauses, extra }
+      if (++done % 100 === 0) { console.error(`${done} ayet bitti`); await write() }
+      next()
+    })
+    worker.on('error', fail)
+    next()
+  })))
+  // Kalan ses ölçütünden önce hesaplanmış kesimler, hizalama yinelenmeden tamamlanır.
+  const missing = keys.flatMap((k) => (saved.rows[k] ?? []).filter((r) => r.tail === undefined))
+  await Promise.all(Array.from({ length: availableParallelism() }, async () => {
+    for (let row; (row = missing.pop());) {
+      const { surah, verse, to } = parse(row.ref)
+      const { timings, arabic_words: list } = (await json(`public/data/surah-${surah}.json`)).verses.find((v) => v.verse_number === verse)
+      const t = timings[row.reciter]
+      const free = to === list.length || saved.verses[`${surah}:${verse}`].pauses[row.reciter].includes(to)
+      row.tail = free ? tailOf((await listen({ ...reciters.find((r) => r.id === row.reciter) }, surah, verse)).level, t[to * 2 - 1], t[to * 2] >= 0 ? t[to * 2] : undefined) : 0
+      if (row.tail >= TAIL) row.doubts.push('kesik')
+    }
+  }))
+  await write()
+  await report(keys, saved, known)
 }
 
-const byRef = Map.groupBy(rows, (r) => r.ref)
-const doubtful = rows.filter((r) => r.doubts.length)
-const count = (name) => doubtful.filter((r) => r.doubts.includes(name)).length
-console.log(`Denetlenen kesim: ${rows.length} (${byRef.size} kelime, ${reciters.length} kâri). Şüpheli: ${doubtful.length} (baş ${count('baş')}, son ${count('son')}, kayma ${count('kayma')})`)
-for (const r of reciters) {
-  const mine = rows.filter((x) => x.reciter === r.id)
-  console.log(`  ${r.name}${r.style ? ` (${r.style})` : ''}: ${mine.filter((x) => x.doubts.length).length} / ${mine.length}`)
-}
-const offs = rows.flatMap((r) => r.off)
-console.log(`Öbür kârilere göre kayma: ortanca ${median(offs)} ms, %90 ${quantile(offs, 0.9)} ms`)
-const order = words.map((w) => w.join(':'))
-const safe = (ref) => (byRef.get(ref) ?? []).filter((r) => !r.doubts.length).length
-console.log(`Güvenilir kesimi en az olan kelimeler: ${[...order].sort((a, b) => safe(a) - safe(b)).slice(0, 6).map((r) => `${r} (${safe(r)})`).join(', ')}`)
-if (only) for (const ref of order) console.log(`  ${ref}: ${safe(ref)} güvenilir kesim`)
-console.log(`Hiç güvenilir kesimi olmayan: ${order.filter((r) => !safe(r)).join(', ') || 'yok'}`)
-if (process.argv.includes('--yaz') && !shift) {
-  const old = only ? (await json('src/data/kelime-ses.json')).doubtful : {}
-  const fresh = Object.fromEntries(order.map((ref) => [ref, (byRef.get(ref) ?? []).filter((r) => r.doubts.length).map((r) => r.reciter).sort((a, b) => a - b)]))
-  const list = Object.fromEntries(lessonRefs.map((ref) => [ref, fresh[ref] ?? old[ref]]).filter(([, l]) => l))
-  const head = { format: 1, note: 'scripts/check-word-audio.mjs üretir: denetlenen kelime → kesimi şüpheli kâri numaraları. Ders bu kesimleri ve listede olmayan kelimeyi çalmaz.' }
-  await writeFile(new URL('src/data/kelime-ses.json', root), `${JSON.stringify(head).slice(0, -1)},\n"doubtful": {\n${Object.entries(list).map(([k, l]) => `  ${JSON.stringify(k)}: ${JSON.stringify(l)}`).join(',\n')}\n}}\n`)
+async function report(keys, saved, known) {
+  const rows = keys.flatMap((k) => saved.rows[k] ?? [])
+  const earlier = keys.filter((k) => !saved.rows[k])
+  if (earlier.length) console.log(`Daha önce denetlenmiş, yinelenmeyen: ${earlier.length}`)
+  const doubtful = rows.filter((r) => r.doubts.length)
+  const count = (name) => doubtful.filter((r) => r.doubts.includes(name)).length
+  console.log(`Denetlenen kesim: ${rows.length} (${keys.length - earlier.length} kelime ya da bölüm, ${reciters.length} kâri). Şüpheli: ${doubtful.length} (baş ${count('baş')}, son ${count('son')}, kayma ${count('kayma')}, duruş ${count('duruş')}, kesik ${count('kesik')})`)
+  for (const r of reciters) {
+    const mine = rows.filter((x) => x.reciter === r.id)
+    console.log(`  ${r.name}${r.style ? ` (${r.style})` : ''}: ${mine.filter((x) => x.doubts.length).length} / ${mine.length}`)
+  }
+  const offs = rows.flatMap((r) => r.off)
+  if (offs.length) console.log(`Öbür kârilere göre kayma: ortanca ${median(offs)} ms, %90 ${quantile(offs, 0.9)} ms`)
+  const safe = (key) => saved.rows[key] ? saved.rows[key].filter((r) => !r.doubts.length).length : reciters.length - (known[key]?.length ?? reciters.length)
+  if (only && only.length < 50) for (const key of only) console.log(`  ${key}: ${safe(key)} güvenilir kesim`)
+  console.log(`Hiç güvenilir kesimi olmayan: ${keys.filter((k) => !safe(k)).join(', ') || 'yok'}`)
+  if (!process.argv.includes('--yaz') || shift) return
+
+  const old = (await json('src/data/kelime-ses.json')).doubtful
+  const all = only ? [...new Set([...Object.keys(old), ...keys])] : keys
+  const list = Object.fromEntries(all.map((key) => [key, saved.rows[key] ? reciters.map((r) => r.id).filter((id) => old[key]?.includes(id) || !saved.rows[key].some((x) => x.reciter === id && !x.doubts.length)).sort((a, b) => a - b) : old[key]]).filter(([, l]) => l))
+  const head = { format: 1, note: 'scripts/check-word-audio.mjs üretir: denetlenen kelime ya da bölüm → güvenilir kesimi olmayan kâri numaraları. Ders bu kesimleri ve listede olmayan kelimeyi çalmaz.' }
+  const lines = (object) => Object.entries(object).map(([k, l]) => `  ${JSON.stringify(k)}: ${JSON.stringify(l)}`).join(',\n')
+  await writeFile(new URL('src/data/kelime-ses.json', root), `${JSON.stringify(head).slice(0, -1)},\n"doubtful": {\n${lines(list)}\n}}\n`)
+
+  // Sure ekranı: hangi kelimede takip kapalı, kâri ayetin içinde nerede duruyor?
+  const off = {}
+  const stops = {}
+  for (const s of SURAHS) {
+    for (const { verse_number: v, arabic_words: words } of (await json(`public/data/surah-${s}.json`)).verses.filter((x) => x.verse_number > 0)) {
+      const verse = saved.verses[`${s}:${v}`]
+      const closed = {}
+      for (const { id } of reciters) {
+        const bad = words.flatMap((_, i) => {
+          const row = saved.rows[`${s}:${v}:${i + 1}`]?.find((r) => r.reciter === id)
+          return !row || Math.max(...row.off) > MAX_OFF || verse.extra[id]?.some((w) => w === i + 1 || w === i) ? [i + 1] : []
+        })
+        if (bad.length) closed[id] = bad
+      }
+      if (Object.keys(closed).length) off[`${s}:${v}`] = closed
+      const paused = Object.fromEntries(Object.entries(verse.pauses).filter(([, l]) => l.length))
+      if (Object.keys(paused).length) stops[`${s}:${v}`] = paused
+    }
+  }
+  const title = { format: 1, note: 'scripts/check-word-audio.mjs üretir. off: ayet → kâri → zamanı sesle uyuşmayan, takip edilmeyen kelimeler; stops: ayet → kâri → ardından durduğu kelimeler.' }
+  await writeFile(new URL('src/data/sure-ses.json', root), `${JSON.stringify(title).slice(0, -1)},\n"off": {\n${lines(off)}\n},\n"stops": {\n${lines(stops)}\n}}\n`)
 }

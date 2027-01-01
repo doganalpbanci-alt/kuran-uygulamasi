@@ -10,7 +10,7 @@ const FIELDS = {
   harf: { required: ["text"], optional: ["mixes"] },
   hece: { required: ["text"], optional: ["mixes"] },
   kelime: { required: ["ref"], optional: [] },
-  kural: { required: ["title", "body", "examples"], optional: ["marks"] },
+  kural: { required: ["title", "body", "examples"], optional: ["marks", "contrast"] },
   anlam: { required: ["ref", "meaning"], optional: [] },
 };
 const COMMON = ["id", "type", "stage", "part", "needs", "source"];
@@ -89,6 +89,9 @@ export function validateContent(content) {
     if (item.type === "kural") {
       if (!isList(item.examples, (r) => REF.test(r)) || new Set(item.examples).size < 10) {
         fail("en az 10 farklı örnek adresi gerekir");
+      }
+      if (item.contrast && (!isList(item.contrast, (r) => REF.test(r)) || item.contrast.some((r) => item.examples?.includes(r)))) {
+        fail("contrast, örneklerden farklı adresler olmalı");
       }
       if (item.marks && !isList(item.marks, (m) => /^[0-9A-F]{4}$/.test(m))) {
         fail("marks onaltılık kod listesi olmalı");
@@ -171,7 +174,7 @@ export function openContent(content, pack = null) {
     }
     if (!pack) continue;
     const taught = taughtChars(byId, item);
-    const ok = [item.examples ?? item.ref].flat().every((ref) => {
+    const ok = [item.examples ?? item.ref, item.contrast ?? []].flat().every((ref) => {
       const text = wordText(pack, ref);
       return text && [...text].every((c) => taught.has(c));
     });
@@ -189,6 +192,7 @@ export function openContent(content, pack = null) {
     get: (id) => byId.get(id),
     maxStage: Math.max(...content.items.map((it) => it.stage)),
     hasText: Boolean(pack),
+    pack,
     usable: (id) => shown.has(id),
     rejected: pack ? content.items.filter((it) => !shown.has(it.id)).map((it) => it.id) : [],
   };

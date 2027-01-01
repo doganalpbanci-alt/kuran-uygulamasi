@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { paintRoom } from "../lib/learn/rules";
 
 const TONES = ["var(--hece-a)", "var(--hece-b)"];
 
@@ -20,11 +21,12 @@ function gradient(areas) {
  * kalır ve renk yazının içinden geçirilir: harf eklenmez, birleşim ve biçim değişmez.
  * Bölümler örtüşebilir (şeddeli harf iki hecededir): çizgiler iki sırada durur, ortak
  * harfin altında ikisi birden görünür.
- * parts: [{ start, end }]; `syllables` ardışık bölümlere iki renk verir.
+ * parts: [{ start, end, paint? }] (`paint`: renk çizgiden sonra başlıyorsa yeri); `syllables` ardışık bölümlere iki renk verir.
  */
 export default function MarkedWord({ text, parts, syllables = false, className }) {
   const word = useRef(null);
   const [drawn, setDrawn] = useState(null); // { image, lines }
+  const room = paintRoom(text);
   const key = parts.map((p) => `${p.start}-${p.end}`).join();
 
   useLayoutEffect(() => {
@@ -43,7 +45,7 @@ export default function MarkedWord({ text, parts, syllables = false, className }
         // Ortak harf, harekesini taşıdığı hecenin rengindedir.
         image: gradient(
           parts.map((p, i) => ({
-            ...areaOf(p.start, syllables ? (parts[i + 1]?.start ?? p.end) : p.end),
+            ...areaOf(p.paint ?? p.start, syllables ? (parts[i + 1]?.paint ?? parts[i + 1]?.start ?? p.end) : p.end),
             color: TONES[tone(i)],
           })),
         ),
@@ -64,8 +66,11 @@ export default function MarkedWord({ text, parts, syllables = false, className }
         ref={word}
         lang="ar"
         dir="rtl"
-        className="inline-block bg-clip-text px-[0.25em] pt-[0.3em] pb-[0.35em] font-(family-name:--font-arabic-tr) leading-[1.9] text-ink-900 dark:text-cream-100"
-        style={drawn ? { backgroundImage: drawn.image, color: "transparent" } : undefined}
+        className="inline-block whitespace-nowrap bg-clip-text font-(family-name:--font-arabic-tr) leading-[1.9] text-ink-900 dark:text-cream-100"
+        style={{
+          padding: `${room.top}em ${room.side}em ${room.bottom}em`,
+          ...(drawn && parts.length > 0 && { backgroundImage: drawn.image, color: "transparent" }),
+        }}
       >
         {text}
       </span>

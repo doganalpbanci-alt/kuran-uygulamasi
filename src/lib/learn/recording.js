@@ -2,6 +2,7 @@ import { RATE, SoundError, decode } from "./sounds.js";
 
 /** Kendi sesini kaydetme. Kayıt cihazda kalır; bu dosyada ağ isteği yoktur. */
 export const MAX_SECONDS = 15;
+export const MAX_VERSE_SECONDS = 60;
 
 export const canRecord = () =>
   typeof MediaRecorder !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);

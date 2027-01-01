@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { wordClip } from "../lib/learn/audio";
 import { parseRef, wordText } from "../lib/learn/content";
-import { ruleInfo, sharedLetterNote } from "../lib/learn/curriculum";
+import { passNote, ruleInfo, sharedLetterNote } from "../lib/learn/curriculum";
 import { placeName } from "../lib/learn/place";
-import { introExamples, markedParts, refOf, ruleQuestion } from "../lib/learn/rules";
+import { introExamples, markedInSpan, refOf, ruleOfWord, ruleQuestion, spanOf, spanSize } from "../lib/learn/rules";
 import { FORGOT, HARD, REMEMBERED } from "../lib/learn/schedule";
-import { analyze, echoLetters } from "../lib/learn/syllables";
-import { ListenButton, NOTE, OUTLINE, PRIMARY, RecordButton, TEACHER_CHECK } from "./LearnParts";
+import { analyze, echoLetters, stopEcho } from "../lib/learn/syllables";
+import { NOTE, OUTLINE, PRIMARY, RecordButton, TEACHER_CHECK, WordSound } from "./LearnParts";
 import { Arabic } from "./LearnText";
 import MarkedWord from "./MarkedWord";
 
@@ -27,6 +26,25 @@ function RuleText({ info }) {
   );
 }
 
+/** Bölümün metni; asıl kelimenin yanındaki kelimeler soluktur. */
+function Span({ span, className }) {
+  const parts = [
+    [span.text.slice(0, span.start), true],
+    [span.text.slice(span.start, span.end), false],
+    [span.text.slice(span.end), true],
+  ].filter(([text]) => text);
+  return (
+    <Arabic className={className}>
+      {parts.map(([text, beside], i) => (
+        <span key={i} className={beside ? "opacity-60" : undefined}>{text}</span>
+      ))}
+    </Arabic>
+  );
+}
+const BESIDE = "Soluk yazılan, yanındaki kelimedir; birlikte oku.";
+const SIZES = ["text-7xl", "text-6xl", "text-5xl", "text-4xl", "text-3xl", "text-2xl", "text-xl"];
+const sizeOf = (span, big) => SIZES[spanSize(span, big)];
+
 /** Kuralın tanıtımı: açıklama ve işaretin vurgulandığı örnek kelimeler. */
 export function RuleIntro({ content, pack, item, onDone, locked }) {
   const info = ruleInfo(content, item);
@@ -39,17 +57,18 @@ export function RuleIntro({ content, pack, item, onDone, locked }) {
         <RuleText info={info} />
         <ul className="flex w-full flex-col gap-2">
           {introExamples(item).map((ref) => {
-            const text = wordText(pack, ref);
+            const span = spanOf(item, ref, pack);
+            const wide = span.from < span.to;
             return (
-              <li key={ref} className="grid grid-cols-2 items-center gap-3">
-                <ListenButton
-                  load={() => wordClip(ref)}
+              <li key={ref} className={wide ? "flex flex-col-reverse gap-1" : "grid grid-cols-2 items-center gap-3"}>
+                <WordSound
+                  clip={span.clip}
                   label="Dinle"
                   quiet={playing !== null && playing !== ref}
                   onPlay={() => setPlaying(ref)}
                 />
                 <span className="text-center">
-                  <MarkedWord text={text} parts={markedParts(item, text)} className="text-5xl" />
+                  <MarkedWord text={span.text} parts={markedInSpan(item, span)} className={wide ? sizeOf(span, false) : "text-5xl"} />
                 </span>
               </li>
             );
@@ -74,8 +93,9 @@ const RATINGS = [
 const COLUMNS = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-3", 6: "grid-cols-3" };
 
 function Options({ question, feedback, locked, onAnswer }) {
+  const columns = question.options.length === 4 && question.options[0].label ? "grid-cols-2" : COLUMNS[question.options.length];
   return (
-    <div dir={question.options[0].text ? "rtl" : "ltr"} className={`mt-2 grid gap-2 ${COLUMNS[question.options.length] ?? "grid-cols-4"}`}>
+    <div dir={question.options[0].text ? "rtl" : "ltr"} className={`mt-2 grid gap-2 ${columns ?? "grid-cols-4"}`}>
       {question.options.map(({ id, label, text }) => {
         const mark = !feedback ? "" : id === question.answer ? "✓" : id === feedback.chosen ? "✗" : "";
         return (
@@ -119,9 +139,11 @@ export function Reading({
   const [checked, setChecked] = useState(false);
   const ref = refOf(item, step);
   const text = wordText(pack, ref);
+  const span = spanOf(item, ref, pack);
   const { surah, verse } = parseRef(ref);
   const info = item.type === "kural" ? ruleInfo(content, item) : null;
-  const question = info && ruleQuestion(item, text);
+  const why = info && ruleInfo(content, content.items.find((it) => it.id === ruleOfWord(item, ref)));
+  const question = info && ruleQuestion(item, text, span);
   const open = question ? Boolean(feedback) : checked;
   // Açılan düğmeler aynı yere gelir; çift dokunuş onlara basmış sayılmasın.
   const [settled, setSettled] = useState(false);
@@ -131,27 +153,33 @@ export function Reading({
     return () => clearTimeout(timer);
   }, [open]);
   const locked = entering || (open && !settled);
-  const syllables = analyze(text)?.syllables;
+  // Hurûf-ı mukattaa kelime değildir; harfler adlarıyla okunur, hecelenmez.
+  const letters = /mukattaa$/.test(item.part);
+  // Durma dersinde kelimenin sonu değişir; geçerek okuyuşun heceleri yanıltırdı.
+  const stopping = /vakf$/.test(item.part);
+  const syllables = letters || stopping ? undefined : analyze(span.text)?.syllables;
   const shared = syllables?.some((s, i) => i > 0 && s.from === syllables[i - 1].to);
   // Şedde dersinde aynı cümle kuralın metninde zaten yazar.
   const sharedNote = open && shared && item.id !== "kural-sedde" ? sharedLetterNote(content) : null;
-  const echoes = echoLetters(text);
+  const echoes = [...new Set([...echoLetters(text), ...(stopping ? [stopEcho(text)].filter(Boolean) : [])])];
   const right = feedback && feedback.chosen === question?.answer;
 
   return (
     <>
       <div className="flex flex-1 flex-col items-center justify-center gap-2">
-        {info && <p className={NOTE}>{info.title}</p>}
+        {/* Başlığın ikinci yarısı yanıtı söyleyebilir ("lâm okunmaz"); yanıtlanınca açılır. */}
+        {info && <p className={NOTE}>{question ? (open ? why.title : info.title.split(":")[0]) : info.title}</p>}
         <p className={info ? "text-center text-base text-ink-900 dark:text-cream-100" : NOTE}>
           {info ? info.ask : "Kelimeyi sesli oku, sonra kontrol et"}
         </p>
         {open && syllables ? (
-          <MarkedWord text={text} parts={syllables} syllables className="text-7xl" />
+          <MarkedWord text={span.text} parts={syllables} syllables className={sizeOf(span)} />
         ) : (
           <span className="pb-6">
-            <Arabic>{text}</Arabic>
+            <Span span={span} className={sizeOf(span)} />
           </span>
         )}
+        {span.from < span.to && !(open && syllables) && <p className={NOTE}>{BESIDE}</p>}
         <p className={NOTE}>{placeName(surah, verse)}</p>
       </div>
       {question && (
@@ -169,20 +197,32 @@ export function Reading({
               ? syllables.length > 1
                 ? `Her renk ve çizgi bir hece: ${syllables.length} hece.`
                 : "Tek hece."
-              : "Bu kelimenin heceleri kesin hesaplanamadı; kelime bütün gösteriliyor."}
+              : letters
+                ? "Bunlar bir kelimenin heceleri değildir; okunuşunu kâriden dinle."
+                : stopping
+                  ? "Durunca kelimenin sonu değişir; okunuşunu kâriden dinle."
+                : "Bu bölümün heceleri kesin hesaplanamadı; bütün gösteriliyor."}
           </p>
+          {syllables && span.stop && (
+            <p className={SMALL}>Heceler durmadan okuyuşa göredir; kâri sonunda durduysa son ses değişir.</p>
+          )}
+          {syllables?.some((s) => s.nun) && item.id !== "kural-tenvin-gecis" && (
+            <p className={SMALL}>
+              {passNote(content).text} (Kaynak: {passNote(content).source})
+            </p>
+          )}
           {sharedNote && (
             <p className={SMALL}>
               {sharedNote.text} (Kaynak: {sharedNote.source})
             </p>
           )}
-          <ListenButton load={() => wordClip(ref)} label="Kâriden dinle" quiet={recording} />
+          <WordSound clip={span.clip} label="Kâriden dinle" quiet={recording} />
           {echoes.length > 0 && (
             <p className={TEXT}>
               Cezimli <Arabic className="text-2xl">{echoes.join(" ")}</Arabic>: bu sesi kâriden dinleyip aynısını yap.
             </p>
           )}
-          {info && <RuleText info={info} />}
+          {info && <RuleText info={why} />}
         </div>
       )}
       {(open || !question) && (

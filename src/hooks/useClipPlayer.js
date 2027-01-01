@@ -3,7 +3,8 @@ import { isAudioCached } from "../lib/offline";
 
 /**
  * Bir ses dosyasının tamamını ya da { start, end } (ms) aralığını çalar.
- * `onEnd` yalnızca ses sonuna kadar çalınınca çağrılır.
+ * `rate` çalma hızıdır, perdeyi değiştirmez; `times` kaç kez çalınacağıdır.
+ * `onEnd` yalnızca ses sonuna kadar çalınınca, `onTime` her karede yerle (ms) çağrılır.
  * problem: null | "offline" (indirilmemiş ve internet yok) | "failed"
  */
 export function useClipPlayer() {
@@ -26,7 +27,7 @@ export function useClipPlayer() {
   useEffect(() => stop, [stop]);
 
   const play = useCallback(
-    ({ url, start = 0, end = Infinity }, onEnd) => {
+    ({ url, start = 0, end = Infinity, rate = 1, times = 1 }, onEnd, onTime) => {
       stop();
       setProblem(null);
       const audio = new Audio();
@@ -40,13 +41,26 @@ export function useClipPlayer() {
         setProblem(missing ? "offline" : "failed");
       };
       const finish = () => isCurrent() && stop();
+      let left = times;
+      let turning = false; // Başa dönerken gelen eski "bitti" olayları sayılmaz.
       const complete = () => {
-        if (!isCurrent()) return;
+        if (!isCurrent() || turning) return;
+        if (--left > 0) {
+          turning = true;
+          cancelAnimationFrame(frameRef.current);
+          audio.currentTime = start / 1000;
+          audio.play().then(() => {
+            turning = false;
+            watch();
+          }, fail);
+          return;
+        }
         stop();
         onEnd?.();
       };
       const watch = () => {
-        if (!isCurrent()) return;
+        if (!isCurrent() || turning) return;
+        onTime?.(audio.currentTime * 1000);
         if (audio.currentTime * 1000 >= end) complete();
         else frameRef.current = requestAnimationFrame(watch);
       };
@@ -55,7 +69,7 @@ export function useClipPlayer() {
       audio.addEventListener("ended", complete);
       // Telefon araya girince (arama, kulaklık çıkması) ses kendiliğinden durur.
       // Dosya bitince de önce bu olay gelir; o durum kesilme değildir.
-      audio.addEventListener("pause", () => (audio.ended ? complete() : finish()));
+      audio.addEventListener("pause", () => (audio.ended ? complete() : turning || finish()));
       // Sayfa arkadayken kare çizilmez; kelimenin sonu buradan da denetlenir.
       audio.addEventListener("timeupdate", () => {
         if (audio.currentTime * 1000 >= end) complete();
@@ -64,6 +78,11 @@ export function useClipPlayer() {
       audio.addEventListener("loadedmetadata", () => {
         if (start) audio.currentTime = start / 1000;
       });
+      // Dosya yüklenince hız varsayılana döner; ikisi de ayarlanır.
+      audio.defaultPlaybackRate = rate;
+      audio.playbackRate = rate;
+      audio.preservesPitch = true;
+      audio.webkitPreservesPitch = true;
       audio.src = url;
       setPlaying(true);
       // Telefonlar sesi yalnızca dokunuşun içinde başlatır; bu yüzden beklemeden.

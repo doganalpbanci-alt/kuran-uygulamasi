@@ -21,8 +21,10 @@ const PER_WEEK = { 7: [0, 1, 2, 3, 4, 5, 6], 6: [0, 1, 2, 3, 4, 5], 5: [0, 1, 2,
 const RIGHT = arg('dogru', 0.9)
 const VARIANTS = {
   'bugünkü ayar': {},
-  'birikim eşiği 3 ders': { backlogLessons: 3 },
+  'birikim eşiği 2 ders': { backlogLessons: 2 },
   'birikim eşiği 4 ders': { backlogLessons: 4 },
+  'kural tekrarında 3 soru (bugün 5)': { ruleWordsPerReview: 3 },
+  'kural tekrarında 3 soru, eşik 4 ders': { ruleWordsPerReview: 3, backlogLessons: 4 },
   'kural sorusu 20 sn sayılırsa': { kuralSeconds: 20 },
   'kural sorusu 20 sn, eşik 4 ders': { kuralSeconds: 20, backlogLessons: 4 },
 }
@@ -37,7 +39,7 @@ const random = (seed) => () => {
 function run(open, seed) {
   const next = random(seed)
   let state = createState(dayOf(evening(0)))
-  const out = { lessons: 0, halted: 0, measured: 0, stage2: null, done: null, doneLessons: null, reused: 0 }
+  const out = { lessons: 0, halted: 0, measured: 0, stage2: null, stage3: null, done: null, doneLessons: null, reused: 0, again: 0, asked: 0 }
   const used = new Set()
   for (let d = 0; d < DAYS && out.done === null; d++) {
     if (!PER_WEEK.includes(d % 7)) continue
@@ -51,10 +53,14 @@ function run(open, seed) {
       const step = state.lesson.steps[state.lesson.at]
       const item = open.get(step.i)
       // Kural öğrenilmeden kelimeleri bitti: sorular baştan alınır.
-      if (step.k === 'soru' && item.type === 'kural' && !isReady(state.items[item.id]) && !unseenWords(item, state.items[item.id])) used.add(item.id)
+      if (step.k === 'soru' && item.type === 'kural' && !isReady(state.items[item.id])) {
+        out.asked++
+        if (!unseenWords(item, state.items[item.id])) { used.add(item.id); out.again++ }
+      }
       state = finishStep(open, state, now, step.k === 'soru' ? { rating: next() < RIGHT ? 3 : 1, ms: 2500 } : null)
     }
     if (out.stage2 === null && state.stage === 2) out.stage2 = d + 1
+    if (out.stage3 === null && state.stage === 3) out.stage3 = d + 1
     if (open.items.every((it) => isReady(state.items[it.id]))) { out.done = d + 1; out.doneLessons = out.lessons }
   }
   out.reused = used.size
@@ -76,16 +82,16 @@ if (isMainThread) {
   for (const name of names) {
     const mine = results.filter((r) => r.name === name)
     console.log(`${name}:`)
-    console.log(`  bitiren ${mine.filter((r) => r.done).length}/${mine.length}; takvim günü ${range(mine.filter((r) => r.done).map((r) => r.done))}; 2. basamak ${range(mine.filter((r) => r.stage2).map((r) => r.stage2))}. gün`)
+    console.log(`  bitiren ${mine.filter((r) => r.done).length}/${mine.length}; takvim günü ${range(mine.filter((r) => r.done).map((r) => r.done))}; 2. basamak ${range(mine.filter((r) => r.stage2).map((r) => r.stage2))}. gün; 3. basamak ${range(mine.filter((r) => r.stage3).map((r) => r.stage3))}. gün`)
     console.log(`  birikim yeni konuyu durduran ders ${range(mine.map((r) => r.halted))}, toplam dersin %${range(mine.map((r) => Math.round((100 * r.halted) / r.lessons)))}`)
-    console.log(`  öğrenilmeden kelimesi biten kural ${range(mine.map((r) => r.reused))}`)
+    console.log(`  öğrenilmeden kelimesi biten kural ${range(mine.map((r) => r.reused))}; öğrenilene kadar sorulan kural kelimesi ${range(mine.map((r) => r.asked))}, daha önce sorulmuş olan ${range(mine.map((r) => r.again))}`)
   }
 } else {
   const open = openContent(content, JSON.parse(PACK))
   const base = structuredClone(SETTINGS)
   parentPort.postMessage(workerData.map(({ name, seed }) => {
     const { kuralSeconds = base.seconds.kural, ...change } = VARIANTS[name]
-    Object.assign(SETTINGS, { backlogLessons: base.backlogLessons }, change)
+    Object.assign(SETTINGS, { backlogLessons: base.backlogLessons, ruleWordsPerReview: base.ruleWordsPerReview }, change)
     SETTINGS.seconds.kural = kuralSeconds // Motor bu nesneyi yüklenirken alır; yerinde değişmeli.
     return { name, ...run(open, seed) }
   }))

@@ -5,6 +5,7 @@ import { itemSeconds } from '../../src/lib/learn/lesson'
 import { SETTINGS } from '../../src/lib/learn/settings'
 import data from '../../src/data/mufredat.json'
 import published from '../data/ogren-2026-12-28.json'
+import before from '../data/ogren-06.json'
 
 // Örneklerin gerçekten okunabildiğini metin paketi olmadan sınayamayız (paket
 // depoya girmez): o denetim scripts/check-mufredat.mjs'tedir.
@@ -48,6 +49,19 @@ describe('okuma müfredatı', () => {
     }
   })
 
+  it('06 sürümünün ögeleri aynı, örnekleri aynı sıradadır; yeniler sona eklenmiştir', () => {
+    for (const { examples, ...old } of before.items) {
+      expect(byId.get(old.id)).toMatchObject(old)
+      if (examples) expect(byId.get(old.id).examples.slice(0, examples.length)).toEqual(examples)
+    }
+    for (const { id, ref, examples } of before.stage3) {
+      if (ref) expect(byId.get(id).ref).toBe(ref)
+      else expect(byId.get(id).examples.slice(0, examples.length)).toEqual(examples)
+    }
+    const order = data.items.filter((it) => it.stage <= 2).map((it) => it.id)
+    expect(order).toEqual(before.items.map((it) => it.id))
+  })
+
   it('her dersin açıklaması, ölçme sorusu ve sayfası yazılı kaynağı vardır', () => {
     const parts = new Set(data.items.map((it) => it.part))
     const covered = data.lessons.flatMap((l) => l.parts)
@@ -64,7 +78,7 @@ describe('okuma müfredatı', () => {
   })
 
   it('örnekler gerçek adreslerdir ve birden çok kez kullanılmaz', () => {
-    const refs = data.items.flatMap((it) => it.examples ?? (it.ref ? [it.ref] : []))
+    const refs = data.items.flatMap((it) => [...(it.examples ?? []), ...(it.contrast ?? []), ...(it.ref ? [it.ref] : [])])
     expect(new Set(refs).size).toBe(refs.length)
     const surahs = new Map()
     for (const ref of refs) {

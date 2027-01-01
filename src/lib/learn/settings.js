@@ -20,7 +20,7 @@ export const SETTINGS = {
   seconds: { tanit: 12, harf: 8, hece: 8, kural: 12, kelime: 20, anlam: 15, dinle: 60 },
 
   // Müfredatın ders olarak açılan son basamağı.
-  openStage: 2,
+  openStage: 3,
 
   newWordsPerDay: 4,
   newMeaningsPerDay: 3,
