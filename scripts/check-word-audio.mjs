@@ -1,10 +1,11 @@
 // Açık basamaklardaki ders kelimelerinin (okuma ve kural örnekleri) kâri kaydındaki başını ve sonunu ses enerjisiyle denetler;
 // ayrıca sınırları öbür kârilerle karşılaştırır.
 //
-//   node scripts/check-word-audio.mjs [--yaz]
+//   node scripts/check-word-audio.mjs [--yaz] [--kelime=1:1:1,1:1:2]
 //
 // Ayet kayıtları .cache/kari/'ye indirilir (1 ve 2. basamak için ~1,5 GB); depoya konmaz. ffmpeg gerekir.
 // --yaz: denetlenen kelimeleri ve şüpheli kesimlerini src/data/kelime-ses.json'a yazar; ders şüpheliyi çalmaz.
+// --kelime: yalnızca verilen adresler; --yaz ile listeye eklenir (bütün müfredat ~15 dk sürer).
 // Ölçütler ve sınırları: docs/MUFREDAT.md → Sesler.
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -26,7 +27,9 @@ const FRAME = 10 // ms
 const pad = (n) => String(n).padStart(3, '0')
 const { items } = openCurriculum(await json('src/data/mufredat.json'))
 const { reciters } = await json('src/data/index.json')
-const words = items.flatMap((it) => it.examples ?? it.ref ?? []).map((ref) => ref.split(':').map(Number))
+const lessonRefs = items.flatMap((it) => it.examples ?? it.ref ?? [])
+const only = process.argv.find((a) => a.startsWith('--kelime='))?.slice(9).split(',')
+const words = (only ?? lessonRefs).map((ref) => ref.split(':').map(Number))
 
 /** Ayet kaydının yereldeki yolu; yoksa indirilir. Yarım inen dosya kalmasın diye önce geçici ada yazılır. */
 async function download(reciter, surah, verse) {
@@ -224,9 +227,12 @@ console.log(`Öbür kârilere göre kayma: ortanca ${median(offs)} ms, %90 ${qua
 const order = words.map((w) => w.join(':'))
 const safe = (ref) => (byRef.get(ref) ?? []).filter((r) => !r.doubts.length).length
 console.log(`Güvenilir kesimi en az olan kelimeler: ${[...order].sort((a, b) => safe(a) - safe(b)).slice(0, 6).map((r) => `${r} (${safe(r)})`).join(', ')}`)
+if (only) for (const ref of order) console.log(`  ${ref}: ${safe(ref)} güvenilir kesim`)
 console.log(`Hiç güvenilir kesimi olmayan: ${order.filter((r) => !safe(r)).join(', ') || 'yok'}`)
 if (process.argv.includes('--yaz') && !shift) {
-  const list = Object.fromEntries(order.map((ref) => [ref, (byRef.get(ref) ?? []).filter((r) => r.doubts.length).map((r) => r.reciter).sort((a, b) => a - b)]))
+  const old = only ? (await json('src/data/kelime-ses.json')).doubtful : {}
+  const fresh = Object.fromEntries(order.map((ref) => [ref, (byRef.get(ref) ?? []).filter((r) => r.doubts.length).map((r) => r.reciter).sort((a, b) => a - b)]))
+  const list = Object.fromEntries(lessonRefs.map((ref) => [ref, fresh[ref] ?? old[ref]]).filter(([, l]) => l))
   const head = { format: 1, note: 'scripts/check-word-audio.mjs üretir: denetlenen kelime → kesimi şüpheli kâri numaraları. Ders bu kesimleri ve listede olmayan kelimeyi çalmaz.' }
   await writeFile(new URL('src/data/kelime-ses.json', root), `${JSON.stringify(head).slice(0, -1)},\n"doubtful": {\n${Object.entries(list).map(([k, l]) => `  ${JSON.stringify(k)}: ${JSON.stringify(l)}`).join(',\n')}\n}}\n`)
 }

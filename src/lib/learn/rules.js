@@ -62,10 +62,19 @@ const nameOf = (item) => item.id.replace(/^kural-/, "");
 export function markedParts(item, text) {
   const letters = analyze(text)?.letters;
   const test = MARKED[nameOf(item)];
-  return letters && test
-    ? letters.filter((l, k) => test(l, k, letters)).map(({ start, end }) => ({ start, end }))
-    : [];
+  if (!letters || !test) return [];
+  const parts = [];
+  for (const [k, { start, end }] of letters.entries()) {
+    if (!test(letters[k], k, letters)) continue;
+    if (parts.at(-1)?.end === start) parts.at(-1).end = end; // Harf ve onu uzatan harf tek bölümdür.
+    else parts.push({ start, end });
+  }
+  return parts;
 }
+
+const JOIN = "\u200d";
+/** Kendinden sonraki harfe bağlanmayanlar (Unicode ArabicShaping.txt). */
+const NO_JOIN = "اءؤةدذرزوى";
 
 // Seçenek sorulan kurallar ve doğru yanıt olabilecek harf.
 const ANSWER = {
@@ -93,7 +102,14 @@ export function ruleQuestion(item, text) {
   const { letters } = analysis;
   const target = letters.findIndex(isAnswer);
   if (target < 0) return null;
-  const show = (l) => l.ch + l.marks;
+  const sound = (l) => l.ch + l.marks;
+  // Harf, kelimedeki biçimiyle gösterilir (ör. ortadaki yenin noktaları görünür).
+  const joins = (l) => l && !NO_JOIN.includes(l.ch);
+  const shape = (l) => {
+    const k = letters.indexOf(l);
+    const before = joins(letters[k - 1]) && l.ch !== "ء" ? JOIN : "";
+    return before + sound(l) + (joins(l) && letters[k + 1] && letters[k + 1].ch !== "ء" ? JOIN : "");
+  };
   const wrong = letters.filter((l, k) => {
     // Uzatma harfinin kendisi yanıt sanılabilir; sonda he uzatılan zamir olabilir.
     if (l.bare || isAnswer(l) || (l.ch === "ه" && k === letters.length - 1)) return false;
@@ -102,9 +118,9 @@ export function ruleQuestion(item, text) {
     return !l.long && !l.shadda && !(l.sukun && "ویى".includes(l.ch));
   });
   const options = [letters[target], ...wrong]
-    .filter((l, i, all) => all.findIndex((x) => show(x) === show(l)) === i)
+    .filter((l, i, all) => all.findIndex((x) => sound(x) === sound(l)) === i)
     .sort((a, b) => a.start - b.start)
-    .map((l) => ({ id: `harf-${l.start}`, text: show(l) }));
+    .map((l) => ({ id: `harf-${l.start}`, text: shape(l) }));
   const answer = `harf-${letters[target].start}`;
   return options.length >= 2 ? { answer, options } : null;
 }

@@ -66,9 +66,11 @@ const RATINGS = [
   [REMEMBERED, "✓", "Okudum"],
 ];
 
+const COLUMNS = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-3", 6: "grid-cols-3" };
+
 function Options({ question, feedback, locked, onAnswer }) {
   return (
-    <div dir="rtl" className={`mt-2 grid gap-2 ${question.options.length > 4 ? "grid-cols-4" : "grid-cols-2"}`}>
+    <div dir={question.options[0].text ? "rtl" : "ltr"} className={`mt-2 grid gap-2 ${COLUMNS[question.options.length] ?? "grid-cols-4"}`}>
       {question.options.map(({ id, label, text }) => {
         const mark = !feedback ? "" : id === question.answer ? "✓" : id === feedback.chosen ? "✗" : "";
         return (
@@ -87,7 +89,9 @@ function Options({ question, feedback, locked, onAnswer }) {
             }`}
           >
             {text ? (
-              <Arabic className="text-4xl">{text}</Arabic>
+              <span className="inline-block pb-3">
+                <Arabic className="text-3xl">{text}</Arabic>
+              </span>
             ) : (
               <span dir="ltr" className="text-base text-ink-900 dark:text-cream-100">{label}</span>
             )}
@@ -116,7 +120,8 @@ export function Reading({
   const open = question ? Boolean(feedback) : checked;
   const syllables = analyze(text)?.syllables;
   const shared = syllables?.some((s, i) => i > 0 && s.from === syllables[i - 1].to);
-  const sharedNote = open && shared ? sharedLetterNote(content) : null;
+  // Şedde dersinde aynı cümle kuralın metninde zaten yazar.
+  const sharedNote = open && shared && item.id !== "kural-sedde" ? sharedLetterNote(content) : null;
   const echoes = echoLetters(text);
   const right = feedback && feedback.chosen === question?.answer;
 
@@ -128,9 +133,11 @@ export function Reading({
           {info ? info.ask : "Kelimeyi sesli oku, sonra kontrol et"}
         </p>
         {open && syllables ? (
-          <MarkedWord text={text} parts={syllables} alternate className="text-7xl" />
+          <MarkedWord text={text} parts={syllables} syllables className="text-7xl" />
         ) : (
-          <Arabic>{text}</Arabic>
+          <span className="pb-6">
+            <Arabic>{text}</Arabic>
+          </span>
         )}
         <p className={NOTE}>{placeName(surah, verse)}</p>
       </div>
@@ -165,8 +172,13 @@ export function Reading({
           {info && <RuleText info={info} />}
         </div>
       )}
-      <div className="mt-3 flex flex-col gap-2">
-        {(open || !question) && <RecordButton locked={locked} onRecord={onRecord} />}
+      {(open || !question) && (
+        <div className="mt-3">
+          <RecordButton locked={locked} onRecord={onRecord} />
+        </div>
+      )}
+      {/* İçerik ekrana sığmazsa kayar; sonraki adımın düğmesi hep görünür. */}
+      <div className="sticky bottom-0 bg-cream-50 pt-3 dark:bg-[#14211c]">
         {question ? (
           open && (
             <button type="button" disabled={locked} onClick={onNext} className={PRIMARY}>

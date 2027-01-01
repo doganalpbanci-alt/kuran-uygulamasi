@@ -64,10 +64,30 @@ export function recordAfter(days, pack = PACK, atReading = false, source = conte
   return JSON.stringify({ v: 1, ...state })
 }
 
+/** Hep doğru yanıtla ilerleyip `id` kuralının tanıtıldığı adımda duran kayıt: { day, record }. */
+const starts = new Map()
+export function recordAtRule(id, pack = PACK) {
+  if (!starts.has(pack)) {
+    const open = openContent(content, JSON.parse(pack))
+    const found = new Map()
+    let state = createState(20458)
+    for (let d = 0; d < 200; d++) {
+      state = startLesson(open, state, evening(d), 'gunluk')
+      while (state.lesson) {
+        const step = state.lesson.steps[state.lesson.at]
+        if (step.k === 'tanit' && open.get(step.i).type === 'kural') found.set(step.i, { day: d, record: JSON.stringify({ v: 1, ...state }) })
+        state = finishStep(open, state, evening(d), step.k === 'soru' ? { rating: 3, ms: 1500 } : null)
+      }
+    }
+    starts.set(pack, found)
+  }
+  return starts.get(pack).get(id)
+}
+
 export const lessonOf = (page) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key))?.lesson ?? null, KEY)
 
-const wordIn = (pack, ref) => wordText(typeof pack === 'string' ? JSON.parse(pack) : pack, ref)
+export const wordIn = (pack, ref) => wordText(typeof pack === 'string' ? JSON.parse(pack) : pack, ref)
 
 /** Ekrandaki adımı yapar. `right` yanlışsa ilk yanlış seçeneğe ya da "Okuyamadım"a dokunur. */
 export async function doStep(page, right = true, pack = PACK) {
@@ -83,7 +103,10 @@ export async function doStep(page, right = true, pack = PACK) {
     await option.click()
     await page.getByRole('button', { name: 'Devam', exact: true }).click()
   } else if (step.k === 'soru' && (type === 'kelime' || type === 'kural')) {
-    await page.getByRole('button', { name: 'Kontrol et' }).click()
+    // Test kelimeyi kendi açtıysa düğme artık yoktur.
+    const check = page.getByRole('button', { name: 'Kontrol et' })
+    await check.or(page.getByRole('button', { name: 'Okudum' })).waitFor()
+    if (await check.count()) await check.click()
     await page.getByRole('button', { name: right ? 'Okudum' : 'Okuyamadım' }).click()
   } else {
     if (step.k === 'soru') {

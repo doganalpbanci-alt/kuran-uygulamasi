@@ -1,72 +1,80 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Arabic } from "./LearnText";
 
-const NAMES = ["hece-a", "hece-b"];
-const canPaint = typeof Highlight !== "undefined" && Boolean(globalThis.CSS?.highlights);
+const TONES = ["var(--hece-a)", "var(--hece-b)"];
 
-/** Boyayı ekler; dönen işlev yalnızca bu kelimenin boyasını kaldırır. */
-function paint(ranges) {
-  for (const [name, range] of ranges) {
-    if (!CSS.highlights.has(name)) CSS.highlights.set(name, new Highlight());
-    CSS.highlights.get(name).add(range);
+/** Yatay aralıklardan keskin geçişli boya; aralık dışı yazı renginde kalır. */
+function gradient(areas) {
+  const stops = [];
+  let x = 0;
+  for (const { left, right, color } of [...areas].sort((a, b) => a.left - b.left)) {
+    if (left > x) stops.push(`var(--yazi) ${x}px ${left}px`);
+    stops.push(`${color} ${left}px ${right}px`);
+    x = right;
   }
-  return () => ranges.forEach(([name, range]) => CSS.highlights.get(name).delete(range));
+  stops.push(`var(--yazi) ${x}px`);
+  return `linear-gradient(to right, ${stops.join(", ")})`;
 }
 
 /**
- * Bölümleri renk ve alt çizgiyle gösterilen kelime. Metin tek parça kalır, harf
- * eklenmez ve birleşim değişmez. Bölümler örtüşebilir (şeddeli harf iki hecededir):
- * çizgiler iki sırada durur, ortak harfin altında ikisi birden görünür.
- * parts: [{ start, end }]; `alternate` ardışık bölümlere iki renk verir.
+ * Bölümleri renk ve alt çizgiyle gösterilen kelime. Kelime tek parça metin olarak
+ * kalır ve renk yazının içinden geçirilir: harf eklenmez, birleşim ve biçim değişmez.
+ * Bölümler örtüşebilir (şeddeli harf iki hecededir): çizgiler iki sırada durur, ortak
+ * harfin altında ikisi birden görünür.
+ * parts: [{ start, end }]; `syllables` ardışık bölümlere iki renk verir.
  */
-export default function MarkedWord({ text, parts, alternate = false, className, label }) {
-  const box = useRef(null);
-  const [lines, setLines] = useState([]);
+export default function MarkedWord({ text, parts, syllables = false, className }) {
+  const word = useRef(null);
+  const [drawn, setDrawn] = useState(null); // { image, lines }
   const key = parts.map((p) => `${p.start}-${p.end}`).join();
 
   useLayoutEffect(() => {
-    const node = box.current.querySelector("[lang]").firstChild;
-    const rangeOf = (start, end) => {
-      const range = new Range();
-      range.setStart(node, start);
-      range.setEnd(node, end);
-      return range;
-    };
-    const tone = (i) => (alternate ? i % 2 : 1);
-    // Ortak harf, kendi harekesini taşıdığı hecenin rengindedir.
-    const clear = canPaint
-      ? paint(parts.map((p, i) => [NAMES[tone(i)], rangeOf(p.start, alternate ? (parts[i + 1]?.start ?? p.end) : p.end)]))
-      : () => {};
     const measure = () => {
-      const outer = box.current?.getBoundingClientRect();
-      if (!outer) return;
-      setLines(
-        parts.map((p, i) => {
-          const r = rangeOf(p.start, p.end).getBoundingClientRect();
-          return { left: r.left - outer.left, width: r.width, row: alternate ? i % 2 : 0, tone: tone(i) };
-        }),
-      );
+      if (!word.current) return;
+      const outer = word.current.getBoundingClientRect();
+      const areaOf = (start, end) => {
+        const range = new Range();
+        range.setStart(word.current.firstChild, start);
+        range.setEnd(word.current.firstChild, end);
+        const r = range.getBoundingClientRect();
+        return { left: r.left - outer.left, right: r.right - outer.left };
+      };
+      const tone = (i) => (syllables ? i % 2 : 1);
+      setDrawn({
+        // Ortak harf, harekesini taşıdığı hecenin rengindedir.
+        image: gradient(
+          parts.map((p, i) => ({
+            ...areaOf(p.start, syllables ? (parts[i + 1]?.start ?? p.end) : p.end),
+            color: TONES[tone(i)],
+          })),
+        ),
+        lines: parts.map((p, i) => ({ ...areaOf(p.start, p.end), color: TONES[tone(i)], row: syllables ? i % 2 : 0 })),
+      });
     };
     measure();
     document.fonts.ready.then(measure);
     window.addEventListener("resize", measure);
-    return () => {
-      clear();
-      window.removeEventListener("resize", measure);
-    };
+    return () => window.removeEventListener("resize", measure);
     // `parts` her çizimde yeni dizi olabilir; içeriği `key` ile izleniyor.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, key, alternate]);
+  }, [text, key, syllables]);
 
   return (
-    <span ref={box} data-parts={key} className="relative inline-block pb-3">
-      <Arabic className={className} label={label}>{text}</Arabic>
-      {lines.map((l, i) => (
+    <span data-parts={key} className={`relative inline-block pb-3 ${className}`}>
+      <span
+        ref={word}
+        lang="ar"
+        dir="rtl"
+        className="inline-block bg-clip-text px-[0.25em] pt-[0.3em] pb-[0.35em] font-(family-name:--font-arabic-tr) leading-[1.9] text-ink-900 dark:text-cream-100"
+        style={drawn ? { backgroundImage: drawn.image, color: "transparent" } : undefined}
+      >
+        {text}
+      </span>
+      {drawn?.lines.map((l, i) => (
         <span
           key={i}
           aria-hidden="true"
           className="absolute h-1 rounded-full"
-          style={{ left: l.left + 1, width: Math.max(2, l.width - 2), bottom: l.row ? 0 : 6, background: `var(--${NAMES[l.tone]})` }}
+          style={{ left: l.left + 2, width: Math.max(3, l.right - l.left - 4), bottom: l.row ? 0 : 6, background: l.color }}
         />
       ))}
     </span>

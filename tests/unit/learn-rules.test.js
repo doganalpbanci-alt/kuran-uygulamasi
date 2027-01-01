@@ -133,14 +133,14 @@ describe('kural dersleri', () => {
   it('uzayan öbür harf yanlış seçenek olmaz; tek seçenek kalırsa ve hesap emin değilse sorulmaz', () => {
     const two = S + A + ALEF + Z + U + WAW + D + A
     const { options, answer } = ruleQuestion(rule('med-elif'), two)
-    expect(options.map((o) => o.text)).toEqual([S + A, D + A])
+    expect(options.map((o) => o.text)).toEqual([`${S + A}\u200d`, D + A])
     expect(answer).toBe('harf-0')
     expect(ruleQuestion(rule('med-elif'), S + A + ALEF)).toBeNull()
     expect(ruleQuestion(rule('med-elif'), S + A + ALEF + Z)).toBeNull()
     expect(ruleQuestion(rule('med-elif'), S + A + Z + A)).toBeNull()
     // Sondaki he uzatılan zamir olabilir, şeddeli harfin sesi tutulabilir.
     expect(ruleQuestion(rule('med-elif'), S + A + ALEF + '\u0647' + U)).toBeNull()
-    expect(ruleQuestion(rule('med-elif'), S + A + ALEF + Z + A + D + SHD + I).options.map((o) => o.text)).toEqual([S + A, Z + A])
+    expect(ruleQuestion(rule('med-elif'), S + A + ALEF + Z + A + D + SHD + I).options.map((o) => o.text)).toEqual([`${S + A}\u200d`, `${Z + A}\u200d`])
   })
 
   it('tanıtımda gösterilen kelime hiçbir soruda çıkmaz, kelimeler bitse de', () => {
