@@ -1,6 +1,6 @@
 import { digest, makeDb } from "../idb.js";
 import { keepCopy } from "./store.js";
-import { cutRange, cutWav, findSounds, findStarts, readRows, rowItems, toWav } from "./teacher.js";
+import { cutRange, ROW_COUNT, cutWav, findSounds, findStarts, readRows, rowItems, toWav } from "./teacher.js";
 
 /**
  * Hocanın ve kullanıcının ses kayıtları. Sesler yalnızca bu cihazdadır
@@ -20,7 +20,7 @@ export class SoundError extends Error {}
 
 const NEWER = "Ses kaydı uygulamanın daha yeni bir sürümüne ait. Önce uygulamayı güncelle.";
 
-const empty = () => ({ v: VERSION, main: null, own: {}, files: {}, rows: {} });
+const empty = () => ({ v: VERSION, main: null, own: {}, files: {}, rows: {}, refused: {} });
 
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const isSpan = (v) => Array.isArray(v) && v.length >= 2 && v.every(Number.isFinite) && v[0] < v[1];
@@ -33,7 +33,8 @@ const isRow = (r) => isObject(r) && typeof r.file === "string" && isSpans(r.cut)
 const isRecord = (d) =>
   isObject(d) && (d.main === null || typeof d.main === "string") && isObject(d.own) &&
   isObject(d.files) && Object.values(d.files).every(isFile) &&
-  isObject(d.rows) && Object.entries(d.rows).every(([n, r]) => n >= 1 && n <= 28 && isRow(r));
+  isObject(d.rows) && Object.entries(d.rows).every(([n, r]) => n >= 1 && n <= ROW_COUNT && isRow(r)) &&
+  isObject(d.refused);
 
 /**
  * Kayıt: { status: "ok" | "newer" | "damaged", data }. "newer" daha yeni
@@ -187,11 +188,18 @@ export async function importFile(file, row = null) {
 /** Satırın kullanılacağı dosya: kendi dosyası varsa o, yoksa asıl kayıt. */
 export const fileOfRow = (data, row) => data.own[row] ?? data.main;
 
-/** Satırın dosyadaki yeri ve durumu (teacher.js readRows); dosya yoksa null. */
+/**
+ * Satırın dosyadaki yeri ve durumu (teacher.js readRows); dosya yoksa null.
+ * Hocanın bu dosyada yanlış bulduğu satır (`refused`) onu hoca onaylayana ya
+ * da yeni dosya gelene kadar eksik sayılır.
+ */
 export function rowView(data, row) {
   const id = fileOfRow(data, row);
   const file = id && data.files[id];
-  return file ? { id, file, ...readRows(file)[row] } : null;
+  if (!file) return null;
+  const view = readRows(file)[row];
+  const refused = data.refused[row] === id;
+  return { id, file, ...view, refused, state: refused ? "eksik" : view.state };
 }
 
 /** Dosyanın ses listesini ya da satır başlangıçlarını değiştirir. */
@@ -216,7 +224,8 @@ export async function dropOwnFile(row) {
 export async function approveRow(row, by, day) {
   const { data } = loadSounds();
   const view = rowView(data, row);
-  if (!view?.at || view.state === "eksik") throw new SoundError("Bu satırda beş ses kesin bulunamadı; önce düzelt.");
+  const allowed = view?.refused ? by === "hoca" : view?.state !== "eksik";
+  if (!view?.at || !allowed) throw new SoundError("Bu satırda beş ses kesin bulunamadı; önce düzelt.");
   const samples = await openFile(view.id);
   if (!samples) throw new SoundError("Kayıt bu cihazda yok. Aynı dosyayı yeniden yükle.");
   const cut = view.at.slice(1).map((span) => cutRange(view.file.sounds, span, view.file.ms));
@@ -231,8 +240,11 @@ export async function approveRow(row, by, day) {
     // Duyulan numaralar satırların yerini de kesinleştirir; sonraki satırlar buradan sayılır.
     const starts = { ...file.starts, [row]: view.first };
     if (by === "ben" && view.next) starts[row + 1] = view.first + 5;
+    const refused = { ...d.refused };
+    delete refused[row];
     return {
       ...d,
+      refused,
       rows: { ...d.rows, [row]: approval },
       files: file.only === null ? { ...d.files, [view.id]: { ...file, starts } } : d.files,
     };
@@ -241,12 +253,15 @@ export async function approveRow(row, by, day) {
   return loadSounds().data;
 }
 
-/** Onayı kaldırır; satırın sesi derste çalınmaz. Önce onay silinir ki yarıda kalsa da ses çalınmasın. */
-export async function rejectRow(row) {
+/**
+ * Onayı kaldırır; satırın sesi derste çalınmaz. Önce onay silinir ki yarıda
+ * kalsa da ses çalınmasın. `byTeacher`: hoca sesi yanlış buldu.
+ */
+export async function rejectRow(row, byTeacher = false) {
   change((d) => {
     const rows = { ...d.rows };
     delete rows[row];
-    return { ...d, rows };
+    return { ...d, rows, refused: byTeacher ? { ...d.refused, [row]: fileOfRow(d, row) } : d.refused };
   });
   await db.remove("clips", ...rowItems(row)).catch(() => {});
   await prune();
