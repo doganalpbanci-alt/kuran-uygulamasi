@@ -7,6 +7,25 @@
   font-display: block;
 }
 
+/* Kelimenin heceleri ve kuralın işareti (MarkedWord). Renk metne sonradan
+   boyanır; kelime parçalara bölünmediği için harflerin birleşimi değişmez. */
+:root {
+  --hece-a: #0f4c3a;
+  --hece-b: #a8480a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hece-a: #93dcc2;
+    --hece-b: #f2b04e;
+  }
+}
+::highlight(hece-a) {
+  color: var(--hece-a);
+}
+::highlight(hece-b) {
+  color: var(--hece-b);
+}
+
 @theme {
   --font-sans: "Segoe UI", system-ui, Roboto, sans-serif;
   --font-reading: Georgia, "Times New Roman", serif;

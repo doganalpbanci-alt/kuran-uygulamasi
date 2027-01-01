@@ -141,7 +141,8 @@ describe('60 günlük sanal kullanım', () => {
 })
 
 describe('1. basamak müfredatıyla 60 gün', () => {
-  const contents = { paketli: openContent(curriculum, packFor(curriculum)), paketsiz: openContent(curriculum) }
+  const first = { ...curriculum, items: curriculum.items.filter((it) => it.stage === 1) }
+  const contents = { paketli: openContent(first, packFor(first)), paketsiz: openContent(first) }
   const isWord = (content, step) => content.get(step.i)?.type === 'kelime'
   const answers = {
     'hep doğru': () => true,

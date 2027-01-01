@@ -15,16 +15,21 @@ beforeEach(() => {
 
 describe('kelimenin kâri kaydı', () => {
   it('hangi kâri seçili olursa olsun kesimi şüpheli kayıt çalınmaz; her kelimenin güvenilir kaydı vardır', async () => {
-    const refs = curriculum.items.filter((it) => it.type === 'kelime').map((it) => it.ref)
-    expect(Object.keys(checked.doubtful).filter((ref) => !refs.includes(ref))).toEqual([])
+    const refs = curriculum.items.flatMap((it) => it.examples ?? it.ref ?? [])
+    expect(Object.keys(checked.doubtful).sort()).toEqual([...refs].sort())
     for (const reciter of RECITERS) {
       updatePrefs({ reciterId: reciter.id })
       for (const ref of refs) {
         const clip = await wordClip(ref)
         const used = RECITERS.find((r) => r.audio_base && clip.url.startsWith(r.audio_base))
-        expect(checked.doubtful[ref] ?? []).not.toContain(used.id)
+        expect(checked.doubtful[ref]).not.toContain(used.id)
         expect(clip.end).toBeGreaterThan(clip.start)
       }
     }
+  })
+
+  it('kesimleri denetlenmemiş kelime çalınmaz', async () => {
+    expect(checked.doubtful['2:255:1']).toBeUndefined()
+    expect(await wordClip('2:255:1')).toBeNull()
   })
 })

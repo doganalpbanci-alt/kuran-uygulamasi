@@ -9,13 +9,15 @@ import { isHalted, optionsFor } from "../lib/learn/lesson";
 import {
   askAgain, canResume, finishStep, fitLesson, isTooSoon, nextDueDay, previewLesson, ratingFor, startLesson,
 } from "../lib/learn/progress";
-import { dateOf, dayOf } from "../lib/learn/schedule";
+import { sentItem } from "../lib/learn/rules";
+import { FORGOT, REMEMBERED, dateOf, dayOf } from "../lib/learn/schedule";
 import { teacherStatus } from "../lib/learn/sounds";
 import {
   MAX_NOTE, addReport, addSent, getReports, getSent, loadState, removeSent, saveState,
 } from "../lib/learn/store";
 import { isLearned, isReady } from "../lib/learn/thresholds";
 import LearnStep from "./LearnStep";
+import { TEACHER_CHECK } from "./LearnParts";
 import { Arabic, LessonTitle } from "./LearnText";
 import OfflineToggle from "./OfflineToggle";
 
@@ -207,7 +209,7 @@ export default function LearnScreen({ onBack }) {
 
   if (lesson) {
     const step = lesson.steps[lesson.at];
-    const choice = step.k === "soru" && open.get(step.i).type !== "kelime";
+    const choice = step.k === "soru" && Boolean(open.get(step.i).text);
     const options = answered?.options ?? (choice ? optionsFor(open, state, lesson, lesson.at) : undefined);
 
     const handleDone = (answer, shownMs) => {
@@ -219,11 +221,12 @@ export default function LearnScreen({ onBack }) {
         setReporting(null);
       } else if (!answer) {
         commit(finishStep(open, state, time, null, shownMs));
-      } else if (!choice) {
+      } else if (!answer.chosen) {
         commit(finishStep(open, state, time, answer, shownMs));
       } else {
-        const { chosen, ms } = answer;
-        const rating = ratingFor(chosen === step.i, ms);
+        const { chosen, right, ms } = answer;
+        // Kural sorusunda kelime önce okunur; süre yanıtın hızı değildir.
+        const rating = choice ? ratingFor(right, ms) : right ? REMEMBERED : FORGOT;
         if (commit(finishStep(open, state, time, { rating, ms, options, chosen }, shownMs))) {
           setAnswered({ lesson, options, chosen });
         }
@@ -375,12 +378,12 @@ function SentList({ open, pack, onAskAgain }) {
   const [list, setList] = useState(getSent);
   const [message, setMessage] = useState(null);
   const close = (id, again) => {
-    if (again && !onAskAgain(id)) return; // Kaydedilemedi; hata üstte yazar.
+    if (again && !onAskAgain(sentItem(open, id).asked)) return; // Kaydedilemedi; hata üstte yazar.
     removeSent(id);
     setList(getSent());
     setMessage(again ? "Sıradaki derste yeniden sorulacak." : "Listeden çıkarıldı.");
   };
-  const shown = list.filter(({ id }) => open.get(id));
+  const shown = list.filter(({ id }) => sentItem(open, id));
   if (!shown.length && !message) return null;
   return (
     <section className={CARD}>
@@ -388,7 +391,7 @@ function SentList({ open, pack, onAskAgain }) {
       {shown.length > 0 && <p className={`mt-1 ${NOTE}`}>Hoca yanıt verince ne dediğini işaretle.</p>}
       <ul className="mt-2 flex flex-col gap-3">
         {shown.map(({ id, day }) => {
-          const item = open.get(id);
+          const { item } = sentItem(open, id);
           const text = item.text ?? (pack && wordText(pack, item.ref));
           return (
             <li key={id}>
@@ -432,6 +435,7 @@ function Overview({ open, state, now, pack, sounds, onBegin, onAskAgain }) {
   const reports = getReports().length;
   const doneToday = state.last && dayOf(new Date(state.last.end)) === today;
   const topic = currentLesson(open, content, (id) => isReady(state.items[id]));
+  const rule = topic && open.items.find((it) => it.type === "kural" && topic.parts.includes(it.part));
   const sections = [...new Set(steps.map((s) => SECTION_LABELS[s.b]))].join(" · ");
 
   return (
@@ -498,7 +502,8 @@ function Overview({ open, state, now, pack, sounds, onBegin, onAskAgain }) {
           <h2 className="text-base font-semibold text-ink-900 dark:text-cream-100">
             <LessonTitle title={topic.title} />
           </h2>
-          <p className="mt-1 text-sm text-ink-900 dark:text-cream-100">{topic.body}</p>
+          <p className="mt-1 text-sm text-ink-900 dark:text-cream-100">{topic.body ?? rule.body}</p>
+          {topic.hoca && <p className={`mt-2 ${NOTE}`}>⚑ {TEACHER_CHECK}</p>}
           <p className={`mt-2 ${NOTE}`}>Kaynak: {sourceText(content, topic.source)}</p>
         </section>
       )}
@@ -511,14 +516,17 @@ function Overview({ open, state, now, pack, sounds, onBegin, onAskAgain }) {
           {records.length} öge çalışılıyor, {records.filter(isLearned).length} öge öğrenildi.
         </p>
         <p className={`mt-2 ${NOTE}`}>
-          Deneme: 28 harf ve üç hareke. {soundNote(sounds)}
+          Deneme: 28 harf, üç hareke ve 15 okuma kuralı. {soundNote(sounds)}
         </p>
         {pack.state !== "ready" && (
-          <p className="mt-2 text-sm text-ink-900 dark:text-cream-100">{PACK_NOTES[pack.state]}</p>
+          <p className="mt-2 text-sm text-ink-900 dark:text-cream-100">
+            {PACK_NOTES[pack.state]} 2. basamaktaki okuma kuralları da
+            paketsiz açılmaz.
+          </p>
         )}
         {open.rejected.length > 0 && (
           <p className={`mt-2 ${NOTE}`}>
-            {open.rejected.length} kelime, paketteki yazımı öğretilen işaretlerin dışına çıktığı için gizlendi.
+            {open.rejected.length} kelime ya da kural, paketteki yazımı öğretilen işaretlerin dışına çıktığı için gizlendi.
           </p>
         )}
         {reports > 0 && (

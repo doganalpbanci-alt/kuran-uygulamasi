@@ -75,3 +75,21 @@ export function introOf(content, item) {
     source: sourceText(content, [...item.source, ...(extra ? lesson.source : letter.source)]),
   };
 }
+
+/** Kural dersinin metni: { title, body, ask, source, hoca }. Hepsi müfredattandır. */
+export function ruleInfo(content, item) {
+  const lesson = lessonOf(content, item);
+  return {
+    title: item.title,
+    body: item.body,
+    ask: lesson.ask,
+    source: sourceText(content, item.source),
+    hoca: Boolean(lesson.hoca),
+  };
+}
+
+/** Şeddeli harfin neden iki heceye girdiği; kaynağıyla birlikte müfredattan alınır. */
+export function sharedLetterNote(content) {
+  const rule = content.items.find((it) => it.id === "kural-sedde");
+  return { text: rule.body.split(/(?<=\.) /)[0], source: sourceText(content, rule.source) };
+}

@@ -1,95 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { getEntry } from "../lib/dataStore";
-import { verseClip, wordClip } from "../lib/learn/audio";
-import { POSITIONS, parseRef, promptShape, shapeAt, wordText } from "../lib/learn/content";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { verseClip } from "../lib/learn/audio";
+import { POSITIONS, promptShape, shapeAt, wordText } from "../lib/learn/content";
 import { introOf, lessonOf } from "../lib/learn/curriculum";
-import { FORGOT, HARD, REMEMBERED } from "../lib/learn/schedule";
+import { placeName } from "../lib/learn/place";
+import { refOf, wordItem } from "../lib/learn/rules";
 import { teacherClip } from "../lib/learn/sounds";
-import { useClipPlayer } from "../hooks/useClipPlayer";
 import { useSoundPlayer } from "../hooks/useSoundPlayer";
 import RecordDialog from "./RecordDialog";
+import { ListenButton, NOTE, OUTLINE, PRIMARY, RecordButton } from "./LearnParts";
 import { Arabic, LessonTitle } from "./LearnText";
+import { Reading, RuleIntro } from "./LearnWord";
 
 const POSITION_LABELS = { basta: "başında", ortada: "ortasında", sonda: "sonunda" };
-const PRIMARY =
-  "min-h-12 w-full rounded-xl bg-teal-600 px-4 py-3 text-base font-medium text-cream-50 disabled:opacity-60 dark:bg-gold-500 dark:text-ink-900";
-const OUTLINE =
-  "min-h-12 rounded-xl border border-teal-600/30 px-4 py-3 text-base text-teal-700 disabled:opacity-60 dark:border-cream-200/30 dark:text-cream-100";
-const NOTE = "text-center text-sm text-ink-700/70 dark:text-cream-200/70";
-
-/** Kâri kaydını çalan düğme. Ses yoksa ya da çalınamıyorsa nedenini yazar. */
-function ListenButton({ load, label, quiet = false }) {
-  const { play, stop, playing, problem } = useClipPlayer();
-  const [clip, setClip] = useState(undefined); // undefined: aranıyor, null: yok
-  const [unread, setUnread] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    const find = () =>
-      load().then(
-        (c) => {
-          if (cancelled) return;
-          setClip(c);
-          setUnread(false);
-        },
-        () => !cancelled && setUnread(true),
-      );
-    find();
-    window.addEventListener("online", find);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("online", find);
-    };
-    // Her adım kendi bileşenini kurar; `load` adım boyunca değişmez.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
-
-  // Kayıt penceresi açıkken kâri çalmaz; yoksa kullanıcının kaydına karışırdı.
-  useEffect(() => {
-    if (quiet) stop();
-  }, [quiet, stop]);
-
-  const message = unread
-    ? "Ses bilgisi bu cihazda yok. İnternete bağlanınca dinleyebilirsin; dersi sessiz sürdürebilirsin."
-    : clip === null
-      ? "Bu kelimenin kâri kaydı bulunamadı; bu adım sessiz."
-      : problem === "offline"
-        ? "Bu ses indirilmemiş ve internet yok. Dersi sessiz sürdürebilirsin."
-        : problem === "failed"
-          ? "Ses çalınamadı. Yeniden deneyebilir ya da dersi sessiz sürdürebilirsin."
-          : null;
-
-  return (
-    <div className="flex flex-col gap-2">
-      {unread && (
-        <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${OUTLINE} w-full`}>
-          Sesi yeniden dene
-        </button>
-      )}
-      {!unread && clip !== null && (
-        <button
-          type="button"
-          disabled={!clip}
-          onClick={() => (playing ? stop() : play(clip))}
-          className={`${OUTLINE} w-full`}
-        >
-          {playing ? "■ Durdur" : `▶ ${label}`}
-        </button>
-      )}
-      {message ? (
-        <p role="status" className="text-center text-sm text-red-600 dark:text-red-400">
-          {message}
-        </p>
-      ) : (
-        clip && <p className={NOTE}>Kâri: {clip.reciter}</p>
-      )}
-    </div>
-  );
-}
-
-const placeName = (surah, verse) => `${getEntry(surah)?.name ?? surah} suresi, ${verse}. ayet`;
-
 const SILENT = "Bu sesin hoca kaydı yok; bu adım sessiz.";
 const TRAITS = { kalın: "kalın harf", peltek: "peltek harf", boğaz: "boğaz harfi" };
 
@@ -131,14 +53,6 @@ function TeacherButton({ sound, label = "Dinle" }) {
   return (
     <button type="button" onClick={sound.listen} className={`${OUTLINE} w-full`}>
       {sound.playing ? "■ Durdur" : `▶ ${label}`}
-    </button>
-  );
-}
-
-function RecordButton({ onRecord, locked }) {
-  return (
-    <button type="button" disabled={locked} onClick={onRecord} className={`${OUTLINE} w-full`}>
-      ● Kendini kaydet
     </button>
   );
 }
@@ -275,43 +189,6 @@ function Choice({ open, item, step, options, feedback, hasSound, elapsed, onAnsw
   );
 }
 
-const RATINGS = [
-  [FORGOT, "✗", "Okuyamadım"],
-  [HARD, "~", "Zorlandım"],
-  [REMEMBERED, "✓", "Okudum"],
-];
-
-function Word({ pack, item, recording, onRate, onRecord, locked }) {
-  const { surah, verse } = parseRef(item.ref);
-  return (
-    <>
-      <div className="flex flex-1 flex-col items-center justify-center gap-3">
-        <p className={NOTE}>Sesli oku, sonra kâriden dinleyip karşılaştır</p>
-        <Arabic>{wordText(pack, item.ref)}</Arabic>
-        <p className={NOTE}>{placeName(surah, verse)}</p>
-      </div>
-      <ListenButton load={() => wordClip(item.ref)} label="Dinle" quiet={recording} />
-      <div className="mt-2">
-        <RecordButton locked={locked} onRecord={onRecord} />
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {RATINGS.map(([rating, icon, label]) => (
-          <button
-            key={rating}
-            type="button"
-            disabled={locked}
-            onClick={() => onRate(rating)}
-            className={`${OUTLINE} flex flex-col items-center px-1`}
-          >
-            <span aria-hidden="true">{icon}</span>
-            <span className="text-sm">{label}</span>
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-
 function Listen({ pack, step, onDone, locked }) {
   const [surah, verse] = step.v.split(":");
   return (
@@ -372,16 +249,34 @@ export default function LearnStep({
   }, []);
 
   const onDone = (answer) => finish(answer, ms());
+  const item = open.get(step.i);
+  // Kelimede ve kural sorusunda kaydedilen, ekrandaki kelimedir. Kayıt penceresi
+  // ögeyi izler; her çizimde yeni nesne verilirse süren kayıt kesilirdi.
+  const spoken = useMemo(
+    () => (!item || item.text ? item : step.k === "soru" ? wordItem(refOf(item, step)) : null),
+    [item, step],
+  );
 
   if (step.k === "dinle") return <Listen pack={pack} step={step} onDone={onDone} locked={locked} />;
-  const item = open.get(step.i);
   const shared = { item, locked, hasSound: sounds.has(item.id), onRecord: () => setRecording(true) };
   return (
     <>
-      {step.k === "tanit" ? (
+      {step.k === "tanit" && item.type === "kural" ? (
+        <RuleIntro content={content} pack={pack} item={item} onDone={onDone} locked={locked} />
+      ) : step.k === "tanit" ? (
         <Intro {...shared} content={content} onDone={onDone} />
-      ) : item.type === "kelime" ? (
-        <Word {...shared} pack={pack} recording={recording} onRate={(rating) => onDone({ rating, ms: ms() })} />
+      ) : !item.text ? (
+        <Reading
+          {...shared}
+          content={content}
+          pack={pack}
+          step={step}
+          feedback={feedback}
+          recording={recording}
+          onRate={(rating) => onDone({ rating, ms: ms() })}
+          onAnswer={(chosen, right) => onDone({ chosen, right, ms: ms() })}
+          onNext={onNext}
+        />
       ) : (
         <Choice
           {...shared}
@@ -390,14 +285,14 @@ export default function LearnStep({
           options={options}
           feedback={feedback}
           elapsed={ms}
-          onAnswer={(chosen, time) => onDone({ chosen, ms: time })}
+          onAnswer={(chosen, time) => onDone({ chosen, right: chosen === item.id, ms: time })}
           onNext={onNext}
         />
       )}
       {recording && (
         <RecordDialog
-          item={item}
-          text={item.text ?? wordText(pack, item.ref)}
+          item={spoken}
+          text={spoken.text ?? wordText(pack, spoken.ref)}
           onSent={onSent}
           onClose={() => setRecording(false)}
         />
