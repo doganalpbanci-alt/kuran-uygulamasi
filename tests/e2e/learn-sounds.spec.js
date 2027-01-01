@@ -413,7 +413,7 @@ test('hocaya dinletilen dosya kesilen sesleri sırasıyla taşır; yanlış okun
   await page.getByRole('button', { name: 'Hocaya gönder' }).click()
   await expect(page.getByText('Dosya paylaşıldı.')).toBeVisible()
   const shared = await page.evaluate(() => window.shared)
-  expect(shared.name).toBe('hoca-kontrol-3-satir.wav')
+  expect(shared.name).toBe('hoca-kontrol-1.wav')
   const wav = Buffer.from(shared.bytes)
   // Her telefonun açtığı sıkıştırmasız PCM: tek kanal, 16 bit.
   expect([wav.toString('latin1', 0, 4), wav.toString('latin1', 8, 12), wav.readUInt16LE(20), wav.readUInt16LE(22), wav.readUInt16LE(34)]).toEqual(['RIFF', 'WAVE', 1, 1, 16])
@@ -432,6 +432,11 @@ test('hocaya dinletilen dosya kesilen sesleri sırasıyla taşır; yanlış okun
   await expect(page.getByRole('button', { name: 'Satır 24, kontrol bekliyor' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Satır 23 yanlış' }).click()
+  // Yanıt beklenirken ikinci gönderim yapılamaz; işaret, satır açılıp dönülünce durur.
+  await expect(page.getByRole('button', { name: 'Hocaya dinlet' })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Satır 23, / }).click()
+  await back(page, '← Satırlar')
+  await expect(page.getByRole('button', { name: 'Satır 23 yanlış' })).toHaveAttribute('aria-pressed', 'true')
   await expectReachable(page)
   await page.getByRole('button', { name: 'Hocanın yanıtını kaydet' }).click()
   await expect(page.getByText('Hoca bu kaydı dinleyip onayladı mı?')).toBeVisible()
@@ -470,6 +475,93 @@ test('hocaya dinletilen dosya kesilen sesleri sırasıyla taşır; yanlış okun
   await page.getByRole('button', { name: /^Derse başla/ }).click()
   while (await lessonOf(page)) await doStep(page)
   expect(await heard(page)).toEqual([])
+})
+
+test('başka sekmede değişen kesim ve gönderim onaylanmaz; reddedilen kesim eski yedekle dönmez', async ({ page, context }) => {
+  test.setTimeout(60_000)
+  const list = plan(SHAPE)
+  list[30].gap = 100 // 7. satır kuşkulu: numara ile ad bitişik
+  list.splice(35, 0, { ...list[34] })
+  await page.addInitScript(() => {
+    navigator.canShare = () => true
+    navigator.share = async () => {}
+  })
+  const key = 'quran-app:learn-sounds'
+  const record = async () => JSON.parse((await records(page))[key])
+  const openRow = (p, n) => p.getByRole('button', { name: new RegExp(`^Satır ${n},`) }).click()
+  await begin(page)
+  await openSounds(page)
+  await load(page, wavOf(list))
+
+  // Kuşkulu satır dosyaya girer, göndermek kaydı değiştirmez; hoca onaylayınca çalınabilir olur.
+  await page.getByRole('button', { name: 'Hocaya dinlet' }).click()
+  await page.getByRole('button', { name: 'Hocaya gönder' }).click()
+  await expect(page.getByRole('button', { name: 'Satır 7, hoca onayı bekliyor' })).toBeVisible()
+  expect((await record()).rows).toEqual({})
+  const old = (await records(page))[key]
+  await page.getByRole('button', { name: 'Hocanın yanıtını kaydet' }).click()
+  // Soru açıkken gönderim başka sekmede değişirse yanıt uygulanmaz.
+  await page.evaluate(([k, raw]) => {
+    const data = JSON.parse(raw)
+    data.sent.rows[8] = data.sent.rows[7]
+    localStorage.setItem(k, JSON.stringify(data))
+  }, [key, old])
+  await page.getByRole('button', { name: 'Evet, hoca dinledi' }).click()
+  await expect(page.getByRole('alert')).toContainText('bu arada değişti')
+  expect((await record()).rows).toEqual({})
+  await page.evaluate(([k, raw]) => localStorage.setItem(k, raw), [key, old])
+  await page.getByRole('button', { name: 'Hocanın yanıtını kaydet' }).click()
+  await page.getByRole('button', { name: 'Evet, hoca dinledi' }).click()
+  await expect(page.getByRole('button', { name: 'Satır 7, hoca onayladı' })).toBeVisible()
+
+  // Hoca 5'i dinlerken başka sekmede sonu kısaltılır: duyulmayan kesim onaylanmaz.
+  await page.getByRole('button', { name: 'Hocam' }).click()
+  await openRow(page, 5)
+  await expect(page.getByRole('button', { name: 'Evet, doğru' })).toBeEnabled()
+  const other = await context.newPage()
+  await spy(other)
+  await other.goto('./')
+  await openSounds(other)
+  await openRow(other, 5)
+  await other.getByRole('button', { name: 'Hayır, düzelt' }).click()
+  await other.locator('[data-sound="22"]').click()
+  await other.getByRole('button', { name: 'Sonu erken' }).click()
+  await page.getByRole('button', { name: 'Evet, doğru' }).click()
+  await expect(page.getByRole('alert')).toContainText('bu arada değişti')
+  expect((await record()).rows[5]).toBeUndefined()
+  await other.close()
+
+  // Onaylı kesim → yedek → ret → düzeltilmişi onaylı → eski yedek: yanlış kesim dönmez.
+  await page.reload()
+  await openSounds(page)
+  await teacherApprove(page, 5)
+  const wrongCut = (await record()).rows[5].cut
+  await back(page)
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Yedekle', exact: true }).click(),
+  ])
+  await page.getByRole('button', { name: 'Öğren seslerini aç' }).click()
+  await page.getByRole('button', { name: 'Hocam' }).click()
+  await openRow(page, 5)
+  await page.getByRole('button', { name: 'Hayır, kullanılmasın' }).click()
+  await back(page, '← Satırlar')
+  await page.getByRole('button', { name: 'Ben', exact: true }).click()
+  await openRow(page, 5)
+  await page.locator('[data-sound="22"]').click()
+  await page.getByRole('button', { name: 'Sonu geç' }).click()
+  await back(page, '← Satırlar')
+  await teacherApprove(page, 5)
+  const rightCut = (await record()).rows[5].cut
+  expect(rightCut).not.toEqual(wrongCut)
+  await back(page)
+  await page.getByLabel('Yedek dosyası seç').setInputFiles(await download.path())
+  await page.getByRole('button', { name: 'Bu yedeği yükle' }).click()
+  await expect(page.getByText('Kayıtların geri yüklendi.')).toBeVisible()
+  await page.getByRole('button', { name: 'Öğren seslerini aç' }).click()
+  await load(page, wavOf(list))
+  await expect(page.getByText('daha önce yüklenmişti')).toBeVisible()
+  expect((await record()).rows[5].cut).toEqual(rightCut)
 })
 
 test('ses olmayan ve gürültülü dosya reddedilir; yüklü kayıt değişmez', async ({ page }) => {

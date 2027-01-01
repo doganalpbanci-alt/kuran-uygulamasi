@@ -3,8 +3,8 @@ import { requestPersistence } from "../lib/backup";
 import { downloadFile, shareFile } from "../lib/download";
 import { dayOf } from "../lib/learn/schedule";
 import {
-  RATE, SoundError, answerReview, approveRow, buildReview, closeFile, countTakes, deleteTakes, deleteTeacherSounds, dropOwnFile, editFile, fileOfRow,
-  importFile, loadSounds, markSent, openFile, rejectRow, rowView, rowsToSend, teacherStatus,
+  RATE, SoundError, answerReview, approveRow, buildReview, cancelSent, closeFile, countTakes, deleteTakes, deleteTeacherSounds, dropOwnFile, editFile, fileOfRow, heardOf,
+  importFile, loadSounds, markSent, openFile, rejectRow, rowView, rowsToSend, teacherStatus, toggleWrong,
 } from "../lib/learn/sounds";
 import { ROW_COUNT, ROW_NUMBERS, cutRange, cutWav, edits, quietestPoint, rowItems } from "../lib/learn/teacher";
 import { useSoundPlayer } from "../hooks/useSoundPlayer";
@@ -38,6 +38,12 @@ const stateOf = (data, row, missing = []) => {
     return data.rows[row].by === "hoca" ? "onayli" : "hocada";
   }
   const view = rowView(data, row);
+  // Hocaya gönderilen kuşkulu satır; gönderildikten sonra değiştiyse artık beklenmez.
+  const sent = data.sent?.rows[row];
+  if (sent && view?.at && !view.refused) {
+    const now = heardOf(view);
+    if (now.file === sent.file && String(now.cut) === String(sent.cut)) return "hocada";
+  }
   return !view || view.state === "eksik" ? "eksik" : "bekliyor";
 };
 const STATES = {
@@ -126,8 +132,8 @@ function RowCheck({ data, row, byTeacher, onApproved, onRejected, onFix }) {
     }
   };
   const approve = () =>
-    act(async () => onApproved(await approveRow(row, byTeacher ? "hoca" : "ben", dayOf(new Date()))));
-  const reject = () => act(async () => onRejected(await rejectRow(row, byTeacher)));
+    act(async () => onApproved(await approveRow(row, byTeacher ? "hoca" : "ben", dayOf(new Date()), heardOf(view))));
+  const reject = () => act(async () => onRejected(await rejectRow(row, byTeacher ? heardOf(view) : null)));
   // "Hayır" denen satırın onayı hemen kalkar; düzeltme yarıda kalsa da derste çalınmaz.
   const fix = () => act(async () => onFix(approval ? await rejectRow(row) : data));
 
@@ -411,8 +417,7 @@ function RowFix({ data, row, onData, onCheck, onFile, busy }) {
   );
 }
 
-const reviewFile = (wav, rows) =>
-  new File([wav], `hoca-kontrol-${rows}-satir.wav`, { type: "audio/wav" });
+const reviewName = (no) => `hoca-kontrol-${no}.wav`;
 
 /**
  * Uzaktaki hocaya dinletme: uygulamanın kestiği sesler eşleştirdiği sırayla
@@ -422,10 +427,11 @@ function TeacherReview({ data, onData, onMessage }) {
   const [ready, setReady] = useState(null); // hazırlanan dosya: { file, sent }
   const [busy, setBusy] = useState(false);
   const [offerFile, setOfferFile] = useState(false);
-  const [wrong, setWrong] = useState([]);
   const [asking, setAsking] = useState(false);
   const waiting = rowsToSend(data);
-  const sentRows = Object.keys(data.sent?.rows ?? {}).map(Number);
+  const { sent } = data;
+  const sentRows = Object.keys(sent?.rows ?? {}).map(Number);
+  const wrong = sent?.wrong ?? [];
   const good = sentRows.filter((n) => !wrong.includes(n));
 
   // Hazır dosya eski kesimleri taşımasın: satırlar değişince atılır.
@@ -436,10 +442,8 @@ function TeacherReview({ data, onData, onMessage }) {
     setBusy(true);
     onMessage(null);
     try {
-      const { wav, sent } = await buildReview(dayOf(new Date()));
-      const next = loadSounds().data;
-      onData(next);
-      setReady({ file: reviewFile(wav, Object.keys(sent.rows).length), sent, rows: next.rows });
+      const built = await buildReview(dayOf(new Date()));
+      setReady({ file: new File([built.wav], reviewName(built.sent.no), { type: "audio/wav" }), sent: built.sent, rows });
     } catch (err) {
       onMessage({ error: true, text: errorText(err) });
     }
@@ -448,7 +452,6 @@ function TeacherReview({ data, onData, onMessage }) {
   const finish = (text) => {
     try {
       onData(markSent(ready.sent));
-      setWrong([]);
       setReady(null);
       setOfferFile(false);
       onMessage({ text });
@@ -464,12 +467,18 @@ function TeacherReview({ data, onData, onMessage }) {
       onMessage({ error: true, text: "Dosya paylaşılamadı. İndirip hocana kendin gönderebilirsin." });
     }
   };
+  const act = (run) => {
+    try {
+      onData(run());
+    } catch (err) {
+      onMessage({ error: true, text: errorText(err) });
+    }
+  };
   const answer = async () => {
     setAsking(false);
     try {
-      const { data: next, approved, skipped } = await answerReview(wrong, dayOf(new Date()));
+      const { data: next, approved, skipped } = await answerReview(sent, dayOf(new Date()));
       onData(next);
-      setWrong([]);
       onMessage({
         text:
           `${approved.length} satır hoca onaylı.` +
@@ -485,14 +494,14 @@ function TeacherReview({ data, onData, onMessage }) {
   return (
     <div className="mt-4 rounded-xl border border-teal-600/20 p-3 dark:border-cream-200/20">
       <h3 className="text-sm font-semibold text-ink-900 dark:text-cream-100">Hoca yanında değilse</h3>
-      {waiting.length > 0 && !ready && (
+      {waiting.length > 0 && !ready && !sent && (
         <>
           <p className={`mt-1 ${NOTE}`}>
             {waiting.length} satırın sesi, derste çalacağı hâliyle ve sırasıyla tek dosyada birleşir. Hoca onu okuma
             listesiyle karşılaştırıp yanlış satırların numarasını söyler.
           </p>
           <button type="button" disabled={busy} onClick={prepare} className={`${OUTLINE} mt-2`}>
-            {busy ? "Dosya hazırlanıyor…" : sentRows.length ? "Yeniden hocaya dinlet" : "Hocaya dinlet"}
+            {busy ? "Dosya hazırlanıyor…" : "Hocaya dinlet"}
           </button>
         </>
       )}
@@ -519,7 +528,7 @@ function TeacherReview({ data, onData, onMessage }) {
       {sentRows.length > 0 && !ready && (
         <>
           <p className={`mt-3 ${TEXT}`}>
-            Gönderilen {sentRows.length} satır hocanın yanıtını bekliyor. Yanlış dediği numaralara dokun:
+            <b>{reviewName(sent.no)}</b> dosyasındaki {sentRows.length} satır hocanın yanıtını bekliyor. Yanlış dediği numaralara dokun:
           </p>
           <ul className="mt-2 grid grid-cols-6 gap-1">
             {sentRows.map((n) => (
@@ -528,7 +537,7 @@ function TeacherReview({ data, onData, onMessage }) {
                   type="button"
                   aria-label={`Satır ${n} yanlış`}
                   aria-pressed={wrong.includes(n)}
-                  onClick={() => setWrong((old) => (old.includes(n) ? old.filter((x) => x !== n) : [...old, n]))}
+                  onClick={() => act(() => toggleWrong(sent.no, n))}
                   className={`min-h-11 w-full min-w-11 rounded-lg border text-sm text-ink-900 dark:text-cream-100 ${
                     wrong.includes(n) ? "border-2 border-red-600 font-bold dark:border-red-400" : "border-teal-600/20 dark:border-cream-200/20"
                   }`}
@@ -542,6 +551,12 @@ function TeacherReview({ data, onData, onMessage }) {
           <button type="button" onClick={() => setAsking(true)} className={`${PRIMARY} mt-2`}>
             Hocanın yanıtını kaydet
           </button>
+          <button type="button" onClick={() => act(() => cancelSent(sent.no))} className={`${OUTLINE} mt-2`}>
+            Gönderimi iptal et
+          </button>
+          <p className={`mt-1 ${NOTE}`}>
+            Yeni satırları göndermek için önce bu dosyanın yanıtını kaydet ya da gönderimi iptal et.
+          </p>
         </>
       )}
       {asking && (
@@ -555,6 +570,7 @@ function TeacherReview({ data, onData, onMessage }) {
             <p className="text-base font-semibold text-ink-900 dark:text-cream-100">
               Hoca bu kaydı dinleyip onayladı mı?
             </p>
+            <p className={`mt-1 ${TEXT}`}>Dosya: {reviewName(sent.no)}</p>
             <p className={`mt-2 ${TEXT}`}>
               Doğru: {good.length ? `${good.join(", ")}. Bu ${good.length} satır derste çalmaya başlar.` : "yok."}
             </p>

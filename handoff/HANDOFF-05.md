@@ -69,13 +69,13 @@ sesli çalışılır; kayıt yokken dersler sessiz sürer. "Deneme" etiketi kal�
 **Kanıt**
 | Madde | Kanıt |
 |---|---|
-| Kontrol, eski kayıt ve yedek | `npm run check`: 214 birim, 51 tarayıcı testi. İlk yayımın 18 kimliği aynı; eski yedek birebir yüklendi ve ders sürdü |
+| Kontrol, eski kayıt ve yedek | `npm run check`: 216 birim, 53 tarayıcı testi. İlk yayımın 18 kimliği aynı; eski yedek birebir yüklendi ve ders sürdü |
 | 28 harfin yazılışı | `scripts/check-glyphs.mjs`: açık ve koyu görüntüler tek tek bakıldı; 168 sorunun hiçbirinde sorulan biçim doğru seçenekle aynı değil |
 | Kaydın bölünmesi | Sağlam kayıt 112/112 (eşit/uzun aralık, hızlı, gürültülü, değişken). Bağımsız denetçinin 800 rastgele bozuk kaydında numara onayından sonra yanlış 0; onaydan önceki adaylarda 46 kayıtta yanlış vardı |
 | Onaysız ses çalmaz, ses ağa çıkmaz | `tests/e2e/learn-sounds.spec.js`: çalınan parçanın tonu harfle eşleştirildi; bütün istekler yerel, GET ve gövdesiz |
 | 60 gün | Günde en çok 4 yeni kelime ve 900 sn; hep doğruda basamağın tamamına ulaşıldı |
 | Mikrofon ve paylaşım yokken | Aynı dosyadaki test: ders bitti, kayıt indirilerek verilebildi |
-| İnceleme | Bağımsız denetçi kendi kayıtlarıyla sınadı; `/code-review` 13 bulgu. Doğruluğu etkileyenler giderildi |
+| İnceleme | Bağımsız denetçi kendi kayıtlarıyla sınadı; `/code-review` 13 bulgu. Hoca onayı ekleri ayrıca bağımsız incelendi (5 bulgu). Hepsi giderildi |
 
 **Kararlar**
 - Aralar eşitse satırlar yalnızca tam 140 ses ve düzgün aralıkla ayrılır; tek eksik ses sonraki bütün harfleri kaydıracağı için
@@ -83,6 +83,8 @@ sesli çalışılır; kayıt yokken dersler sessiz sürer. "Deneme" etiketi kal�
 - Onayda satırın numarasından başka sonraki satırın numarası da dinletilir; kaymış satır böyle yakalanır.
 - İçinde iki ses olabilecek parça (uzunluk, duraklama) numara onayından geçemez; "Hocaya dinlet" dosyasına yine girer, çünkü
   onu yalnızca hoca ayırt edebilir. Hocanın reddettiğini kullanıcı açamaz.
+- Aynı anda tek gönderim yanıt bekler ve dosyalar numaralıdır; yoksa ilk dosyanın yanıtı hocanın duymadığı satırları onaylardı.
+- Ret, dosya ve kesimle birlikte kalıcı tutulur; hoca düzeltilmişini onaylayabilir, yanlış kesim eski yedekle dönmez.
 - "Hocaya dinlet" dosyası WAV'dır: telefonlar ek uygulamasız açar; tam liste yaklaşık 10 MB'tır.
 - Yeni kayıt yüklenince satırlar yeniden onay bekler; kullanıcı yenisini doğrulayana kadar derste önceki hoca onaylı ses çalar.
 - Kâri kelimelerinde enerji ölçütü tek başına ayırt etmedi; kâriler birbirine hizalanarak da denetlendi. 670 kesimin 269'u

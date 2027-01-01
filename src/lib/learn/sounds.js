@@ -18,9 +18,10 @@ const db = makeDb("quran-app-sounds", { files: "id", clips: "id", takes: "id" })
 /** Kullanıcıya olduğu gibi gösterilebilen hata. */
 export class SoundError extends Error {}
 
+const CHANGED = "Bu satırın kesimi ya da gönderim bu arada değişti (başka bir sekmede olabilir). Ekranı kapatıp yeniden aç.";
 const NEWER = "Ses kaydı uygulamanın daha yeni bir sürümüne ait. Önce uygulamayı güncelle.";
 
-const empty = () => ({ v: VERSION, main: null, own: {}, files: {}, rows: {}, refused: {}, sent: null });
+const empty = () => ({ v: VERSION, main: null, own: {}, files: {}, rows: {}, refused: {}, sent: null, sends: 0 });
 
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const isSpan = (v) => Array.isArray(v) && v.length >= 2 && v.every(Number.isFinite) && v[0] < v[1];
@@ -31,14 +32,14 @@ const isFile = (f) =>
   Array.isArray(f.checked) && (f.only === null || Number.isInteger(f.only));
 const isRow = (r) => isObject(r) && typeof r.file === "string" && isSpans(r.cut) && r.cut.length === 4 && isSpan(r.number);
 const isSent = (s) =>
-  isObject(s) && Number.isInteger(s.day) && isObject(s.rows) &&
+  isObject(s) && Number.isInteger(s.no) && Number.isInteger(s.day) && Array.isArray(s.wrong) && isObject(s.rows) &&
   Object.values(s.rows).every((r) => isObject(r) && typeof r.file === "string" && isSpans(r.cut));
 const isRecord = (d) =>
   isObject(d) && (d.main === null || typeof d.main === "string") && isObject(d.own) &&
   isObject(d.files) && Object.values(d.files).every(isFile) &&
   isObject(d.rows) && Object.entries(d.rows).every(([n, r]) => n >= 1 && n <= ROW_COUNT && isRow(r)) &&
-  isObject(d.refused) && Object.values(d.refused).every(Array.isArray) &&
-  (d.sent === null || isSent(d.sent));
+  isObject(d.refused) && Object.values(d.refused).every((list) => Array.isArray(list) && list.every((x) => isObject(x) && typeof x.file === "string" && isSpans(x.cut))) &&
+  Number.isInteger(d.sends) && (d.sent === null || isSent(d.sent));
 
 /**
  * Kayıt: { status: "ok" | "newer" | "damaged", data }. "newer" daha yeni
@@ -205,17 +206,33 @@ export const fileOfRow = (data, row) => data.own[row] ?? data.main;
 
 /**
  * Satırın dosyadaki yeri ve durumu (teacher.js readRows); dosya yoksa null.
- * Hocanın bu dosyada yanlış bulduğu satır (`refused`) onu hoca onaylayana ya
- * da yeni dosya gelene kadar eksik sayılır.
+ * Hocanın bu dosyada yanlış bulduğu satır (`refused`), hoca düzeltilmişini
+ * onaylayana ya da yeni dosya gelene kadar eksik sayılır.
  */
 export function rowView(data, row) {
   const id = fileOfRow(data, row);
   const file = id && data.files[id];
   if (!file) return null;
   const view = readRows(file)[row];
-  const refused = Boolean(data.refused[row]?.includes(id));
+  const approval = data.rows[row];
+  const refused =
+    Boolean(data.refused[row]?.some((x) => x.file === id)) && !(approval?.file === id && approval.by === "hoca");
   return { id, file, ...view, refused, state: refused ? "eksik" : view.state };
 }
+
+/** Satırın şu anki dört kesimi, ekranın dinletip onaya verdiği biçimde. */
+export const heardOf = (view) => ({ file: view.id, cut: cutsOf(view.file, view.at.slice(1)) });
+
+const sameSound = (a, b) => a.file === b.file && sameCuts(a.cut, b.cut);
+// Ret kesimle birlikte tutulur: düzeltilmişi onaylansa da yanlış kesim unutulmaz.
+const withoutRefusal = (refused, row, sound) => ({
+  ...refused,
+  [row]: (refused[row] ?? []).filter((x) => !sameSound(x, sound)),
+});
+const withRefusal = (refused, row, { file, cut }) => ({
+  ...refused,
+  [row]: [...withoutRefusal(refused, row, { file, cut })[row], { file, cut }],
+});
 
 const cutsOf = (file, spans) => spans.map((span) => cutRange(file.sounds, span, file.ms));
 const sameCuts = (a, b) => a.length === b.length && a.every((x, i) => sameCut(x, b[i]));
@@ -260,9 +277,10 @@ export async function dropOwnFile(row) {
 /**
  * Satırı onaylar: dört ses kesilip saklanır. `by`: "ben" (numarayı duydum; ön
  * elemedir, ses derste çalmaz) ya da "hoca" (sesler yazılanla aynı; derste çalar). Yeri kesin olmayan satır onaylanamaz;
+ * `heard` ekranda dinlenen { file, cut }'dır; kesim bu arada değiştiyse onaylanmaz.
  * bitişik iki ses olabilecek parçayı yalnızca hoca onaylar.
  */
-export async function approveRow(row, by, day) {
+export async function approveRow(row, by, day, heard) {
   const { data } = loadSounds();
   const view = rowView(data, row);
   const allowed = view?.refused || view?.suspect ? by === "hoca" : view?.state !== "eksik";
@@ -270,6 +288,7 @@ export async function approveRow(row, by, day) {
   const samples = await openFile(view.id);
   if (!samples) throw new SoundError("Kayıt bu cihazda yok. Aynı dosyayı yeniden yükle.");
   const [number, ...cut] = cutsOf(view.file, view.at);
+  if (heard.file !== view.id || !sameCuts(heard.cut, cut)) throw new SoundError(CHANGED);
   const old = data.rows[row];
   // Hocanın onayladığı aynı sesi yeniden dinlemek onayı geri almaz.
   const keeps = old?.by === "hoca" && old.file === view.id && sameCuts(old.cut, cut);
@@ -284,7 +303,7 @@ export async function approveRow(row, by, day) {
     // Duyulan numaralar satırların yerini de kesinleştirir; sonraki satırlar buradan sayılır.
     const starts = { ...file.starts, [row]: view.first };
     if (by === "ben" && view.next) starts[row + 1] = view.first + 5;
-    const refused = { ...d.refused, [row]: (d.refused[row] ?? []).filter((x) => x !== view.id) };
+    const refused = by === "hoca" ? withoutRefusal(d.refused, row, approval) : d.refused;
     return {
       ...d,
       refused,
@@ -298,14 +317,13 @@ export async function approveRow(row, by, day) {
 
 /**
  * Onayı kaldırır; satırın sesi derste çalınmaz. Önce onay silinir ki yarıda
- * kalsa da ses çalınmasın. `byTeacher`: hoca sesi yanlış buldu.
+ * kalsa da ses çalınmasın. `heard`: hocanın dinleyip yanlış bulduğu { file, cut }.
  */
-export async function rejectRow(row, byTeacher = false) {
+export async function rejectRow(row, heard = null) {
   change((d) => {
     const rows = { ...d.rows };
     delete rows[row];
-    const list = [...new Set([...(d.refused[row] ?? []), fileOfRow(d, row)])];
-    return { ...d, rows, refused: byTeacher ? { ...d.refused, [row]: list } : d.refused };
+    return { ...d, rows, refused: heard ? withRefusal(d.refused, row, heard) : d.refused };
   });
   await db.remove("clips", ...rowItems(row)).catch(() => {});
   await prune();
@@ -321,7 +339,7 @@ export async function deleteTeacherSounds() {
   await db.clear("clips");
   await db.clear("files");
   // Ret kararı kalır: aynı dosya yeniden yüklenince satır yine kapalı olmalı.
-  change((d) => ({ ...empty(), refused: d.refused }));
+  change((d) => ({ ...empty(), refused: d.refused, sends: d.sends }));
   return loadSounds().data;
 }
 
@@ -379,80 +397,96 @@ const SEND_PAUSE = 700; // sesler arası, ms
 const SEND_ROW_PAUSE = 1600; // satırlar arası, ms
 
 /**
- * Hocaya dinletilecek dosya: her satırda numara, ad, üstün, esre, ötre. Derste
- * çalacak parçaların kendisi birleştirilir. Sonuç: { wav, sent }; `sent`
- * gönderilen kesimleri tutar, onay yalnızca onlara verilir.
+ * Hocaya dinletilecek dosya: her satırda numara, ad, üstün, esre, ötre; derste
+ * çalacak kesimlerin kendisi. Kayda dokunmaz. Sonuç: { wav, sent }.
  */
 export async function buildReview(day) {
-  // Kuşkulu satırın sesi de kesilip saklanır; hoca onaylayana kadar çalmaz.
-  const before = loadSounds().data;
-  const rows = rowsToSend(before);
-  if (!rows.length) throw new SoundError("Hocaya dinletilecek satır yok; önce satırların numarasını doğrula.");
-  for (const row of rows) {
-    const view = rowView(before, row);
-    if (before.rows[row]?.file === view.id) continue;
-    const samples = await openFile(view.id);
-    if (!samples) throw new SoundError("Kayıt bu cihazda yok. Aynı dosyayı yeniden yükle.");
-    const [number, ...cut] = cutsOf(view.file, view.at);
-    const approval = { file: view.id, number, cut, by: "bekliyor", day };
-    try {
-      await db.put("clips", ...clipsOf(samples, row, approval));
-    } catch {
-      throw new SoundError("Sesler saklanamadı (depolama dolu ya da kapalı olabilir).");
-    }
-    change((d) => ({ ...d, rows: { ...d.rows, [row]: approval } }));
-  }
   const { data } = loadSounds();
+  if (data.sent) throw new SoundError("Önceki gönderimin yanıtı bekleniyor.");
+  const rows = rowsToSend(data);
+  if (!rows.length) throw new SoundError("Hocaya dinletilecek satır yok; önce satırların numarasını doğrula.");
   const parts = [];
-  const sent = { day, rows: {} };
+  const sent = { no: data.sends + 1, day, wrong: [], rows: {} };
   for (const row of rows) {
-    const { file, number, cut } = data.rows[row];
-    const samples = await openFile(file);
-    const clips = await Promise.all(rowItems(row).map(storedClip));
-    if (!samples || !clips.every(Boolean)) {
-      throw new SoundError(`${row}. satırın sesi bu cihazda yok. Aynı dosyayı yeniden yükle.`);
-    }
-    const sounds = [cutWav(samples, RATE, number), ...clips].map(wavSamples);
-    sounds.forEach((x, i) => parts.push({ samples: x, pause: i < 4 ? SEND_PAUSE : SEND_ROW_PAUSE }));
-    sent.rows[row] = { file, cut };
+    const view = rowView(data, row);
+    const approval = data.rows[row];
+    const [number, ...cut] =
+      approval?.file === view.id ? [approval.number, ...approval.cut] : cutsOf(view.file, view.at);
+    const samples = await openFile(view.id);
+    if (!samples) throw new SoundError(`${row}. satırın kaydı bu cihazda yok. Aynı dosyayı yeniden yükle.`);
+    [number, ...cut].forEach((range, i) =>
+      parts.push({ samples: wavSamples(cutWav(samples, RATE, range)), pause: i < 4 ? SEND_PAUSE : SEND_ROW_PAUSE }),
+    );
+    sent.rows[row] = { file: view.id, number, cut };
   }
   return { wav: toWav(joinParts(parts, RATE), RATE), sent };
 }
 
-/** Dosya paylaşılınca çağrılır: hocanın yanıtı bu kesimlere uygulanacaktır. */
-export const markSent = (sent) => change((d) => ({ ...d, sent }));
+/** Dosya paylaşılınca çağrılır. Aynı anda tek gönderim yanıt bekler; yanıtlar karışmaz. */
+export const markSent = (sent) =>
+  change((d) => {
+    if (d.sent || d.sends >= sent.no) throw new SoundError(CHANGED);
+    return { ...d, sent, sends: sent.no };
+  });
+export const cancelSent = (no) => change((d) => (d.sent?.no === no ? { ...d, sent: null } : d));
+/** Hocanın yanlış dediği satırı işaretler ya da işareti kaldırır; ekran kapansa da durur. */
+export const toggleWrong = (no, row) =>
+  change((d) => {
+    if (d.sent?.no !== no) throw new SoundError(CHANGED);
+    const { wrong } = d.sent;
+    return { ...d, sent: { ...d.sent, wrong: wrong.includes(row) ? wrong.filter((x) => x !== row) : [...wrong, row] } };
+  });
 
 /**
- * Hocanın uzaktan yanıtı: `wrong` satırları reddedilir, kalanı onaylanır.
- * Gönderildikten sonra kesimi değişen ya da reddedilen satıra dokunulmaz.
+ * Hocanın uzaktan yanıtı: yanlış satırlar reddedilir, kalanı onaylanır.
+ * `shown` onay sorusunda gösterilen gönderimdir; kayıttakiyle aynı değilse
+ * hiçbir şey yapılmaz. Gönderildikten sonra kesimi değişen satır onaylanmaz.
  * Sonuç: { data, approved, skipped }
  */
-export async function answerReview(wrong, day) {
+export async function answerReview(shown, day) {
+  const { data } = loadSounds();
+  const isShown = (d) => JSON.stringify(d.sent) === JSON.stringify(shown);
+  if (!isShown(data)) throw new SoundError(CHANGED);
+  const current = (d, row, sound) => {
+    if (d.rows[row]?.file === sound.file) return sameCuts(d.rows[row].cut, sound.cut);
+    const view = rowView(d, row);
+    return Boolean(view?.at) && sameSound(heardOf(view), sound);
+  };
+  const good = Object.entries(shown.rows)
+    .map(([row, sound]) => [Number(row), sound])
+    .filter(([row]) => !shown.wrong.includes(row));
   const approved = [];
   const skipped = [];
-  const refusedRows = [];
+  for (const [row, sound] of good) {
+    if (!current(data, row, sound) || (rowView(data, row)?.refused && fileOfRow(data, row) === sound.file)) {
+      skipped.push(row);
+      continue;
+    }
+    // Yalnızca hocaya sorulan (kuşkulu) satırın sesi henüz kesilip saklanmamıştır.
+    if (data.rows[row]?.file !== sound.file) {
+      const samples = await openFile(sound.file);
+      if (!samples) throw new SoundError("Kayıt bu cihazda yok. Aynı dosyayı yeniden yükle.");
+      await db.put("clips", ...clipsOf(samples, row, sound)).catch(() => {
+        throw new SoundError("Sesler saklanamadı (depolama dolu ya da kapalı olabilir).");
+      });
+    }
+    approved.push(row);
+  }
+  const removed = [];
   change((d) => {
+    if (!isShown(d) || approved.some((row) => !current(d, row, shown.rows[row]))) throw new SoundError(CHANGED);
     const rows = { ...d.rows };
-    const refused = { ...d.refused };
-    for (const [key, { file, cut }] of Object.entries(d.sent?.rows ?? {})) {
-      const row = Number(key);
-      const now = rows[row];
-      const same = now?.file === file && sameCuts(now.cut, cut);
-      if (wrong.includes(row)) {
-        // Ret dosyaya verilir; satır bu arada değişmiş olsa da korunur.
-        refused[row] = [...new Set([...(refused[row] ?? []), file])];
-        if (now?.file === file) {
-          delete rows[row];
-          refusedRows.push(row);
-        }
-      } else if (same && !refused[row]?.includes(file)) {
-        rows[row] = { ...now, by: "hoca", day };
-        approved.push(row);
-      } else skipped.push(row);
+    let { refused } = d;
+    for (const row of approved) rows[row] = { ...shown.rows[row], by: "hoca", day };
+    for (const row of shown.wrong) {
+      refused = withRefusal(refused, row, shown.rows[row]);
+      if (rows[row]?.file !== shown.rows[row].file) continue;
+      delete rows[row];
+      removed.push(row);
     }
     return { ...d, rows, refused, sent: null };
   });
-  if (refusedRows.length) await db.remove("clips", ...refusedRows.flatMap(rowItems)).catch(() => {});
+  if (removed.length) await db.remove("clips", ...removed.flatMap(rowItems)).catch(() => {});
   await prune();
   return { data: loadSounds().data, approved, skipped };
 }

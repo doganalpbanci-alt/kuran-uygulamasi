@@ -129,7 +129,8 @@ Bütün yazılışların görüntüsü ve denetimi: `node scripts/check-glyphs.m
 5. **Hoca onayı:** hoca yanındaysa "Hocam" seçiliyken satır satır, değilse "Hocaya dinlet" ile. İkincisi kesilen parçaların
    kendisini (numara, ad, üstün, esre, ötre) sırasıyla tek WAV'da birleştirip paylaş menüsüne verir; biçim sıkıştırmasız
    PCM'dir, her telefon açar. Hoca okuma listesiyle karşılaştırıp yanlış satırları söyler, kalanı tek soruyla onaylanır.
-   Onay gönderilen dosya özeti ve kesim aralığına bağlıdır; sonradan kesimi değişen satır onaylanmaz. Kesimi değişen satırın
+   Onay gönderilen dosya özeti ve kesim aralığına bağlıdır; sonradan kesimi değişen satır onaylanmaz. Aynı anda tek gönderim
+   yanıt bekler, yoksa ilk dosyanın yanıtı hocanın duymadığı satırları onaylardı. Kesimi değişen satırın
    eski onayı da düşer. Hocanın yanlış bulduğu satırı kullanıcı açamaz; eski yedek ya da silip yükleme de reddi kaldırmaz.
 
 Sınırları (yalnızca hoca onayı yakalar):
@@ -172,9 +173,9 @@ Gün sayıları 1970-01-01'den bu yana yerel takvim günüdür:
 |---|---|
 | `main`, `own[satır]` | Asıl kaydın ve tek satırlık dosyaların kimliği: SHA-256 özeti; tek satırlıkta `özet.satır` |
 | `files[kimlik]` | `ms` uzunluk; `only` satır ya da null; `sounds` [başlangıç, bitiş, içteki duraklama] ms; `starts` satır → ses sırası; `dropped` yok sayılan sesler; `checked` tek tek dinlenmiş satırlar |
-| `rows[satır]` | `file` kimlik, `number` numaranın ve `cut` dört sesin kesim aralığı, `day` gün, `by`: hoca (derste çalar), ben (numarası doğrulandı), bekliyor (kuşkulu, hocaya gönderildi) |
-| `refused[satır]` | Hocanın bu satır için yanlış bulduğu dosyaların listesi. Yedek geri yüklenirken bu cihazdaki retler korunur (`refusals.js`) |
-| `sent` | Hocaya gönderilip yanıtı beklenen: `day`, `rows[satır]` = `file`, `cut`; yoksa null |
+| `rows[satır]` | `file` kimlik, `number` numaranın ve `cut` dört sesin kesim aralığı, `day` gün, `by`: hoca (derste çalar), ben (numarası doğrulandı) |
+| `refused[satır]` | Hocanın bu satırda yanlış bulduğu seslerin listesi (`file`, `cut`); düzeltilmişi onaylansa da silinmez. Yedek geri yüklenirken bu cihazdaki retler korunur (`refusals.js`) |
+| `sent`, `sends` | Yanıtı beklenen gönderim: `no` (dosya adındaki sıra), `day`, `wrong` yanlış işaretliler, `rows[satır]` = `file`, `number`, `cut`; yoksa null. `sends` bugüne dek gönderilen dosya sayısı |
 
 Aynı dosya yeniden yüklenince özetinden tanınır, onaylı satırlar aynı aralıklardan kesilir.
 
