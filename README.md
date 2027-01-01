@@ -482,6 +482,8 @@ Tarayıcı testleri (Playwright) derlenmiş sürümü yayındaki gibi
 ## Öğren (deneme)
 
 Günlük okuma dersi; Ayarlar → "Öğren (deneme)" ile açılır, varsayılan kapalıdır.
+28 harf, üç hareke ve ilk 56 kelime (`src/data/mufredat.json`, 1. basamak). Harf ve hece sesi
+hocanın kaydından gelir: Ayarlar → Öğren sesleri'nden yüklenir, telefonda bölünür ve cihazdan çıkmaz.
 Tekrar zamanını `ts-fsrs` hesaplar. İçerik ve kayıt biçimi:
 [docs/OGRENME-MOTORU.md](docs/OGRENME-MOTORU.md).
 

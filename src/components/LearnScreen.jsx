@@ -394,10 +394,10 @@ function SentList({ open, pack, onAskAgain }) {
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => close(id, true)} className={OUTLINE}>
-                  Tekrar çalış
+                  “Tekrar çalış” dedi
                 </button>
                 <button type="button" onClick={() => close(id, false)} className={OUTLINE}>
-                  Doğru okudum
+                  “Doğru” dedi
                 </button>
               </div>
             </li>

@@ -31,15 +31,15 @@ sesli çalışılır; kayıt yokken dersler sessiz sürer. "Deneme" etiketi kal�
   onaylar yedeğe girer, aynı dosya yüklenince geri gelir.
 
 ## Yapılacaklar
-- [ ] 1. basamak müfredatı derslerde: harf tanıtımı (üç yazılış, çıkış yeri, özellik), harekeler, hece, kelime; ders başlığı ve açıklaması
-- [ ] Günlük yeni okuma kelimesi sınırı
-- [ ] Ses varken dinle-seç: harfi ya da heceyi duy, yazılışını seç; karışanlar (`mixes`) seçeneklerde. Ses yokken görsel soru
-- [ ] Görsel soruda sorulan biçim ile doğru seçenek aynı görünmez (ör. elif: yalın hâli sorulup yalın hâli seçtirilmez)
-- [ ] Okuma adımının yanıtları okumaya uygun: "Okuyamadım / Zorlandım / Okudum"; motorun derece anlamı değişmez
-- [ ] Hoca kaydını yükleme, otomatik bölme, satır satır dinleyip onaylama, elle düzeltme, silme (Ayarlar → Öğren sesleri)
-- [ ] Kendini kaydet: harf, hece ve kelimede kendi sesini hoca ya da kâriyle art arda dinleme; kayıt telefonda kalır, silinebilir
-- [ ] "Hocaya gönder": kaydı telefonun paylaş menüsüyle verme; hocanın "tekrar çalış" notunu işaretleyince o öge yeniden sorulur
-- [ ] Kâri kaydındaki kelime zamanları: 1. basamak kelimelerinin başı ve sonu ses enerjisiyle denetlenir, şüpheliler listelenir
+- [x] 1. basamak müfredatı derslerde: harf tanıtımı (üç yazılış, çıkış yeri, özellik), harekeler, hece, kelime; ders başlığı ve açıklaması
+- [x] Günlük yeni okuma kelimesi sınırı
+- [x] Ses varken dinle-seç: harfi ya da heceyi duy, yazılışını seç; karışanlar (`mixes`) seçeneklerde. Ses yokken görsel soru
+- [x] Görsel soruda sorulan biçim ile doğru seçenek aynı görünmez (ör. elif: yalın hâli sorulup yalın hâli seçtirilmez)
+- [x] Okuma adımının yanıtları okumaya uygun: "Okuyamadım / Zorlandım / Okudum"; motorun derece anlamı değişmez
+- [x] Hoca kaydını yükleme, otomatik bölme, satır satır dinleyip onaylama, elle düzeltme, silme (Ayarlar → Öğren sesleri)
+- [x] Kendini kaydet: harf, hece ve kelimede kendi sesini hoca ya da kâriyle art arda dinleme; kayıt telefonda kalır, silinebilir
+- [x] "Hocaya gönder": kaydı telefonun paylaş menüsüyle verme; hocanın "tekrar çalış" notunu işaretleyince o öge yeniden sorulur
+- [x] Kâri kaydındaki kelime zamanları: 1. basamak kelimelerinin başı ve sonu ses enerjisiyle denetlenir, şüpheliler listelenir
 
 ## Kapsam dışı
 - Kural ekranları, 2. ve 3. basamak (06-07); anlam; "Öğren"in varsayılan açılması; Diyanet metni ve Cloudflare işi (P)

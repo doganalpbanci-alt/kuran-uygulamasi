@@ -19,7 +19,10 @@ const OUTLINE =
   "min-h-12 w-full rounded-xl border border-teal-600/30 px-3 py-2 text-base text-teal-700 disabled:opacity-50 dark:border-cream-200/30 dark:text-cream-100";
 const COLUMNS = ["Harfin adı", "Üstün", "Esre", "Ötre"];
 const AUDIO_TYPES = "audio/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.amr,.3gp";
-const WINDOW = 12;
+const WINDOW = 8;
+
+/** Soru eki sayının okunuşuna uyar: "7 mi", "3 mü", "9 mu", "6 mı". */
+const asks = (n) => `${n} ${n % 10 ? { 3: "mü", 4: "mü", 6: "mı", 9: "mu" }[n % 10] ?? "mi" : n === 10 ? "mu" : "mi"}`;
 
 /** Satırın dört yazılışı; öge kimliğindeki kodlardan kurulur. */
 const rowTexts = (row) =>
@@ -154,7 +157,7 @@ function RowCheck({ data, row, byTeacher, onApproved, onRejected, onFix }) {
               "Dört ses, yukarıda yazılanlarla aynı ve doğru mu?"
             ) : (
               <>
-                <b>Duyduğun numara {row} mi?</b>
+                <b>Duyduğun numara {asks(row)}?</b>
                 <br />
                 {hasNext
                   ? `Ardından dört ayrı ses, en sonda da ${row + 1} numarası gelmeli.`
@@ -193,7 +196,7 @@ function RowFix({ data, row, onData, onCheck, onFile, busy }) {
   const file = view?.file;
   const count = file?.sounds.length ?? 0;
   const guess = view?.first ?? Math.round((row - 1) * 5 * (count / (ROW_COUNT * 5)));
-  const [from, setFrom] = useState(Math.max(0, Math.min(guess - 3, count - WINDOW)));
+  const [from, setFrom] = useState(Math.max(0, Math.min(guess - 1, count - WINDOW)));
 
   const fileId = view?.id;
   useEffect(() => {

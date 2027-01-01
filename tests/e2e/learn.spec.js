@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto'
 import { expect, openSettings, records, silentWav, test } from './fixtures'
-import { KEY, PACK, doStep, evening, lessonOf, manifestFor, recordAfter } from './learn-fixture'
+import { KEY, PACK, doStep, evening, lessonOf, manifestFor, published, recordAfter } from './learn-fixture'
 
 const approve = (context) =>
   context.route('**/assets/packages-*.json', (route) => route.fulfill({ json: manifestFor(PACK) }))
@@ -251,6 +252,30 @@ test('hata bildirimi ve yarım ders yedekten birebir geri gelir', async ({ page,
   await openLearn(fresh)
   await expect(fresh.getByRole('button', { name: 'Derse devam et (6 / 16)' })).toBeVisible()
   await other.close()
+})
+
+test('ilk sürümün yedeği kayıpsız açılır; ilerleme yeni içerikte sürer', async ({ page }) => {
+  const old = JSON.parse(recordAfter(3, null, false, published))
+  const data = { ...ENABLED, [KEY]: JSON.stringify(old), 'quran-app:favorites': '["112"]' }
+  const createdAt = '2026-01-08T10:00:00.000Z'
+  const checksum = createHash('sha256').update(JSON.stringify([1, createdAt, data])).digest('hex')
+  const file = JSON.stringify({ type: 'quran-app-backup', version: 1, createdAt, data, checksum })
+  await page.clock.setFixedTime(evening(3))
+  await page.goto('./')
+  await openSettings(page)
+  await page.getByLabel('Yedek dosyası seç').setInputFiles({ name: 'eski.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+  await page.getByRole('button', { name: 'Bu yedeği yükle' }).click()
+  await expect(page.getByText('Kayıtların geri yüklendi.')).toBeVisible()
+  expect(await records(page)).toEqual(data)
+  await page.reload()
+  await openLearn(page)
+  await expect(page.getByText(`${Object.keys(old.items).length} öge çalışılıyor`)).toBeVisible()
+  expect((await records(page))[KEY]).toBe(data[KEY])
+  await start(page)
+  while (await lessonOf(page)) await doStep(page)
+  const now = JSON.parse((await records(page))[KEY])
+  for (const [id, r] of Object.entries(old.items)) expect(now.items[id].card.r).toBeGreaterThanOrEqual(r.card.r)
+  for (const day of Object.keys(old.log)) expect(now.log[day]).toBeTruthy()
 })
 
 test('bozuk kaydın aslı saklanır ve söylenir; dolu depolamada adım ilerlemez', async ({ page }) => {

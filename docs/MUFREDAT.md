@@ -1,6 +1,6 @@
 # Okuma müfredatı
 
-Ne öğretilecek, hangi sırayla, hangi kaynağa dayanarak. Veri: `src/data/mufredat.json` (uygulamaya 05'te alınır).
+Ne öğretilecek, hangi sırayla, hangi kaynağa dayanarak. Veri: `src/data/mufredat.json` (uygulama 1. basamağını kullanır).
 Örnekler adresledir (`sure:ayet:kelime`). ⚑: hocaya sorulacak yeri olan ders. Tabloları
 `node scripts/build-mufredat.mjs` yazar; elle değiştirilmez.
 
@@ -223,8 +223,7 @@ Kaynakta anlatımı bulunmayan ya da tek kaynağa dayanan yerler. Hepsi kontrol 
 
 ## Sesler
 - **Kelime:** müfredattaki her kelimenin en az 3 kâride kelime zamanı var; kelimeler kâri kaydından kesilir, ayetleri en çok
-  60 saniyedir. Her harf için en az 5 kelime kaydı şartı sağlandı (en azı 18, ث). Zamanların doğru kesildiği kulakla
-  denetlenmedi; 05'in işidir.
+  60 saniyedir. Her harf için en az 5 kelime kaydı şartı sağlandı (en azı 18, ث).
 - **Harf adı ve hece:** kâri kaydında yoktur. 112 sesin **tamamı eksik**; liste: `docs/hoca/okuma-listesi.pdf`. Hocanın
   eldeki kayıtları bu oturuma ulaşmadı, incelenmedi.
 - Kelime, ayet içinde okunduğu için komşusuna göre değişebilir. Sonu değişen kelimeler (ihfâ, idğam, kısalan uzatma, ayet
@@ -232,8 +231,19 @@ Kaynakta anlatımı bulunmayan ya da tek kaynağa dayanan yerler. Hepsi kontrol 
 - Cezimli ق ط ب ج د kâri kaydında hafif sıçrayarak duyulur (kalkale, Tecvidli s. 39). Öğretimi 10. oturumdadır; cezim
   dersinden başlayarak örneklerde geçer, 06'da "kâriyi taklit et" notu konmalıdır.
 
-## Günlük yeni kelime sınırı (öneri)
-**Günde en çok 4 yeni okuma kelimesi.** Motor değiştirilmedi; karar P'nindir. Motorun kendisiyle, bu müfredatla benzetim:
+### Kelime kesimlerinin denetimi (1. basamak)
+`node scripts/check-word-audio.mjs --yaz`, 56 kelimenin 12 kârideki 670 kesimini iki ölçütle denetler:
+- **Kayma:** Aynı ayetin kârileri tınıya göre hizalanır; sınır, öbür kârilerin gösterdiği yerden 150 ms'den uzaksa
+  şüphelidir. Kesimlerin ortanca kayması 20 ms, %90'ı en çok 130 ms. Zamanlar bilerek 250 ms kaydırılınca 670 kesimin
+  tamamı yakalandı.
+- **Enerji:** Sınırda ses, kelimenin en yüksek düzeyinin en az 6 dB altına inmiyorsa komşu kelimenin sesi duyulabilir.
+
+Sonuç: 269 kesim şüpheli (kayma 94, baş 77, son 152; bir kesim birden çok nedene girebilir). Liste `src/data/kelime-ses.json`'dadır; ders bu
+kesimleri çalmaz, güvenilir kesimi olan ilk kâriye geçer. Her kelimenin en az bir güvenilir kesimi var; en azı 80:42:2 ve
+80:1:1 (birer kâri). Denetim makineyledir, kulakla dinlenmedi.
+
+## Günlük yeni kelime sınırı
+**Günde en çok 4 yeni okuma kelimesi** (`SETTINGS.newWordsPerDay`). Karar öncesi, motorun kendisiyle, bu müfredatla benzetim:
 
 | Sınır | Hep doğru, her gün | %95 doğru, her gün | Bir günde en çok yeni |
 |---|---|---|---|
