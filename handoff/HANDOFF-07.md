@@ -116,3 +116,7 @@ kalan sesi ölçen ölçüt eklendi, hepsi yeniden denetlendi: 320 kesim daha ka
 - Yavaşlatma ve renk iPhone'da (Safari) denenmedi.
 
 **Hocaya sorulacak yeni noktalar:** `docs/MUFREDAT.md` → Hocaya sorulacaklar 10-13; ayrıca `docs/hoca/sure-kontrol.pdf`.
+
+**P kararları (1 Ocak 2027, oturumdan sonra)**
+- `backlogLessons` 3 → 4 yapıldı. Kural sorusunun gerçek süresi (`seconds.kural`, 12 sn) kullanım durağında ölçülecek; 20 sn'ye yakınsa ayar yeniden ele alınır.
+- Ayet içinde durak işareti taşıyan kelimede uygulama susmayı sürdürür; durak bilgisi yalnızca kendi dersinde verilir.

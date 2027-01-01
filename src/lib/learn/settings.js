@@ -52,7 +52,7 @@ export const SETTINGS = {
   },
 
   // Birikim, bu kadar dersin tekrara ayrılan süresini aşınca yeni konu durur.
-  backlogLessons: 3,
+  backlogLessons: 4,
   // Gece yarısını geçen ders, son dokunuştan bu kadar saat sonrasına dek sürer.
   // Gece yarısından önce başlayan ders bitince yeni günün dersi de bu kadar bekler.
   resumeHours: 4,

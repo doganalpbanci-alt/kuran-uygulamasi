@@ -170,7 +170,7 @@ kelimede takip kapalıdır, sayısı ekranda yazar. Kâri ayet içinde duruyorsa
 - **Zamanı gelmeden sorulan öge** (ölçüm, kelime alıştırması) doğru yanıtlanırsa tekrar günü değişmez;
   yanlışsa ertesi gün gelir.
 - **Yanlış yanıt:** süre kaldıysa ders sonunda bir kez daha sorulur.
-- **Birikim:** en çok bekleyen önce sorulur, günlük sınır kalanı ertesi günlere bırakır. Birikim üç
+- **Birikim:** en çok bekleyen önce sorulur, günlük sınır kalanı ertesi günlere bırakır. Birikim dört
   dersin tekrar süresini (ısınma + okuma + anlama) aşınca yeni konu durur.
 - **İkinci ders:** aynı gün yalnızca kalan tekrarlar gelir; yeni konu ve boş süreyi dolduran kelime
   alıştırması günde bir kezdir.
