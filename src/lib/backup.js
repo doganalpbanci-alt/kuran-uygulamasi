@@ -1,3 +1,4 @@
+import { keepRefusals } from "./learn/refusals";
 import { readJson, writeJson } from "./storage";
 
 /**
@@ -12,6 +13,7 @@ const PREFIX = "quran-app:";
 const TYPE = "quran-app-backup";
 const VERSION = 1;
 const LAST_BACKUP_KEY = "quran-app:last-backup";
+const SOUNDS_KEY = "quran-app:learn-sounds";
 const REMIND_AFTER_DAYS = 30;
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
@@ -107,6 +109,7 @@ export async function readBackupFile(file) {
 /**
  * Yedekteki kayıtları yazar. Yedekte bulunmayan anahtarlar silinmez: eski
  * bir yedek, sonradan eklenen bir bölümün ilerlemesini götürmemeli.
+ * Tek istisna hocanın ret kararıdır: bu cihazdaki ret, eski yedekle kalkmaz.
  * Herhangi bir yazma başarısız olursa bütün kayıtlar eski hâline döner.
  */
 export function applyBackup({ data }) {
@@ -114,7 +117,7 @@ export function applyBackup({ data }) {
   try {
     for (const [key, value] of Object.entries(data)) {
       const old = localStorage.getItem(key);
-      localStorage.setItem(key, value);
+      localStorage.setItem(key, key === SOUNDS_KEY ? keepRefusals(old, value) : value);
       written.push([key, old]);
     }
   } catch {

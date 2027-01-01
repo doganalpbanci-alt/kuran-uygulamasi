@@ -1,18 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import content from "../data/ogren.json";
+import curriculum from "../data/mufredat.json";
 import { getPackage } from "../lib/packages";
 import { requestPersistence } from "../lib/backup";
 import { lessonAudioUrls } from "../lib/learn/audio";
-import { openContent } from "../lib/learn/content";
+import { openContent, wordText } from "../lib/learn/content";
+import { currentLesson, openCurriculum, sourceText } from "../lib/learn/curriculum";
 import { isHalted, optionsFor } from "../lib/learn/lesson";
 import {
-  canResume, finishStep, fitLesson, isTooSoon, nextDueDay, previewLesson, ratingFor, startLesson,
+  askAgain, canResume, finishStep, fitLesson, isTooSoon, nextDueDay, previewLesson, ratingFor, startLesson,
 } from "../lib/learn/progress";
 import { dateOf, dayOf } from "../lib/learn/schedule";
-import { MAX_NOTE, addReport, getReports, loadState, saveState } from "../lib/learn/store";
-import { isLearned } from "../lib/learn/thresholds";
+import { teacherStatus } from "../lib/learn/sounds";
+import {
+  MAX_NOTE, addReport, addSent, getReports, getSent, loadState, removeSent, saveState,
+} from "../lib/learn/store";
+import { isLearned, isReady } from "../lib/learn/thresholds";
 import LearnStep from "./LearnStep";
+import { Arabic, LessonTitle } from "./LearnText";
 import OfflineToggle from "./OfflineToggle";
+
+const content = openCurriculum(curriculum);
 
 const SECTION_LABELS = {
   isinma: "Isınma", yeni: "Yeni", olcum: "Ölçüm", okuma: "Okuma", anlama: "Anlama", dinleme: "Dinleme",
@@ -130,6 +137,7 @@ function LessonAudio({ open, steps }) {
 
 export default function LearnScreen({ onBack }) {
   const [pack, setPack] = useState(null);
+  const [sounds, setSounds] = useState(null); // teacherStatus()
   const [store, setStore] = useState(() => {
     const now = new Date();
     return loadState(now, dayOf(now));
@@ -156,6 +164,7 @@ export default function LearnScreen({ onBack }) {
   useEffect(() => {
     let cancelled = false;
     getPackage("metin").then((p) => !cancelled && setPack(p));
+    teacherStatus().then((s) => !cancelled && setSounds(s));
     return () => {
       cancelled = true;
     };
@@ -163,8 +172,8 @@ export default function LearnScreen({ onBack }) {
 
   const open = useMemo(() => pack && openContent(content, pack.data), [pack]);
   const state = useMemo(
-    () => open && store.state && fitLesson(open, store.state),
-    [open, store.state],
+    () => open && sounds && store.state && fitLesson(open, store.state),
+    [open, sounds, store.state],
   );
 
   const commit = (next) => {
@@ -274,8 +283,11 @@ export default function LearnScreen({ onBack }) {
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-2">
           <LearnStep
             key={`${lesson.touched}/${lesson.at}/${step.i ?? step.v}`}
+            content={content}
             open={open}
             pack={pack.data}
+            sounds={sounds.ready}
+            onSent={(id) => addSent(id, dayOf(new Date()))}
             step={step}
             options={options}
             feedback={answered}
@@ -330,13 +342,83 @@ export default function LearnScreen({ onBack }) {
           )}
         </div>
       )}
-      {state && <Overview open={open} state={state} now={now} packState={pack.state} onBegin={begin} />}
+      {state && (
+        <Overview
+          open={open}
+          state={state}
+          now={now}
+          pack={pack}
+          sounds={sounds}
+          onBegin={begin}
+          onAskAgain={(id) => commit(askAgain(state, id, new Date()))}
+        />
+      )}
     </div>
   );
 }
 
+const soundNote = ({ ready, waiting, missing }) => {
+  const where = "Ayarlar → Öğren sesleri";
+  if (missing.length) {
+    return `Hoca kaydının onayladığın ${missing.length} satırı bu cihazda yok; aynı dosyayı ${where} bölümünden yeniden yükle.`;
+  }
+  const pending = waiting.length
+    ? `${waiting.length} satır hoca onayı bekliyor; derste henüz çalmaz.`
+    : "";
+  if (!ready.size && pending) return `${pending} Hoca onayı: ${where}.`;
+  if (!ready.size) return `Hoca kaydı yüklenmedi; harf ve hece adımları sessiz. Kayıt gelince ${where} bölümünden ekle.`;
+  return `112 harf ve hece sesinden ${ready.size} tanesi hazır. ${pending}`.trim();
+};
+
+/** Hocaya gönderilen kayıtlar: "tekrar çalış" denen öge yeniden sorulur. */
+function SentList({ open, pack, onAskAgain }) {
+  const [list, setList] = useState(getSent);
+  const [message, setMessage] = useState(null);
+  const close = (id, again) => {
+    if (again && !onAskAgain(id)) return; // Kaydedilemedi; hata üstte yazar.
+    removeSent(id);
+    setList(getSent());
+    setMessage(again ? "Sıradaki derste yeniden sorulacak." : "Listeden çıkarıldı.");
+  };
+  const shown = list.filter(({ id }) => open.get(id));
+  if (!shown.length && !message) return null;
+  return (
+    <section className={CARD}>
+      <h2 className="text-sm font-semibold text-ink-900 dark:text-cream-100">Hocaya gönderdiklerin</h2>
+      {shown.length > 0 && <p className={`mt-1 ${NOTE}`}>Hoca yanıt verince ne dediğini işaretle.</p>}
+      <ul className="mt-2 flex flex-col gap-3">
+        {shown.map(({ id, day }) => {
+          const item = open.get(id);
+          const text = item.text ?? (pack && wordText(pack, item.ref));
+          return (
+            <li key={id}>
+              <p className="flex items-center justify-between text-sm text-ink-900 dark:text-cream-100">
+                {text ? <Arabic className="text-3xl">{text}</Arabic> : `Kelime ${item.ref}`}
+                <span className={NOTE}>{formatDay(day)}</span>
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => close(id, true)} className={OUTLINE}>
+                  “Tekrar çalış” dedi
+                </button>
+                <button type="button" onClick={() => close(id, false)} className={OUTLINE}>
+                  “Doğru” dedi
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {message && (
+        <p role="status" className="mt-2 text-sm text-teal-700 dark:text-gold-500">
+          {message}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** Dersten önceki ve sonraki özet. */
-function Overview({ open, state, now, packState, onBegin }) {
+function Overview({ open, state, now, pack, sounds, onBegin, onAskAgain }) {
   const today = dayOf(now);
   const resumable = canResume(state, now);
   const daily = resumable ? null : previewLesson(open, state, now, "gunluk");
@@ -349,6 +431,7 @@ function Overview({ open, state, now, packState, onBegin }) {
   const hasTomorrow = !resumable && !daily && previewLesson(open, state, tomorrow, "gunluk") !== null;
   const reports = getReports().length;
   const doneToday = state.last && dayOf(new Date(state.last.end)) === today;
+  const topic = currentLesson(open, content, (id) => isReady(state.items[id]));
   const sections = [...new Set(steps.map((s) => SECTION_LABELS[s.b]))].join(" · ");
 
   return (
@@ -407,6 +490,19 @@ function Overview({ open, state, now, packState, onBegin }) {
         <LessonAudio open={open} steps={resumable ? state.lesson.steps : steps} />
       </section>
 
+      <SentList open={open} pack={pack.data} onAskAgain={onAskAgain} />
+
+      {topic && (
+        <section className={CARD}>
+          <p className={NOTE}>Sıradaki konu</p>
+          <h2 className="text-base font-semibold text-ink-900 dark:text-cream-100">
+            <LessonTitle title={topic.title} />
+          </h2>
+          <p className="mt-1 text-sm text-ink-900 dark:text-cream-100">{topic.body}</p>
+          <p className={`mt-2 ${NOTE}`}>Kaynak: {sourceText(content, topic.source)}</p>
+        </section>
+      )}
+
       <section className={CARD}>
         <h2 className="text-sm font-semibold text-ink-900 dark:text-cream-100">
           {state.stage}. basamak: {STAGE_LABELS[state.stage]}
@@ -415,10 +511,10 @@ function Overview({ open, state, now, packState, onBegin }) {
           {records.length} öge çalışılıyor, {records.filter(isLearned).length} öge öğrenildi.
         </p>
         <p className={`mt-2 ${NOTE}`}>
-          Deneme içeriği: yalnızca ilk harf grubu. Tek harf ve hece sesleri henüz yok; o adımlar sessiz.
+          Deneme: 28 harf ve üç hareke. {soundNote(sounds)}
         </p>
-        {packState !== "ready" && (
-          <p className="mt-2 text-sm text-ink-900 dark:text-cream-100">{PACK_NOTES[packState]}</p>
+        {pack.state !== "ready" && (
+          <p className="mt-2 text-sm text-ink-900 dark:text-cream-100">{PACK_NOTES[pack.state]}</p>
         )}
         {open.rejected.length > 0 && (
           <p className={`mt-2 ${NOTE}`}>

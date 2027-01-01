@@ -12,11 +12,18 @@ Dersi kuran ve ilerlemeyi saklayan bölümün içerik ve kayıt biçimi. Yöntem
 | `lesson.js` | Günlük, kısa ve ölçüm dersini planlama; basamak; seçenekler |
 | `progress.js` | Dersi başlatma, adım bitirme, yarım ders, özet günlük |
 | `store.js` | localStorage, bozuk kayıt, hata bildirimi |
-| `audio.js` | Kâri kaydındaki yer (tek tarayıcı bağımlısı dosyalar bu ve `store.js`) |
+| `curriculum.js` | Müfredatın açık basamağı (`openStage`), ders başlığı, açıklama ve kaynak metni |
+| `audio.js` | Kâri kaydındaki yer; kesimi şüpheli kâri atlanır |
+| `teacher.js` | Hoca kaydını bölme (saf hesap) |
+| `sounds.js`, `recording.js` | Hoca ve kendi kayıtları: IndexedDB, onaylar, mikrofon |
 
 Motor saate bakmaz: `now` hep dışarıdan verilir. Ekran: `LearnScreen.jsx`, `LearnStep.jsx`.
 
-## İçerik biçimi (`src/data/ogren.json`)
+## İçerik biçimi (`src/data/mufredat.json`)
+Uygulama müfredatın `SETTINGS.openStage` basamağına kadarını kullanır (şimdi 1). 28.12.2026'da yayımlanan ilk
+içerik `tests/data/ogren-2026-12-28.json`'da saklanır; test, hiçbir kimliğinin kaybolmadığını denetler. Müfredattaki ek
+alanlar (`letters`, `lessons`, `signs`, `rare`): `docs/MUFREDAT.md`.
+
 ```json
 { "format": 1, "version": "2026-12-28", "trial": true,
   "sources": { "anahtar": { "title": "Kaynağın adı", "where": "sayfa, bölüm ya da adres" } },
@@ -29,7 +36,7 @@ Her ögede zorunlu alanlar:
 | `id` | Kalıcı kimlik. İlerleme buna bağlıdır; **yayımlandıktan sonra değişmez, başka ögeye verilmez**. Harf ve hecede Unicode kodu (`harf-0644`, `hece-0644-064E`), kelimede adres (`kelime-114-6-1`) |
 | `type` | `harf`, `hece`, `kelime` (okuma), `kural`, `anlam` |
 | `stage` | Basamak, 1-4 |
-| `part` | Aynı gün birlikte verilen parça. Bir parçanın ögeleri listede art arda durur. Harf, hece ve kuralda bir günde tek parça açılır; `kelime` okuma alıştırmasıdır, parça ve sayı sınırı yoktur (okuma süresi sınırlar) |
+| `part` | Aynı gün birlikte verilen parça. Bir parçanın ögeleri listede art arda durur. Harf, hece ve kuralda bir günde tek parça açılır; `kelime` okuma alıştırmasıdır, parça sınırı yoktur; günde en çok `newWordsPerDay` (4) yeni kelime açılır |
 | `needs` | Ön koşul kimlikleri (boş olabilir). Hepsi "hazır" olmadan öge açılmaz |
 | `source` | `sources` içindeki en az bir anahtar; `anlam` için en az iki |
 
@@ -99,8 +106,48 @@ ve geri inmez. Öge hazır olana kadar her gün, öğrenilene kadar en geç 7 g�
 unutulan öge her zaman ertesi gün gelir.
 
 Harf ve hecede dereceyi yanıt belirler: yanlış → unuttum, doğru ama 6 saniyeden yavaş → zorlandım, doğru →
-hatırladım. Kelimede kullanıcı seçer.
+hatırladım. Kelimede kullanıcı seçer: Okuyamadım = unuttum, Zorlandım = zorlandım, Okudum = hatırladım.
+Sesli soruda süre, sesin ilk kez bitmesinden sayılır.
 Seçenekler daha önce gösterilmiş ögelerdendir; bunlar ikiden azsa en az üç seçenek olsun diye tamamlanır.
+
+## Sesler
+**Harf ve hece** sesi hocanın kaydındandır ve **yalnızca hocanın onayladığı satır** derste çalar; yapay ses yoktur. Onaylı ses varsa soru "duy, yazılışını
+seç"tir; yoksa ya da çalınamazsa yazılışla sorulur ve adım sessiz olduğunu söyler. Görsel soruda sorulan biçim doğru
+seçenekle aynı görünmez: yalnızca öncesine bağlanan harflerde (ا د ذ ر ز و) başta hâli sorulurken bağlı hâl gösterilir.
+Bütün yazılışların görüntüsü ve denetimi: `node scripts/check-glyphs.mjs`.
+
+**Kaydın bölünmesi** (`teacher.js`; düzen `docs/hoca/okuma-listesi.pdf`, 26 vav, 27 he):
+1. Ses ile sessizlik, kaydın kendi gürültü düzeyine göre ayrılır; söz içindeki kısa duraklama birleştirilir.
+2. Satır araları belirgin uzunsa satırlar oradan, değilse yalnızca **tam 140 ses ve düzgün aralıklarla** ayrılır. Tek
+   uyuşmazlıkta hiçbir satır verilmez: bir eksik ses, sonraki bütün harfleri kaydırırdı.
+3. Beş sesi olmayan ya da aralığı aykırı satır "eksik" kalır. Sesin uzunluğu türüne (numara, ad, hece) göre aykırıysa ya da
+   içinde kısa bir duraklama varsa iki ses bitişik okunmuş olabilir ("yedi-cim", hemen düzeltilen yanlış hece); numara
+   doğru duyulsa da harfler kaymış olabileceğinden bu satırı **yalnızca hoca** onaylayabilir.
+4. **Ön eleme:** kullanıcı numarayı, dört sesi ve **sonraki satırın numarasını** dinleyip doğrular; satır "hoca onayı bekliyor"
+   olur, derste çalmaz. İki uçtaki numara
+   satırın başka satırla karışmasını önler. 
+5. **Hoca onayı:** hoca yanındaysa "Hocam" seçiliyken satır satır, değilse "Hocaya dinlet" ile. İkincisi kesilen parçaların
+   kendisini (numara, ad, üstün, esre, ötre) sırasıyla tek WAV'da birleştirip paylaş menüsüne verir; biçim sıkıştırmasız
+   PCM'dir, her telefon açar. Hoca okuma listesiyle karşılaştırıp yanlış satırları söyler, kalanı tek soruyla onaylanır.
+   Onay gönderilen dosya özeti ve kesim aralığına bağlıdır; sonradan kesimi değişen satır onaylanmaz. Aynı anda tek gönderim
+   yanıt bekler, yoksa ilk dosyanın yanıtı hocanın duymadığı satırları onaylardı. Kesimi değişen satırın
+   eski onayı da düşer. Hocanın yanlış bulduğu satırı kullanıcı açamaz; eski yedek ya da silip yükleme de reddi kaldırmaz.
+
+Sınırları (yalnızca hoca onayı yakalar):
+- Aynı satırda sırası değişmiş ya da biri atlanıp yerine başkası okunmuş sesler (esre ile ötre, üstün iki kez).
+- 28. satırda ve tek satırlık dosyada sonraki numara yoktur: eksik sesin yerini sondaki başka bir ses doldurabilir.
+- 30 ms'den kısa arayla düzeltilen, çok kısa yanlış hece.
+
+"Aday" bir öneridir, eşleşme değildir: satırları yer değiştirmiş ya da hataları sayıca birbirini götüren kayıtta aday yanlış
+olabilir; numara onayı bunu eler. Eşikler tonlarla sınandı, **gerçek hoca kaydıyla denenmedi**. Gürültülü odada zayıf başlayan
+sesin (sürtünmeli harfler) başı kısalabilir; hoca dinlerken buna da bakmalıdır.
+
+**Saklama:** Onaylanan dört ses dosyadan kesilip WAV olarak `quran-app-sounds` IndexedDB'sinde durur (`files` asıl dosya,
+`clips` onaylı parçalar, `takes` kullanıcının öge başına son kaydı). Parça, onaylanan dosya ve aralıkla aynı değilse
+çalınmaz. Yeni kayıt yüklenince satırlar yeniden kontrol bekler; kullanıcı yeni sesi doğrulayana kadar derste önceki hoca onaylı parça çalar. Sesler yedeğe girmez ve hiçbir isteğe konmaz (`tests/e2e/learn-sounds.spec.js` bütün istekleri denetler).
+"Hocaya dinlet" dışında hocanın sesi cihazdan çıkmaz. "Hocaya gönder" kullanıcının kendi kaydını telefonun paylaş menüsüne verir.
+
+**Kelime** sesi kâri kaydındandır; kesimlerin denetimi `docs/MUFREDAT.md` → Sesler.
 
 ## Kayıt biçimi
 Gün sayıları 1970-01-01'den bu yana yerel takvim günüdür:
@@ -120,7 +167,22 @@ Gün sayıları 1970-01-01'den bu yana yerel takvim günüdür:
 
 `quran-app:learn-reports`: `[{ at, item, step, note, content }]`; en çok 200 bildirim, not en çok 300 karakter.
 
-`quran-app:learn-bozuk-<ms>`: okunamayan kaydın aslı. Okuma sağlam ögeleri kurtarır, aslını buraya koyar.
+`quran-app:learn-sounds` (sesin kendisi değil, bilgisi; `v` 1):
+
+| Alan | Anlamı |
+|---|---|
+| `main`, `own[satır]` | Asıl kaydın ve tek satırlık dosyaların kimliği: SHA-256 özeti; tek satırlıkta `özet.satır` |
+| `files[kimlik]` | `ms` uzunluk; `only` satır ya da null; `sounds` [başlangıç, bitiş, içteki duraklama] ms; `starts` satır → ses sırası; `dropped` yok sayılan sesler; `checked` tek tek dinlenmiş satırlar |
+| `rows[satır]` | `file` kimlik, `number` numaranın ve `cut` dört sesin kesim aralığı, `day` gün, `by`: hoca (derste çalar), ben (numarası doğrulandı) |
+| `refused[satır]` | Hocanın bu satırda yanlış bulduğu seslerin listesi (`file`, `cut`); düzeltilmişi onaylansa da silinmez. Yedek geri yüklenirken bu cihazdaki retler korunur (`refusals.js`) |
+| `sent`, `sends` | Yanıtı beklenen gönderim: `no` (dosya adındaki sıra), `day`, `wrong` yanlış işaretliler, `rows[satır]` = `file`, `number`, `cut`; yoksa null. `sends` bugüne dek gönderilen dosya sayısı |
+
+Aynı dosya yeniden yüklenince özetinden tanınır, onaylı satırlar aynı aralıklardan kesilir.
+
+`quran-app:learn-sent`: hocaya gönderilip yanıtı beklenen ögeler `[{ id, day }]`. "Tekrar çalış" dendiğinde ögenin
+yalnızca tekrar günü bugüne çekilir (`askAgain`).
+
+`quran-app:learn-bozuk-<ms>` (ses bilgisinde `quran-app:learn-sounds-bozuk-<ms>`): okunamayan kaydın aslı. Okuma sağlam ögeleri kurtarır, aslını buraya koyar.
 Kopya alınamıyorsa ya da kayıt yeni sürümdense hiçbir şey yazılmaz ve ders açılmaz. Hepsi yedeğe
 kendiliğinden girer. Başka sekmede değişen kaydın üstüne yazılmaz.
 

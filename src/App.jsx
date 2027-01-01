@@ -12,6 +12,7 @@ import AdhkarScreen from "./components/AdhkarScreen";
 import AddDailyItemScreen from "./components/AddDailyItemScreen";
 import DhikrDetailScreen from "./components/DhikrDetailScreen";
 import LearnScreen from "./components/LearnScreen";
+import LearnSoundsScreen from "./components/LearnSoundsScreen";
 import { getCurrentStreak, getLast7Days } from "./lib/streak";
 import { getPrefs, updatePrefs } from "./lib/prefs";
 import { isFavorite } from "./lib/favorites";
@@ -285,8 +286,13 @@ export default function App() {
         onBack={() => setScreen("home")}
         onOpenSyncPicker={() => setScreen("sync-picker")}
         onOpenSources={() => setScreen("sources")}
+        onOpenLearnSounds={() => setScreen("learn-sounds")}
       />
     );
+  }
+
+  if (screen === "learn-sounds") {
+    return <LearnSoundsScreen onBack={() => setScreen("settings")} />;
   }
 
   if (screen === "sources") {

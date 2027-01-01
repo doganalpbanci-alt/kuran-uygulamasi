@@ -3,6 +3,7 @@ import { isAudioCached } from "../lib/offline";
 
 /**
  * Bir ses dosyasının tamamını ya da { start, end } (ms) aralığını çalar.
+ * `onEnd` yalnızca ses sonuna kadar çalınınca çağrılır.
  * problem: null | "offline" (indirilmemiş ve internet yok) | "failed"
  */
 export function useClipPlayer() {
@@ -25,7 +26,7 @@ export function useClipPlayer() {
   useEffect(() => stop, [stop]);
 
   const play = useCallback(
-    ({ url, start = 0, end = Infinity }) => {
+    ({ url, start = 0, end = Infinity }, onEnd) => {
       stop();
       setProblem(null);
       const audio = new Audio();
@@ -39,19 +40,25 @@ export function useClipPlayer() {
         setProblem(missing ? "offline" : "failed");
       };
       const finish = () => isCurrent() && stop();
+      const complete = () => {
+        if (!isCurrent()) return;
+        stop();
+        onEnd?.();
+      };
       const watch = () => {
         if (!isCurrent()) return;
-        if (audio.currentTime * 1000 >= end) stop();
+        if (audio.currentTime * 1000 >= end) complete();
         else frameRef.current = requestAnimationFrame(watch);
       };
 
       audio.addEventListener("error", fail);
-      audio.addEventListener("ended", finish);
+      audio.addEventListener("ended", complete);
       // Telefon araya girince (arama, kulaklık çıkması) ses kendiliğinden durur.
-      audio.addEventListener("pause", finish);
+      // Dosya bitince de önce bu olay gelir; o durum kesilme değildir.
+      audio.addEventListener("pause", () => (audio.ended ? complete() : finish()));
       // Sayfa arkadayken kare çizilmez; kelimenin sonu buradan da denetlenir.
       audio.addEventListener("timeupdate", () => {
-        if (audio.currentTime * 1000 >= end) finish();
+        if (audio.currentTime * 1000 >= end) complete();
       });
       // Yer, dosyanın bilgisi gelmeden ayarlanırsa bazı tarayıcılar yok sayar.
       audio.addEventListener("loadedmetadata", () => {

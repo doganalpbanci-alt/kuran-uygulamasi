@@ -10,6 +10,7 @@ import {
   requestPersistence,
   summarize,
 } from "../lib/backup";
+import { teacherStatus } from "../lib/learn/sounds";
 import { getPackage } from "../lib/packages";
 import { localDateString } from "../lib/storage";
 
@@ -92,11 +93,17 @@ export default function BackupSection({ onRestored }) {
       applyBackup(pending);
       onRestored();
       const { state } = await getPackage("metin");
+      const { missing } = await teacherStatus();
       setMessage({
-        text:
-          state === "missing"
-            ? "Kayıtların geri yüklendi. Metin paketi yedekte bulunmaz ve bu cihazda yüklü değil; aşağıdaki Arapça yazımı bölümünden yeniden yükle."
-            : "Kayıtların geri yüklendi.",
+        text: [
+          "Kayıtların geri yüklendi.",
+          state === "missing" &&
+            "Metin paketi yedekte bulunmaz ve bu cihazda yüklü değil; aşağıdaki Arapça yazımı bölümünden yeniden yükle.",
+          missing.length > 0 &&
+            "Hoca kaydının sesi yedekte bulunmaz; aynı dosyayı Öğren sesleri bölümünden yeniden yükle, onayların geri gelir.",
+        ]
+          .filter(Boolean)
+          .join(" "),
       });
     } catch (err) {
       setMessage({ error: true, text: errorText(err) });
@@ -111,8 +118,8 @@ export default function BackupSection({ onRestored }) {
       </h2>
       <p className="mt-1 text-xs text-ink-700/60 dark:text-cream-200/60">
         Serin, işaretlediklerin, yer işaretlerin, rutinin ve ayarların yalnızca
-        bu cihazda durur. Yedek hepsini tek dosyada toplar; indirilen sesler
-        ve metin paketi dahil değildir.
+        bu cihazda durur. Yedek hepsini tek dosyada toplar; indirilen sesler,
+        hocanın ve senin ses kayıtların ve metin paketi dahil değildir.
       </p>
       <p className="mt-2 text-xs text-ink-700/60 dark:text-cream-200/60">
         {lastBackup

@@ -77,6 +77,14 @@ function salvage(data, day) {
   return { state, whole };
 }
 
+const readRaw = (key) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
 const parse = (raw) => {
   try {
     return JSON.parse(raw);
@@ -86,7 +94,7 @@ const parse = (raw) => {
 };
 
 /** Bozuk kaydın aslını ayrı anahtarda saklar; saklanamazsa false. */
-function keepCopy(key, raw, now) {
+export function keepCopy(key, raw, now) {
   try {
     localStorage.setItem(`${key}-bozuk-${now.getTime()}`, raw);
     return true;
@@ -163,3 +171,21 @@ export function addReport({ item, step, note, content }, now) {
     return false;
   }
 }
+
+/** Hocaya gönderilip yanıtı beklenen kayıtlar: [{ id, day }]. Ses burada durmaz. */
+const SENT_KEY = "quran-app:learn-sent";
+export function getSent() {
+  const data = parse(readRaw(SENT_KEY));
+  return Array.isArray(data) ? data.filter((x) => isObject(x) && typeof x.id === "string" && isInt(x.day)) : [];
+}
+
+const writeSent = (list) => {
+  try {
+    localStorage.setItem(SENT_KEY, JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+};
+export const addSent = (id, day) => writeSent([...getSent().filter((x) => x.id !== id), { id, day }]);
+export const removeSent = (id) => writeSent(getSent().filter((x) => x.id !== id));

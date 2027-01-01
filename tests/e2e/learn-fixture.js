@@ -1,11 +1,16 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { openCurriculum } from '../../src/lib/learn/curriculum.js'
 import { openContent } from '../../src/lib/learn/content.js'
 import { createState, finishStep, startLesson } from '../../src/lib/learn/progress.js'
 
 export const KEY = 'quran-app:learn'
-export const content = JSON.parse(
-  readFileSync(new URL('../../src/data/ogren.json', import.meta.url), 'utf8'),
+export const content = openCurriculum(
+  JSON.parse(readFileSync(new URL('../../src/data/mufredat.json', import.meta.url), 'utf8')),
+)
+/** 28.12.2026'da yayımlanan ilk içerik: eski kayıtlar bununla üretilir. */
+export const published = JSON.parse(
+  readFileSync(new URL('../data/ogren-2026-12-28.json', import.meta.url), 'utf8'),
 )
 const byId = new Map(content.items.map((it) => [it.id, it]))
 
@@ -33,14 +38,17 @@ export const manifestFor = (text) => ({
 /** Yerel saatle, `d` gün sonra akşam. Testin saat dilimi yapılandırmada sabittir. */
 export const evening = (d) => new Date(Date.UTC(2026, 0, 5 + d, 17))
 
-/** Motorla `days` günlük düzenli kullanım üretir; ekran testi oradan başlar. */
-export function recordAfter(days, pack = PACK) {
-  const open = openContent(content, pack && JSON.parse(pack))
+/**
+ * Motorla `days` günlük düzenli kullanım üretir; ekran testi oradan başlar.
+ * `atReading`: ardından gelen günün dersi de ilk okuma adımına kadar yapılmıştır.
+ */
+export function recordAfter(days, pack = PACK, atReading = false, source = content) {
+  const open = openContent(source, pack && JSON.parse(pack))
   let state = createState(20458) // 5 Ocak 2026
-  for (let d = 0; d < days; d++) {
+  for (let d = 0; d < days + (atReading ? 1 : 0); d++) {
     const now = evening(d)
     state = startLesson(open, state, now, 'gunluk')
-    while (state.lesson) {
+    while (state.lesson && !(d === days && state.lesson.steps[state.lesson.at].b === 'okuma')) {
       const question = state.lesson.steps[state.lesson.at].k === 'soru'
       state = finishStep(open, state, now, question ? { rating: 3, ms: 1500 } : null)
     }
@@ -51,13 +59,13 @@ export function recordAfter(days, pack = PACK) {
 export const lessonOf = (page) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key))?.lesson ?? null, KEY)
 
-/** Ekrandaki adımı yapar. `right` yanlışsa ilk yanlış seçeneğe ya da "Unuttum"a dokunur. */
+/** Ekrandaki adımı yapar. `right` yanlışsa ilk yanlış seçeneğe ya da "Okuyamadım"a dokunur. */
 export async function doStep(page, right = true) {
   const { steps, at } = await lessonOf(page)
   const step = steps[at]
   const type = byId.get(step.i)?.type
   if (step.k === 'soru' && type === 'kelime') {
-    await page.getByRole('button', { name: right ? 'Hatırladım' : 'Unuttum' }).click()
+    await page.getByRole('button', { name: right ? 'Okudum' : 'Okuyamadım' }).click()
   } else {
     if (step.k === 'soru') {
       const option = right

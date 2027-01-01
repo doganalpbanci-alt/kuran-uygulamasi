@@ -19,6 +19,10 @@ export const SETTINGS = {
   // Bir adımın tahmini süresi. Harf adımı tek konum içindir (öge başına üç adım).
   seconds: { tanit: 12, harf: 8, hece: 8, kural: 12, kelime: 20, anlam: 15, dinle: 60 },
 
+  // Müfredatın ders olarak açılan son basamağı. 2. basamak kural ekranını ister (06).
+  openStage: 1,
+
+  newWordsPerDay: 4,
   newMeaningsPerDay: 3,
   ruleWordsPerReview: 5,
   // Haftada bir ders yeni konusuzdur ve küçük bir ölçüm içerir.

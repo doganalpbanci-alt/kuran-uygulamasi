@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto'
 import { expect, openSettings, records, silentWav, test } from './fixtures'
-import { KEY, PACK, doStep, evening, lessonOf, manifestFor, recordAfter } from './learn-fixture'
+import { KEY, PACK, doStep, evening, lessonOf, manifestFor, published, recordAfter } from './learn-fixture'
 
 const approve = (context) =>
   context.route('**/assets/packages-*.json', (route) => route.fulfill({ json: manifestFor(PACK) }))
@@ -19,7 +20,7 @@ const install = async (page) => {
   await page.getByRole('button', { name: '← Geri' }).click()
 }
 const openLearn = (page) => page.getByRole('button', { name: /^Öğren/ }).click()
-const start = (page) => page.getByRole('button', { name: /^Derse başla/ }).click()
+const start = (page) => page.getByRole('button', { name: /^Derse (başla|devam et)/ }).click()
 
 /** Düğmeler en az 44 px mi? Ders adımında ayrıca hepsi ekranın içinde mi? */
 async function expectReachable(page, scrolls = false) {
@@ -128,7 +129,7 @@ test('kelimeli ders paketten okunur, kâri kaydıyla dinlenir ve biter', async (
   await approve(context)
   await page.clock.setFixedTime(evening(6))
   await page.goto('./')
-  await seed(page, { ...ENABLED, [KEY]: recordAfter(6) })
+  await seed(page, { ...ENABLED, [KEY]: recordAfter(6, PACK, true) })
   await page.reload()
   await openLearn(page)
   await expect(page.getByText('Kelime alıştırması kapalı')).toBeVisible()
@@ -157,7 +158,7 @@ test('kelimeli ders paketten okunur, kâri kaydıyla dinlenir ve biter', async (
     await doStep(page)
   }
   expect([...seen]).toEqual(['okuma', 'dinleme'])
-  await expect(page.getByText(/^Son ders: 5 sorunun 5 tanesi doğru/)).toBeVisible()
+  await expect(page.getByText(/^Son ders: 20 sorunun 20 tanesi doğru/)).toBeVisible()
 })
 
 test('uygulama ertesi gün arkadan dönünce yeni günün dersi görünür', async ({ page }) => {
@@ -253,6 +254,30 @@ test('hata bildirimi ve yarım ders yedekten birebir geri gelir', async ({ page,
   await other.close()
 })
 
+test('ilk sürümün yedeği kayıpsız açılır; ilerleme yeni içerikte sürer', async ({ page }) => {
+  const old = JSON.parse(recordAfter(3, null, false, published))
+  const data = { ...ENABLED, [KEY]: JSON.stringify(old), 'quran-app:favorites': '["112"]' }
+  const createdAt = '2026-01-08T10:00:00.000Z'
+  const checksum = createHash('sha256').update(JSON.stringify([1, createdAt, data])).digest('hex')
+  const file = JSON.stringify({ type: 'quran-app-backup', version: 1, createdAt, data, checksum })
+  await page.clock.setFixedTime(evening(3))
+  await page.goto('./')
+  await openSettings(page)
+  await page.getByLabel('Yedek dosyası seç').setInputFiles({ name: 'eski.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+  await page.getByRole('button', { name: 'Bu yedeği yükle' }).click()
+  await expect(page.getByText('Kayıtların geri yüklendi.')).toBeVisible()
+  expect(await records(page)).toEqual(data)
+  await page.reload()
+  await openLearn(page)
+  await expect(page.getByText(`${Object.keys(old.items).length} öge çalışılıyor`)).toBeVisible()
+  expect((await records(page))[KEY]).toBe(data[KEY])
+  await start(page)
+  while (await lessonOf(page)) await doStep(page)
+  const now = JSON.parse((await records(page))[KEY])
+  for (const [id, r] of Object.entries(old.items)) expect(now.items[id].card.r).toBeGreaterThanOrEqual(r.card.r)
+  for (const day of Object.keys(old.log)) expect(now.log[day]).toBeTruthy()
+})
+
 test('bozuk kaydın aslı saklanır ve söylenir; dolu depolamada adım ilerlemez', async ({ page }) => {
   await page.goto('./')
   await seed(page, { ...ENABLED, [KEY]: '{"v":1,"items":' })
@@ -277,7 +302,7 @@ test('okunamayan ses bilgisi yeniden denenebilir', async ({ page, context }) => 
   await approve(context)
   await page.clock.setFixedTime(evening(6))
   await page.goto('./')
-  await seed(page, { ...ENABLED, [KEY]: recordAfter(6) })
+  await seed(page, { ...ENABLED, [KEY]: recordAfter(6, PACK, true) })
   await page.reload()
   await install(page)
   await context.route('**/data/surah-*.json*', (route) => route.abort())
@@ -307,7 +332,7 @@ test.describe('çevrimdışı', () => {
     await page.clock.setFixedTime(evening(6))
     await page.goto('./')
     await page.evaluate(() => navigator.serviceWorker.ready)
-    await seed(page, { ...ENABLED, [KEY]: recordAfter(6) })
+    await seed(page, { ...ENABLED, [KEY]: recordAfter(6, PACK, true) })
     await page.reload()
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await install(page)
@@ -357,7 +382,7 @@ test.describe('çevrimdışı', () => {
     // İlk kelime çevrimiçiyken yapıldı; kalan dördünün birinin sesi eksik.
     expect(heard).toEqual(['kelime-36-3-2', 'kelime-80-5-2', 'kelime-26-215-3'])
     expect(missing).toBe(1)
-    await expect(page.getByText(/^Son ders: 5 sorunun 5 tanesi doğru/)).toBeVisible()
+    await expect(page.getByText(/^Son ders: 20 sorunun 20 tanesi doğru/)).toBeVisible()
     await context.setOffline(false)
   })
 })

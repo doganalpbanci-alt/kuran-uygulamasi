@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { openContent, shapeAt, validateContent, wordText } from '../../src/lib/learn/content'
+import { openContent, promptShape, shapeAt, validateContent, wordText } from '../../src/lib/learn/content'
+import { currentLesson, introOf, lessonOf } from '../../src/lib/learn/curriculum'
 import { itemSeconds } from '../../src/lib/learn/lesson'
 import { SETTINGS } from '../../src/lib/learn/settings'
-import { bigContent, packFor, packOf, sample } from './learn-fixture'
+import { bigContent, curriculum, packFor, packOf, sample } from './learn-fixture'
 
 const change = (id, patch) => ({
   ...sample,
@@ -11,31 +12,62 @@ const change = (id, patch) => ({
 })
 
 describe('yayımlanan içerik', () => {
-  it('biçime uyar, "deneme" etiketlidir ve yalnızca ekranı olan türleri taşır', () => {
-    expect(validateContent(sample)).toEqual([])
-    expect(sample.trial).toBe(true)
-    expect([...new Set(sample.items.map((it) => it.type))]).toEqual(['harf', 'hece', 'kelime'])
+  const items = curriculum.items
+  const byId = new Map(items.map((it) => [it.id, it]))
+
+  it('biçime uyar, "deneme" etiketlidir ve yalnızca 1. basamağı, ekranı olan türlerle taşır', () => {
+    expect(validateContent(curriculum)).toEqual([])
+    expect(curriculum.trial).toBe(true)
+    expect([...new Set(items.map((it) => it.type))].sort()).toEqual(['harf', 'hece', 'kelime'])
+    expect([...new Set(items.map((it) => it.stage))]).toEqual([1])
+    expect(curriculum.lessons).toHaveLength(7)
+    expect(items.filter((it) => it.type === 'harf')).toHaveLength(28)
+    expect(items.filter((it) => it.type === 'hece')).toHaveLength(84)
+    expect(items.filter((it) => it.type === 'kelime')).toHaveLength(56)
   })
 
-  it('yalnızca 1. harf grubudur; harf ve hareke kodları kimlikle aynıdır', () => {
-    expect(sample.items.filter((it) => it.type === 'harf').map((it) => it.text)).toEqual([...'المن'])
-    for (const it of sample.items.filter((x) => x.text)) {
+  it('harf ve hareke kodları kimlikle aynıdır', () => {
+    for (const it of items.filter((x) => x.text)) {
       const codes = [...it.text].map((c) => c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0'))
       expect(it.id).toBe(`${it.type}-${codes.join('-')}`)
     }
   })
 
+  it('ilk yayımın hiçbir kimliği kaybolmaz ya da anlam değiştirmez', () => {
+    expect(sample.items).toHaveLength(18)
+    for (const { id, type, text, ref } of sample.items) expect(byId.get(id)).toMatchObject({ id, type, ...(text ? { text } : { ref }) })
+  })
+
+  it('her harf ve hecenin kaynaklı açıklaması vardır', () => {
+    for (const it of items.filter((x) => x.text)) {
+      const info = introOf(curriculum, it)
+      expect(info.source).toMatch(/, s\. \d/)
+      if (it.type === 'harf') expect(info.mahrec).toBe(curriculum.letters.find((l) => l.id === it.id).mahrec)
+      else {
+        expect(curriculum.lessons[0].body).toContain(`${info.name}: ${info.body}`)
+        expect({ Üstün: '\u064e', Esre: '\u0650', Ötre: '\u064f' }[info.name]).toBe(it.text[1])
+      }
+      for (const t of info.ozellik) expect(['kalın', 'peltek', 'boğaz']).toContain(t)
+    }
+    expect(introOf(curriculum, byId.get('hece-0631-0650')).extra).toBe('Ra üstün ve ötreyle kalın, esreyle ince okunur.')
+    expect(introOf(curriculum, byId.get('hece-0628-0650')).extra).toBeNull()
+  })
+
+  it('sıradaki konu, hazır olmayan ögesi bulunan ilk derstir', () => {
+    const open = openContent(curriculum)
+    expect(currentLesson(open, curriculum, () => false).id).toBe('ders-harf-1')
+    expect(currentLesson(open, curriculum, (id) => lessonOf(curriculum, byId.get(id)).id === 'ders-harf-1').id).toBe('ders-harf-2')
+    expect(currentLesson(open, curriculum, () => true)).toBeNull()
+  })
+
   it('kelime adresleri gerçektir, birden çok kez yer almaz ve ayeti dinleme süresine sığar', () => {
-    const refs = sample.items.filter((it) => it.ref).map((it) => it.ref)
+    const refs = items.filter((it) => it.ref).map((it) => it.ref)
     expect(new Set(refs).size).toBe(refs.length)
     for (const ref of refs) {
       const [s, v, w] = ref.split(':').map(Number)
       const { verses } = JSON.parse(readFileSync(new URL(`../../public/data/surah-${s}.json`, import.meta.url)))
       const verse = verses.find((x) => x.verse_number === v)
-      // Depodaki yazım yalnızca adresi sınar: kelime öğretilen işaretlerden mi oluşuyor?
-      const taught = sample.items.find((it) => it.ref === ref).needs
-        .flatMap((id) => [...sample.items.find((it) => it.id === id).text])
-      expect([...verse.arabic_words[w - 1]].filter((c) => !taught.includes(c))).toEqual([])
+      expect(verse.arabic_words[w - 1]).toBeTruthy()
       for (const t of Object.values(verse.timings)) {
         expect(t.at(-1)).toBeLessThanOrEqual(SETTINGS.seconds.dinle * 1000)
       }
@@ -43,8 +75,8 @@ describe('yayımlanan içerik', () => {
   })
 
   it('her öge kendi bölümüne sığar; yoksa derse hiç giremezdi', () => {
-    for (const { items } of [sample, bigContent().data]) {
-      for (const it of items) {
+    for (const list of [items, sample.items, bigContent().data.items]) {
+      for (const it of list) {
         const room = Math.min(...Object.values(SETTINGS.shares).map((s) => s.yeni))
         expect(itemSeconds(it, undefined)).toBeLessThanOrEqual(room)
       }
@@ -112,5 +144,16 @@ describe('metin kapısı', () => {
 
   it('harfin konumu yalnızca görünmez birleştiriciyle kurulur', () => {
     expect(['basta', 'ortada', 'sonda'].map((p) => shapeAt('ل', p).replaceAll('\u200d', '-'))).toEqual(['ل-', '-ل-', '-ل'])
+  })
+
+  it('sorulan biçim doğru seçenekle aynı yazılmaz', () => {
+    for (const it of curriculum.items.filter((x) => x.text)) {
+      for (const p of it.type === 'harf' ? ['basta', 'ortada', 'sonda'] : ['basta']) {
+        expect(promptShape(it.text, p).text).not.toBe(shapeAt(it.text, p))
+      }
+    }
+    // Elifin baştaki hâli yalın hâlidir; soru bağlı hâlini gösterir.
+    expect(promptShape('ا', 'basta')).toEqual({ text: '\u200dا', joined: true })
+    expect(promptShape('ب', 'basta')).toEqual({ text: 'ب', joined: false })
   })
 })

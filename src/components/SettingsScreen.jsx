@@ -11,7 +11,7 @@ import {
   requestNotificationPermission,
 } from "../lib/notifications";
 
-export default function SettingsScreen({ onBack, onOpenSyncPicker, onOpenSources }) {
+export default function SettingsScreen({ onBack, onOpenSyncPicker, onOpenSources, onOpenLearnSounds }) {
   const [prefs, setPrefs] = useState(getPrefs);
   const currentReciterId = getReciter(prefs.reciterId).id;
   const currentTranslationId = getTranslation(prefs.translationId).id;
@@ -296,9 +296,21 @@ export default function SettingsScreen({ onBack, onOpenSyncPicker, onOpenSources
           />
         </label>
         <p className="mt-1 text-xs text-ink-700/60 dark:text-cream-200/60">
-          Ana ekrana günlük okuma dersini ekler. Şimdilik yalnızca ilk harf
-          grubu var. Kapatınca ilerlemen silinmez.
+          Ana ekrana günlük okuma dersini ekler: 28 harf, üç hareke ve ilk
+          kelimeler. Kapatınca ilerlemen silinmez.
         </p>
+        <h3 className="mt-3 text-sm text-ink-900 dark:text-cream-100">Öğren sesleri</h3>
+        <p className="mt-1 text-xs text-ink-700/60 dark:text-cream-200/60">
+          Harf ve hecelerin sesi hocanın kaydından gelir. Kayıt yalnızca bu
+          telefonda durur.
+        </p>
+        <button
+          type="button"
+          onClick={onOpenLearnSounds}
+          className="mt-3 min-h-11 rounded-full border border-teal-600/30 px-4 py-1.5 text-sm text-teal-700 dark:border-cream-200/30 dark:text-cream-100"
+        >
+          Öğren seslerini aç
+        </button>
       </section>
 
       <section className="mt-4 rounded-2xl border border-teal-600/15 p-4 dark:border-cream-200/15">

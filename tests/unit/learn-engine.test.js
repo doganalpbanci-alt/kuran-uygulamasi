@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { openContent } from '../../src/lib/learn/content'
 import { backlogSeconds, dueItems, isHalted, itemSeconds, optionsFor } from '../../src/lib/learn/lesson'
 import {
-  canResume, createState, finishStep, fitLesson, nextDueDay, previewLesson, ratingFor, startLesson,
+  askAgain, canResume, createState, finishStep, fitLesson, nextDueDay, previewLesson, ratingFor, startLesson,
 } from '../../src/lib/learn/progress'
 import { FORGOT, HARD, REMEMBERED, dateOf, dayOf, review } from '../../src/lib/learn/schedule'
 import { SETTINGS } from '../../src/lib/learn/settings'
 import { isLearned, isReady, isSurahLearned, recordAnswer } from '../../src/lib/learn/thresholds'
-import { bigContent, packFor, sample } from './learn-fixture'
+import { bigContent, curriculum, packFor, sample } from './learn-fixture'
 
 // Uzun benzetimler yavaş makinede (CI) varsayılan 5 saniyeyi aşabiliyor.
 vi.setConfig({ testTimeout: 30_000 })
@@ -137,6 +137,80 @@ describe('60 günlük sanal kullanım', () => {
     }
     expect(stages).toEqual([...stages].sort())
     expect(state.stage).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('1. basamak müfredatıyla 60 gün', () => {
+  const contents = { paketli: openContent(curriculum, packFor(curriculum)), paketsiz: openContent(curriculum) }
+  const isWord = (content, step) => content.get(step.i)?.type === 'kelime'
+  const answers = {
+    'hep doğru': () => true,
+    'onda biri yanlış': (s, now) => (s.i.length * 7 + dayOf(now) * 13 + s.p * 5) % 10 !== 0,
+  }
+  for (const [name, content] of Object.entries(contents)) {
+    it.each(Object.entries(answers))(`${name}, %s: günde en çok 4 yeni kelime ve 15 dakika`, (answer, right) => {
+      let state = createState(D0)
+      let words = 0
+      let most = 0
+      for (let d = 0; d < 60; d++) {
+        const now = later(d)
+        let fresh = 0
+        for (const kind of ['gunluk', 'kisa', 'gunluk']) {
+          state = startLesson(content, state, now, kind)
+          while (state.lesson) {
+            const step = state.lesson.steps[state.lesson.at]
+            if (step.k === 'soru' && isWord(content, step) && !state.items[step.i]) fresh++
+            state = play(content, state, now, right, 1)
+          }
+        }
+        expect(fresh).toBeLessThanOrEqual(SETTINGS.newWordsPerDay)
+        expect(state.log[dayOf(now)]?.load ?? 0).toBeLessThanOrEqual(900)
+        words += fresh
+        most = Math.max(most, fresh)
+      }
+      expect(SETTINGS.newWordsPerDay).toBe(4)
+      expect(most).toBe(name === 'paketli' ? 4 : 0)
+      if (answer === 'hep doğru') {
+        // Sınır ilerlemeyi durdurmaz: 60 günde basamağın tamamına ulaşılır.
+        expect(content.items.filter((it) => content.usable(it.id) && !state.items[it.id])).toEqual([])
+        expect(words).toBe(name === 'paketli' ? 56 : 0)
+      }
+      expect(state.stage).toBe(1)
+    })
+  }
+
+  it('ilk yayımla tutulmuş kayıt yeni içerikte kayıpsız sürer', () => {
+    let state = createState(D0)
+    for (let d = 0; d < 12; d++) state = lesson(open, state, later(d))
+    state = play(open, startLesson(open, state, later(12), 'gunluk'), later(12), undefined, 2)
+    const content = contents.paketli
+    expect(fitLesson(content, state)).toBe(state)
+    expect(optionsFor(content, state, startLesson(open, createState(D0), START, 'gunluk').lesson, 4)).toHaveLength(4)
+    const before = structuredClone(state.items)
+    const after = play(content, state, later(12))
+    for (const [id, r] of Object.entries(before)) {
+      expect(content.get(id)).toBeTruthy()
+      expect(after.items[id].learned).toBe(r.learned)
+      expect(after.items[id].card.r).toBeGreaterThanOrEqual(r.card.r)
+    }
+    expect(after.log[D0]).toEqual(state.log[D0])
+    const next = previewLesson(content, after, later(13), 'gunluk')
+    expect(next.steps.some((s) => s.k === 'tanit' && s.i === 'hece-0627-064E')).toBe(true)
+  })
+
+  it('hocanın "tekrar çalış" dediği öge aynı gün yeniden sorulur; başka hiçbir şey değişmez', () => {
+    const content = contents.paketsiz
+    let state = createState(D0)
+    for (let d = 0; d < 6; d++) state = lesson(content, state, later(d))
+    const day = dayOf(later(5))
+    const [id, record] = Object.entries(state.items).find(([, r]) => r.card.due > day + 1)
+    expect(previewLesson(content, state, later(5, 30), 'kisa')).toBeNull()
+    const asked = askAgain(state, id, later(5, 30))
+    expect(asked.items[id]).toEqual({ ...record, card: { ...record.card, due: day } })
+    expect(previewLesson(content, asked, later(5, 30), 'kisa').steps.map((s) => s.i)).toContain(id)
+    expect(askAgain(state, 'harf-0638', later(5))).toBe(state)
+    const answered = lesson(content, asked, later(5, 30), undefined, 'kisa')
+    expect(answered.items[id].card.due).toBeGreaterThan(day)
   })
 })
 
