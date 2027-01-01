@@ -6,7 +6,7 @@
 // seçilir. Ögeler uygulamada yayımlandıktan sonra kimlikler değişmez: o günden
 // sonra bu betik yeniden çalıştırılmaz, veri elle düzeltilir.
 import { readFile, writeFile } from 'node:fs/promises'
-import { GROUPS, HAREKE, LETTERS, RARE, RULES, SHAPES, SOUNDS, source, TECHNICAL, TRAITS } from './lib/dersler.mjs'
+import { GROUP_NOTES, GROUPS, HAREKE, LETTERS, RARE, RULES, SHAPES, SOUNDS, source, TECHNICAL, TRAITS } from './lib/dersler.mjs'
 import { json, readPack, readWords } from './lib/okuma-verisi.mjs'
 
 const EXAMPLES = 20
@@ -33,7 +33,7 @@ const score = (w) =>
   - [...w.text].length / 5 - (w.text.startsWith('ا') && w.needs.has('vasil') && !/^ا\p{M}/u.test(w.text) ? 6 : 0)
 
 const matches = (w, f) => (f instanceof RegExp ? f.test(w.text) : w.needs.has(f) || w.text.includes(f))
-/** وَالَّذِي ile الَّذِي aynı kelimenin türevidir; derste biri yeter. */
+/** Başına bağlaç ya da takı gelen kelime aynı kelimenin türevidir; derste biri yeter. */
 const family = (w) => w.text.replace(/\P{L}/gu, '').replace(/^[وف]?(ال)?/, '')
 
 /** Yalnızca bilinenlerle okunan, bu dersi çalıştıran kelimeler; `focus` durumları sırayla kullanılır. */
@@ -103,10 +103,10 @@ GROUPS.forEach((group, g) => {
   lessons.push({
     id: `ders-harf-${n}`, stage: 1, title: `${n}. harf grubu: ${[...group].join(' ')}`,
     parts: [...new Set(items.slice(before).map((it) => it.part))],
-    body: g ? 'Dört yeni harf; başta, ortada, sonda yazılışları ve üç harekeyle okunuşları.'
+    body: g ? 'Dört yeni harf; başta, ortada, sonda yazılışları ve üç harekeyle okunuşları.' + (GROUP_NOTES[n] ? ` ${GROUP_NOTES[n].body}` : '')
       : 'İlk dört harf ve üç hareke. ' + HAREKE.map(([, , t, b]) => `${t}: ${b}`).join(' '),
     ask: 'Harfi ve heceyi dinle, doğru yazılışı seç. Sonra kelimeyi hecele ve oku.',
-    source: cite([...LETTER_SOURCE, ...HAREKE.flatMap((h) => h[4])]),
+    source: cite([...LETTER_SOURCE, ...(g ? [] : HAREKE.flatMap((h) => h[4])), ...(GROUP_NOTES[n]?.source ?? [])]),
   })
 })
 

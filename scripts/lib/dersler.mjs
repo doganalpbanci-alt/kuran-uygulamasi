@@ -34,17 +34,18 @@ export const RULES = [
     'Harfin üstündeki küçük yuvarlak işarettir. Cezimli harfin kendi harekesi yoktur: önceki harfe bağlanarak okunur, sonuna sesli harf eklenmez.',
     'Kelimeyi oku: cezimli harfi önceki harfe bağladın mı, arkasına ses ekledin mi?', ['hz46', 'te13']),
   rule('ra', 2, 'Ra harfinin kalın ve ince okunuşu', ['ra-sakin'], [],
-    'Ra üstün ve ötreyle kalın, esreyle ince okunur. Ra cezimliyse önceki harfe bakılır: üstün ya da ötreyse kalın, esreyse ince okunur.',
+    'Ra üstün ve ötreyle kalın, esreyle ince okunur. Ra cezimliyse önceki harfe bakılır: üstün ya da ötreyse kalın, esreyse ince okunur. Birkaç kelimede iki okuyuş da olur.',
     'Bu kelimedeki ra kalın mı, ince mi? Neden?', ['te29', 'hz35'],
     { focus: [/\u064eر\u0652/, /\u0650ر\u0652/, /\u064fر\u0652/] }),
   rule('yuvarlak-te', 2, 'Yuvarlak te', ['yuvarlak-te'], ['0629'],
     'Kelime sonunda te harfi yuvarlak da yazılır; buna yuvarlak te ya da kapalı ta denir. Kelimede durulursa he gibi ve cezimli okunur.',
     'Kelimenin sonundaki harf hangisi? Kelimeyi geçerek oku.', ['hz49', 'te31']),
   rule('hemze', 2, 'Hemzenin yazılışları', ['hemze'], ['0621', '0624', '0626', '0654', '0640'],
-    'Harekeli elife hemze denir. Yerine göre uzun (elif gibi) ya da kısa yazılır. Kısa hemze vavın, noktasız bir dişin ya da iki harf arasındaki çizginin üstünde de görülür; sesi değişmez.',
-    'Hemzeyi bul ve kelimeyi oku.', ['m5125', 'hz65', 'te9', 'te23'], { hoca: true }),
+    'Harekeli elife hemze denir. Yerine göre uzun (elif gibi) ya da kısa yazılır. Kısa hemze vavın, noktasız bir dişin ya da iki harf arasındaki çizginin üstünde de yazılır. Elif cezimliyse uzatmaz: her cezimli harf gibi önceki harfe bağlanır.',
+    'Hemzeyi bul ve kelimeyi oku.', ['m5125', 'hz65', 'te9', 'te13', 'te23', 'hz90', 'hz92'],
+    { hoca: true, focus: [/ء/, /ؤ/, /ئ/, /\u0654/, /ا\u0652/] }),
   rule('med-elif', 2, 'Uzatan elif', ['med-elif'], [],
-    'Harekesiz elif, kendinden önceki üstünlü harfi bir elif miktarı uzatır. Bu, bir parmağı kaldırma süresi kadardır. İnce harf "e-a" arası, kalın harf "a" sesiyle uzar.',
+    'Harekesiz ve cezimsiz elif, kendinden önceki üstünlü harfi bir elif miktarı uzatır. Bu, bir parmağı kaldırma süresi kadardır. İnce harf "e-a" arası, kalın harf "a" sesiyle uzar.',
     'Hangi harf uzuyor? Kelimeyi uzatarak oku.', ['hz51', 'hz52', 'te19']),
   rule('lam-elif', 2, 'Lâm-elif', ['lam-elif'], [],
     'Lâm ile elif yan yana gelince birleşik yazılır. Bu ayrı bir harf değildir, iki harfin birleşmesidir.',
@@ -74,11 +75,11 @@ export const RULES = [
     'Uzatan elif bazı kelimelerde vav ya da noktasız ye şeklinde yazılır. Yazı vav ya da yedir, okunuş elif gibi uzatmadır.',
     'Burada vav ya da ye kendi sesiyle mi okunuyor, uzatıyor mu? Kelimeyi oku.', ['hz55', 'eb29']),
   rule('med-isareti', 2, 'Med işareti', ['med-isareti'], ['0653'],
-    'Harfin üstündeki yatay işarettir. Bu harf bir eliften daha uzun okunur. Uzunluğu med çeşidine ve okuma hızına göre değişir; ölçüyü kâriden dinleyerek al.',
+    'Harfin üstündeki yatay işarettir. Bu harf genellikle bir eliften daha uzun okunur. Uzunluğu med çeşidine ve okuma hızına göre değişir; ölçüyü kâriden dinleyerek al.',
     'İşareti bul. Kelimeyi, kârinin uzattığı kadar uzatarak oku.', ['te23', 'ko18', 'hz68'], { hoca: true }),
 
   rule('okunmayan-bas', 3, 'Okunmayan elif: başta', ['vasil'], [],
-    'Harekesiz elif bazı yerlerde yazılır ama okunmaz. Kelimenin başındaki harekesiz elif, önünden bir harf gelince okunmaz; ses doğrudan sonraki harfe bağlanır.',
+    'Harekesiz elif bazı yerlerde yazılır ama okunmaz. Elif lâm takısının elifi, önüne bir harf gelince okunmaz. Örneklerdeki kelimelerin başında da böyledir: ses doğrudan sonraki harfe bağlanır.',
     'Hangi elif okunmuyor? Kelimeyi, önündeki sesle bağlayarak oku.', ['hz60', 'hz61']),
   rule('el-kameri', 3, 'Elif lâm takısı: lâm okunur', ['el-kameri'], [],
     'Kelimenin başındaki elif lâm takısından sonra kamerî harflerden biri gelirse lâm cezimli okunur. Kamerî harfler on dörttür.',
@@ -90,7 +91,7 @@ export const RULES = [
     'Allah lafzındaki şeddeli lâm, önceki harf üstünlü ya da ötreliyse kalın, esreliyse ince okunur.',
     'Lâm burada kalın mı, ince mi? Neden?', ['te28', 'hz35']),
   rule('zamir', 3, 'Zamir', ['zamir'], [],
-    'Kelimenin sonuna eklenen he harfidir. Önceki harf harekeliyse bir elif miktarı uzatılır; önceki harf cezimli ya da uzatma harfiyse uzatılmaz.',
+    'Kelimenin sonuna eklenen he harfidir. Önceki harf harekeliyse bir elif miktarı uzatılır; önceki harf cezimli ya da uzatma harfiyse uzatılmaz. He kelimenin kendi harfiyse zamir değildir.',
     'Zamir uzatılır mı? Önceki harfe bakarak söyle.', ['hz59', 'te27']),
   rule('okunmayan-son', 3, 'Okunmayan elif: sonda', ['okunmayan-elif'], [],
     'Bazı kelimelerin sonunda, vavdan sonra bir elif yazılır. Bu elifin okunuşa etkisi yoktur.',
@@ -104,7 +105,7 @@ export const RULES = [
   rule('vakf', 3, 'Kelimede durmak', ['vakf'], [],
     'Durulan kelimenin son harekesi, iki esresi ya da iki ötresi cezme döner. İki üstün tek üstüne döner. Yuvarlak te, cezimli he olur. Son harf harekeli vav ya da ye ise harekesi okunmadan durulur. Kelime uzatma harfiyle bitiyorsa yazıldığı gibi durulur.',
     'Bu kelimede dur: son harf nasıl okunur?', ['te31'],
-    { hoca: true, focus: [/[\u064e\u064f\u0650]$/, /\u064bا?$/, /[\u064c\u064d]$/, /ة\p{M}+$/u] }),
+    { hoca: true, focus: [/[^ویةه][\u064e\u064f\u0650]$/, /\u064bا?$/, /[\u064c\u064d]$/, /ة\p{M}+$/u, /[وی]\u064e$/, /[^\u064b][اوی]$/] }),
   rule('durak-dur', 3, 'Durak işaretleri: durmanın öne çıktığı yerler', ['secavend-dur'], ['06D8', '0615', '06DA', '08DE', '08D6'],
     'Mim: mutlaka durulur, geçilirse anlam bozulabilir. Tı, cim ve kıf: durmak da geçmek de caizdir, durmak daha iyidir. Ayn: geçmek caizdir, durmak daha iyidir.',
     'İşareti oku: durmak mı daha iyi, geçmek mi?', ['te40'], { hoca: true }),
@@ -121,7 +122,7 @@ export const RULES = [
 
 /** Birkaç yerde geçen işaretler: ders değil, "nadir işaretler" sayfası. */
 export const RARE = [
-  { id: 'nadir-sekte', marks: ['06DC'], title: 'Sekte', body: 'Nefes almadan sesi kısa süre kesmektir.', source: ['te39'] },
+  { id: 'nadir-sekte', marks: ['06DC'], title: 'Sekte', body: 'Nefes almadan sesi kesmektir.', source: ['te39'] },
   { id: 'nadir-sin', marks: ['06E3'], title: 'Sad yerine sin', body: 'Kelimedeki sad harfinin sin olarak okunacağını gösterir.', source: ['te39'] },
   { id: 'nadir-imale', marks: ['06EA'], title: 'İmale', body: 'Ra harfinin üstünü esreye yaklaştırılarak okunur.', source: ['te39'] },
   { id: 'nadir-ismam', marks: ['06EB'], title: 'İşmam', body: 'Nun okunurken dudaklar öne doğru büzülür.', source: ['te39'] },
@@ -132,6 +133,9 @@ export const RARE = [
 ]
 /** Okunuşu olmayan karakterler. */
 export const TECHNICAL = { '0020': 'boşluk', '200C': 'yalnızca harflerin çizimini ayırır, görünmez' }
+
+/** Ra 2. grupta harekeli gelir; kalın ve ince okunuşu o gün söylenir. */
+export const GROUP_NOTES = { 2: { body: 'Ra üstün ve ötreyle kalın, esreyle ince okunur.', source: ['hz35', 'te29'] } }
 
 /** Çıkış yerleri: hz34. Kalın, peltek ve boğaz harfleri: hz35, te7. */
 export const LETTERS = {

@@ -34,8 +34,8 @@ const GROUPS = [
     `Kalın harfin esresi “ı” ile “i” arası okunur: ${ar('صِ')} İki esresi de “ın” ile “in” arasıdır: ${ar('صٍ')} (Bir kitap iki esreye yalnızca “ın” diyor.)`,
   ]],
   ['Kaynakta açık anlatımını bulamadıklarımız', [
-    `Kısa hemze ${ar('ء')} vavın, noktasız bir dişin ya da bir çizginin üstünde de yazılsa aynı sesle okunur.`,
-    'Esreli lâmdan sonra elif lâm takısının elifi yazılmaz (örnek: Mâûn 4, ilk iki kelime); takının lâmı yine kamerî ve şemsî kuralına göre okunur.',
+    `Kısa hemze ${ar('ء')} vavın, noktasız bir dişin ya da bir çizginin üstünde de yazılsa aynı sesle okunur. Cezimli elif de uzatma harfi değil, hemzedir.`,
+    'Esreli lâmdan sonra elif lâm takısının elifi yazılmaz (örnek: Mâûn 4, ikinci kelime); takının lâmı yine kamerî ve şemsî kuralına göre okunur.',
     `Çekerle (${ar('◌ٖ')}) biten kelimede durulunca son harf cezimli okunur.`,
     'Hûd 42’de, altında küçük mim olan cezimli be okunmaz; sonraki mime katılır.',
     'Hümeze 2’nin başındaki küçük nun yalnızca önceki ayete bağlanınca okunur; 1. ayetin sonunda durulursa okunmaz.',

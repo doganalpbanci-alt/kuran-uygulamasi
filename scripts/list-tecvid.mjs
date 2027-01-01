@@ -54,7 +54,8 @@ for (const s of SURAHS) {
     p.forEach((x, i) => {
       const y = p[i + 1]
       const end = !y
-      const quiet = x.q || (end && !x.l) // durunca son harf cezimli olur
+      // Durunca son harf cezimli olur; iki üstün ise tek üstüne döner (s. 31), sükûn oluşmaz.
+      const quiet = x.q || (end && !x.l && x.v !== 'aN')
       let merged = false
       if (y && (x.v.endsWith('N') || (x.c === 'ن' && x.q))) {
         // 104:2 gibi yerler: tenvin + vasıl elifi küçük nunla geçilir
@@ -77,7 +78,7 @@ for (const s of SURAHS) {
           // İşaretsiz olan, okunmayan elif ya da geçişte kısalan uzatmadır (MEB Hazırlık s. 68: işaret lâzımda bulunur).
           if (at(x) === at(y) && units[at(x) - 1].includes('\u0653')) hit('medd-i lâzım', x, y)
         }
-        else if (i === p.length - 2) hit('medd-i ârız', x)
+        else if (i === p.length - 2 && y.v !== 'aN') hit('medd-i ârız', x)
       }
       if ('ويى'.includes(x.c) && x.q && p[i - 1]?.v === 'a' && i === p.length - 2) hit('medd-i lîn', x)
     })
@@ -85,7 +86,7 @@ for (const s of SURAHS) {
       const n = needs(pack, corpus, s, v, w + 1)
       const ref = `${s}:${v}:${w + 1}`
       if (n.has('el-semsi')) found.get('idğam şemsiyye').push(ref)
-      if (n.has('el-kameri')) found.get('izhâr kameriyye').push(ref)
+      if (n.has('el-kameri') && !n.has('!lil')) found.get('izhâr kameriyye').push(ref)
       if (n.has('lafzatullah')) {
         const first = p.findIndex((x) => at(x) === w + 1 && x.c === 'ل' && x.s)
         const before = p.slice(0, first).findLast((x) => x.v)
@@ -105,7 +106,8 @@ console.log(`# İlk 11 surede tecvid gerektiren yerler
 Fâtiha ve Fîl–Nâs (105–114). Adres \`sure:ayet:kelime\`dir; \`1-2\` iki kelimenin birleştiği yeri gösterir.
 Kaynak: Diyanet, Tecvidli Elifbâ – Kur’an Öğreniyorum (2025); sayfalar tabloda. Ayet sonunda durulduğu, ayet
 içinde durulmadığı varsayılır. Başka yerde durulursa o yerin kuralı değişir.
-107:4:1 elifsiz yazılan takıyı taşır (esreli lâmdan sonra); elif lâm satırlarına alınmadı, hocaya sorulacak.
+107:4:2 elifsiz yazılan takıyı taşır (esreli lâmdan sonra); elif lâm satırlarına alınmadı, hocaya sorulacak.
+Listede olmayanlar: medd-i tabiî, sakin mimin izharı (s. 38) ve ranın kalın ya da ince okunduğu yerler (s. 29).
 
 Bu dosya \`node scripts/list-tecvid.mjs > docs/ILK-11-SURE-TECVID.md\` ile üretilir; onaylı metin paketi gelince
 yeniden üretilmelidir. Derste kural adı sorulmaz: bu yerler işaretlenir ve kâri taklit edilir.

@@ -40,6 +40,7 @@ export function needs(pack, corpus, s, v, w) {
   const segments = corpus.get(`${s}:${v}`)[w - 1].segments
   const out = new Set()
   const add = (x) => out.add(x)
+  const final = w === units.length
   const starts = w === 1 || /\s$/.test(units[w - 2])
   const ends = w === units.length || /\s$/.test(units[w - 1])
   if (!starts || !ends || /\s/.test(text)) add('!bitisik')
@@ -48,6 +49,9 @@ export function needs(pack, corpus, s, v, w) {
   const cl = clusters(text)
   const bare = (c) => c && VOWELLESS.test(c[1])
   const has = (c, m) => Boolean(c?.[1].includes(m))
+  // Kaynak tek işareti ve ayet içini anlatır; çift işaret ve ayet sonu örnek olmaz.
+  const stops = [...text].filter((c) => STOP[c])
+  if (stops.length && (final || stops.filter((c) => c !== '\u06db').length > 1)) add('!durak')
   const lafza = segments.some(([, , f]) => f.some((x) => x.startsWith('LEM:\u0627\u0644\u0644\u0651\u064e\u0647')))
   const article = segments.some(([, , f]) => f.includes('DET'))
   if (lafza) add('lafzatullah')
@@ -59,7 +63,7 @@ export function needs(pack, corpus, s, v, w) {
     for (const m of marks) if (STOP[m]) add(STOP[m])
     if (/[\u06dc\u06e3\u06ea-\u06ed]/.test(marks)) add('nadir')
     for (const m of marks) if (MARK[m]) add(MARK[m])
-    if ('ءأؤئ'.includes(ch) || has(cl[k], M.hamzaAbove)) add('hemze')
+    if ('ءأؤئ'.includes(ch) || has(cl[k], M.hamzaAbove) || (ch === 'ا' && has(cl[k], M.sukun))) add('hemze')
     else if (ch === 'ة') add('yuvarlak-te')
     else if (ch !== M.tatweel) add(`harf-${YA.includes(ch) ? 'ی' : ch}`)
     if (ch === 'ل' && next?.[0] === 'ا') add('lam-elif')
@@ -80,8 +84,10 @@ export function needs(pack, corpus, s, v, w) {
     if (ch === 'ا') {
       const maddah = [prev, cl[k], next].some((c) => has(c, M.madda))
       if (k === 0) add('vasil')
-      else if (has(prev, M.fathatan)) return
-      else if (next && !maddah && (has(next, M.sukun) || has(next, M.shadda) || (next[0] === 'ل' && bare(next)))) add('vasil')
+      else if (has(prev, M.fathatan)) {
+        if (prev[0] === 'ء') add('!hemze-elif') // kaynak: hemzede elif desteği olmaz
+        return
+      }      else if (next && !maddah && (has(next, M.sukun) || has(next, M.shadda) || (next[0] === 'ل' && bare(next)))) add('vasil')
       else if (has(prev, M.fatha) || has(prev, M.dagger)) add('med-elif')
       else if (!next) add('okunmayan-elif')
       else add('!diger')
@@ -92,16 +98,17 @@ export function needs(pack, corpus, s, v, w) {
       else add('!diger')
     } else if (YA.includes(ch)) {
       if (has(prev, M.kasra) || has(prev, M.subscriptAlef)) add('med-ya')
-      else if (has(prev, M.dagger) || has(prev, M.fathatan)) add('ya-elif')
+      else if (has(prev, M.dagger)) add('ya-elif')
+      else if (has(prev, M.fathatan)) add('!ye-tenvin') // geçerken uzamaz; kaynak anlatmaz
       else add('!diger')
     } else if (ch === 'ل' && article && has(next, M.shadda)) add('el-semsi')
     else add('!diger')
   })
   if (article && !lafza) {
-    // وَالَّیْلِ: takının lâmı ile kelimeninki tek şeddeli lâm yazılır.
+    // 81:17:1 gibi yerlerde takının lâmı ile kelimeninki tek şeddeli lâm yazılır.
     const lam = cl.find(([ch]) => ch === 'ل')
     if (/^[وف]?لل/.test(text.replace(/\P{L}/gu, ''))) add('!lil') // elifi yazılmaz; kaynak anlatmaz
-    if (has(lam, M.shadda)) add('el-semsi')
+    if (has(lam, M.shadda)) add('el-semsi').add('!tek-lam')
     if (!out.has('el-semsi')) add('el-kameri')
   }
 
@@ -115,8 +122,8 @@ export function needs(pack, corpus, s, v, w) {
   }
   const tail = end === 'ا' && has(cl.at(-2), M.fathatan) ? cl.at(-2) : last
   const tenvin = [M.fathatan, M.kasratan, M.dammatan].some((m) => tail[1].includes(m) || (YA.includes(end) && has(cl.at(-2), m)))
-  if (w === units.length) {
-    if (!endMarks.includes(M.sukun) && (!bare(last) || tenvin)) add('vakf')
+  if (final) {
+    if (!endMarks.includes(M.sukun)) add('vakf')
     // Çekerle biten kelimede durmayı kaynak ayrıca anlatmaz.
     if (has(last, M.subscriptAlef) || has(last, M.dagger)) add('!vakf')
     return out
