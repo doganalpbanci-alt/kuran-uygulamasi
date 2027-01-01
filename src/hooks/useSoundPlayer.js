@@ -12,6 +12,14 @@ function output() {
   return shared;
 }
 
+/**
+ * Dokunuşun içinde çağrılır: ses daha sonra, başka bir sesin ardından
+ * çalınacaksa telefon çıkışı şimdiden açsın.
+ */
+export const unlockSound = () => {
+  output().resume().catch(() => {});
+};
+
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /**

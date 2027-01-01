@@ -34,7 +34,7 @@ const isRecord = (d) =>
   isObject(d) && (d.main === null || typeof d.main === "string") && isObject(d.own) &&
   isObject(d.files) && Object.values(d.files).every(isFile) &&
   isObject(d.rows) && Object.entries(d.rows).every(([n, r]) => n >= 1 && n <= ROW_COUNT && isRow(r)) &&
-  isObject(d.refused);
+  isObject(d.refused) && Object.values(d.refused).every(Array.isArray);
 
 /**
  * Kayıt: { status: "ok" | "newer" | "damaged", data }. "newer" daha yeni
@@ -130,9 +130,14 @@ async function restore(id, samples, data) {
   return rows.length;
 }
 
+// Bu kadar az ses, bütün listenin değil tek satırın kaydıdır.
+const ONE_ROW = 10;
+
 /**
  * Hoca kaydını açar, böler ve saklar. `row` verilirse dosya yalnızca o
  * satırındır. Daha önce yüklenmiş dosya tanınır: sınırlar ve onaylar geri gelir.
+ * Kimlik dosyanın özetidir; tek satırlık dosyada sonuna satır eklenir, yoksa
+ * aynı dosyanın iki ayrı kullanımı birbirinin kaydını bozardı.
  * Sonuç: { id, restored: geri gelen onaylı satır sayısı, known }
  */
 export async function importFile(file, row = null) {
@@ -144,7 +149,7 @@ export async function importFile(file, row = null) {
   } catch {
     throw new SoundError("Dosya açılamadı. Yeniden seçmeyi dene.");
   }
-  const id = await digest(bytes);
+  const hash = await digest(bytes);
   let samples;
   try {
     samples = await decode(bytes);
@@ -154,8 +159,12 @@ export async function importFile(file, row = null) {
   if (lengthOf(samples) > MAX_MINUTES * 60_000) throw new SoundError("Kayıt çok uzun (en çok 40 dakika).");
 
   const before = loadSounds().data;
-  const known = before.files[id] !== undefined && (row === null || before.files[id].only === row);
-  const sounds = known ? null : findSounds(samples, RATE);
+  const sounds = findSounds(samples, RATE);
+  // Yedekten dönen kullanıcı, tek satırlık dosyayı ana düğmeden de seçebilir.
+  const own = Object.keys(before.files).find((x) => x.startsWith(`${hash}.`));
+  const id =
+    row !== null ? `${hash}.${row}` : !before.files[hash] && own && sounds.length <= ONE_ROW ? own : hash;
+  const known = before.files[id] !== undefined;
   if (!known && !sounds.length) {
     throw new SoundError("Kayıtta ses ile sessizlik ayırt edilemedi: boş ya da çok gürültülü olabilir.");
   }
@@ -198,20 +207,22 @@ export function rowView(data, row) {
   const file = id && data.files[id];
   if (!file) return null;
   const view = readRows(file)[row];
-  const refused = data.refused[row] === id;
+  const refused = Boolean(data.refused[row]?.includes(id));
   return { id, file, ...view, refused, state: refused ? "eksik" : view.state };
 }
 
-/** Dosyanın ses listesini ya da satır başlangıçlarını değiştirir. */
+/** Dosyanın ses listesini ya da satır başlangıçlarını değiştirir. Onaylanmış kesimler değişmez. */
 export const editFile = (id, edit) =>
   change((d) => (d.files[id] ? { ...d, files: { ...d.files, [id]: edit(d.files[id]) } } : d));
 
-/** Satırın kendi dosyasından vazgeçer; asıl kayda dönülür. */
+/** Satırın kendi dosyasından, varsa ondan verilmiş onayla birlikte vazgeçer; asıl kayda dönülür. */
 export async function dropOwnFile(row) {
   change((d) => {
     const own = { ...d.own };
+    const rows = { ...d.rows };
+    if (rows[row]?.file === own[row]) delete rows[row];
     delete own[row];
-    return { ...d, own };
+    return { ...d, own, rows };
   });
   await prune();
   return loadSounds().data;
@@ -240,8 +251,7 @@ export async function approveRow(row, by, day) {
     // Duyulan numaralar satırların yerini de kesinleştirir; sonraki satırlar buradan sayılır.
     const starts = { ...file.starts, [row]: view.first };
     if (by === "ben" && view.next) starts[row + 1] = view.first + 5;
-    const refused = { ...d.refused };
-    delete refused[row];
+    const refused = { ...d.refused, [row]: (d.refused[row] ?? []).filter((x) => x !== view.id) };
     return {
       ...d,
       refused,
@@ -261,19 +271,23 @@ export async function rejectRow(row, byTeacher = false) {
   change((d) => {
     const rows = { ...d.rows };
     delete rows[row];
-    return { ...d, rows, refused: byTeacher ? { ...d.refused, [row]: fileOfRow(d, row) } : d.refused };
+    const list = [...new Set([...(d.refused[row] ?? []), fileOfRow(d, row)])];
+    return { ...d, rows, refused: byTeacher ? { ...d.refused, [row]: list } : d.refused };
   });
   await db.remove("clips", ...rowItems(row)).catch(() => {});
   await prune();
   return loadSounds().data;
 }
 
-/** Hocanın bütün kayıtlarını, sınırları ve onayları siler. */
+/**
+ * Hocanın bütün kayıtlarını, sınırları ve onayları siler. Önce ses silinir:
+ * yarıda kalırsa silme düğmesi ekranda durur.
+ */
 export async function deleteTeacherSounds() {
-  change(empty);
   closeFile();
   await db.clear("clips");
   await db.clear("files");
+  change(empty);
   return loadSounds().data;
 }
 
@@ -297,19 +311,22 @@ export async function teacherClip(id) {
   return clip && clip.file === approval.file && sameCut(clip.cut, approval.cut) ? clip.wav : null;
 }
 
-/** Derste ses çalınabilecek ögeler ve bu cihazda sesi bulunmayan onaylı satırlar. */
+/**
+ * ready: derste sesi çalınabilecek ögeler; missing: onaylı ama sesi bu cihazda
+ * bulunmayan (ya da başka kesimden kalmış) satırlar; stored: cihazda hoca sesi var mı?
+ */
 export async function teacherStatus() {
   const { data } = loadSounds();
-  const stored = new Set(await db.keys("clips").catch(() => []));
   const ready = new Set();
   const missing = [];
   for (const row of Object.keys(data.rows).map(Number)) {
     const ids = rowItems(row);
-    if (ids.every((id) => stored.has(id))) ids.forEach((id) => ready.add(id));
+    const clips = await Promise.all(ids.map((id) => teacherClip(id)));
+    if (clips.every(Boolean)) ids.forEach((id) => ready.add(id));
     else missing.push(row);
   }
-  const files = new Set(await db.keys("files").catch(() => []));
-  return { data, ready, missing, hasFile: (id) => files.has(id) };
+  const keys = await Promise.all(["files", "clips"].map((s) => db.keys(s).catch(() => [])));
+  return { ready, missing, stored: keys.some((k) => k.length > 0) };
 }
 
 /** Kullanıcının kendi kaydı: öge başına yalnızca sonuncusu tutulur. */

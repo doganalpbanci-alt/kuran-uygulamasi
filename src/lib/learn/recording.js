@@ -18,20 +18,25 @@ const MESSAGES = {
 export async function startRecording() {
   let stream;
   let recorder;
-  const release = () => stream?.getTracks().forEach((t) => t.stop());
   const session = navigator.audioSession;
+  const before = session?.type;
+  const release = () => {
+    stream?.getTracks().forEach((t) => t.stop());
+    if (session) session.type = before;
+  };
+  const parts = [];
+  let ended;
   try {
     if (session) session.type = "play-and-record";
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     recorder = new MediaRecorder(stream);
+    recorder.addEventListener("dataavailable", (e) => parts.push(e.data));
+    ended = new Promise((done) => recorder.addEventListener("stop", done));
+    recorder.start();
   } catch (err) {
     release();
     throw new SoundError(MESSAGES[err?.name] ?? "Kayıt başlatılamadı. Derse kayıtsız devam edebilirsin.");
   }
-  const parts = [];
-  recorder.addEventListener("dataavailable", (e) => parts.push(e.data));
-  const ended = new Promise((done) => recorder.addEventListener("stop", done));
-  recorder.start();
   const finish = async () => {
     if (recorder.state !== "inactive") recorder.stop();
     await ended;

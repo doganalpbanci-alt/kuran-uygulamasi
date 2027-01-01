@@ -3,7 +3,7 @@ import { wordClip } from "../lib/learn/audio";
 import { MAX_SECONDS, canRecord, startRecording } from "../lib/learn/recording";
 import { SoundError, deleteTake, getTake, saveTake, teacherClip } from "../lib/learn/sounds";
 import { useClipPlayer } from "../hooks/useClipPlayer";
-import { useSoundPlayer } from "../hooks/useSoundPlayer";
+import { unlockSound, useSoundPlayer } from "../hooks/useSoundPlayer";
 import { Arabic } from "./LearnText";
 
 const PRIMARY =
@@ -58,13 +58,15 @@ export default function RecordDialog({ item, text, onSent, onClose }) {
   const compare = async (mine = take) => {
     setMessage(null);
     reciter.stop();
+    const play = async (list) => {
+      if ((await sounds.play(list, 600)) === "failed" && !closed.current) {
+        setMessage({ error: true, text: "Ses çalınamadı. Yeniden dokun." });
+      }
+    };
     if (model && isWord) {
-      reciter.play(model, () => sounds.play([mine]));
-      return;
-    }
-    if ((await sounds.play(model ? [model, mine] : [mine], 600)) === "failed") {
-      setMessage({ error: true, text: "Ses çalınamadı. Yeniden dokun." });
-    }
+      unlockSound();
+      reciter.play(model, () => play([mine]));
+    } else await play(model ? [model, mine] : [mine]);
   };
 
   const finish = async () => {
@@ -99,6 +101,7 @@ export default function RecordDialog({ item, text, onSent, onClose }) {
     setMessage(null);
     setOfferFile(false);
     setState("aciliyor");
+    unlockSound();
     try {
       const started = await startRecording();
       if (closed.current) return started.cancel();
@@ -107,7 +110,7 @@ export default function RecordDialog({ item, text, onSent, onClose }) {
     } catch (err) {
       if (closed.current) return;
       setState("bos");
-      setMessage({ error: true, text: err.message });
+      setMessage({ error: true, text: err instanceof SoundError ? err.message : "Kayıt başlatılamadı." });
     }
   };
 

@@ -18,7 +18,7 @@ const OUTLINE =
 const NOTE = "text-center text-sm text-ink-700/70 dark:text-cream-200/70";
 
 /** Kâri kaydını çalan düğme. Ses yoksa ya da çalınamıyorsa nedenini yazar. */
-function ListenButton({ load, label }) {
+function ListenButton({ load, label, quiet = false }) {
   const { play, stop, playing, problem } = useClipPlayer();
   const [clip, setClip] = useState(undefined); // undefined: aranıyor, null: yok
   const [unread, setUnread] = useState(false);
@@ -44,6 +44,11 @@ function ListenButton({ load, label }) {
     // Her adım kendi bileşenini kurar; `load` adım boyunca değişmez.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
+
+  // Kayıt penceresi açıkken kâri çalmaz; yoksa kullanıcının kaydına karışırdı.
+  useEffect(() => {
+    if (quiet) stop();
+  }, [quiet, stop]);
 
   const message = unread
     ? "Ses bilgisi bu cihazda yok. İnternete bağlanınca dinleyebilirsin; dersi sessiz sürdürebilirsin."
@@ -201,8 +206,8 @@ function Choice({ open, item, step, options, feedback, hasSound, elapsed, onAnsw
 
   // Yanıt süresi sesin bitiminden ölçülür: dinlemek yavaşlık sayılmasın.
   useEffect(() => {
-    if (sound.heard) heardAt.current = elapsed();
-  }, [sound.heard, elapsed]);
+    if (sound.heard || sound.failed) heardAt.current = elapsed();
+  }, [sound.heard, sound.failed, elapsed]);
 
   return (
     <>
@@ -276,7 +281,7 @@ const RATINGS = [
   [REMEMBERED, "✓", "Okudum"],
 ];
 
-function Word({ pack, item, onRate, onRecord, locked }) {
+function Word({ pack, item, recording, onRate, onRecord, locked }) {
   const { surah, verse } = parseRef(item.ref);
   return (
     <>
@@ -285,7 +290,7 @@ function Word({ pack, item, onRate, onRecord, locked }) {
         <Arabic>{wordText(pack, item.ref)}</Arabic>
         <p className={NOTE}>{placeName(surah, verse)}</p>
       </div>
-      <ListenButton load={() => wordClip(item.ref)} label="Dinle" />
+      <ListenButton load={() => wordClip(item.ref)} label="Dinle" quiet={recording} />
       <div className="mt-2">
         <RecordButton locked={locked} onRecord={onRecord} />
       </div>
@@ -376,7 +381,7 @@ export default function LearnStep({
       {step.k === "tanit" ? (
         <Intro {...shared} content={content} onDone={onDone} />
       ) : item.type === "kelime" ? (
-        <Word {...shared} pack={pack} onRate={(rating) => onDone({ rating, ms: ms() })} />
+        <Word {...shared} pack={pack} recording={recording} onRate={(rating) => onDone({ rating, ms: ms() })} />
       ) : (
         <Choice
           {...shared}

@@ -129,7 +129,7 @@ Arapça bilmeyen dinleyici bunu fark edemez; yalnızca hoca onayı yakalar.
 
 **Saklama:** Onaylanan dört ses dosyadan kesilip WAV olarak `quran-app-sounds` IndexedDB'sinde durur (`files` asıl dosya,
 `clips` onaylı parçalar, `takes` kullanıcının öge başına son kaydı). Parça, onaylanan dosya ve aralıkla aynı değilse
-çalınmaz. Sesler yedeğe girmez ve hiçbir isteğe konmaz (`tests/e2e/learn-sounds.spec.js` bütün istekleri denetler).
+çalınmaz. Yeni kayıt yüklenince satırlar yeniden onay bekler; o zamana kadar derste önceki onaylı parça çalar. Sesler yedeğe girmez ve hiçbir isteğe konmaz (`tests/e2e/learn-sounds.spec.js` bütün istekleri denetler).
 "Hocaya gönder" kullanıcının kendi kaydını telefonun paylaş menüsüne verir.
 
 **Kelime** sesi kâri kaydındandır; kesimlerin denetimi `docs/MUFREDAT.md` → Sesler.
@@ -156,10 +156,10 @@ Gün sayıları 1970-01-01'den bu yana yerel takvim günüdür:
 
 | Alan | Anlamı |
 |---|---|
-| `main`, `own[satır]` | Asıl kaydın ve tek satırlık dosyaların SHA-256 özeti |
-| `files[özet]` | `ms` uzunluk; `only` satır ya da null; `sounds` [başlangıç, bitiş, içteki duraklama] ms; `starts` satır → ses sırası; `dropped` yok sayılan sesler; `checked` tek tek dinlenmiş satırlar |
-| `rows[satır]` | Onay: `file` özet, `cut` dört sesin kesim aralığı, `by` ben/hoca, `day` gün |
-| `refused[satır]` | Hocanın yanlış bulduğu satırın dosyası |
+| `main`, `own[satır]` | Asıl kaydın ve tek satırlık dosyaların kimliği: SHA-256 özeti; tek satırlıkta `özet.satır` |
+| `files[kimlik]` | `ms` uzunluk; `only` satır ya da null; `sounds` [başlangıç, bitiş, içteki duraklama] ms; `starts` satır → ses sırası; `dropped` yok sayılan sesler; `checked` tek tek dinlenmiş satırlar |
+| `rows[satır]` | Onay: `file` kimlik, `cut` dört sesin kesim aralığı, `by` ben/hoca, `day` gün |
+| `refused[satır]` | Hocanın bu satır için yanlış bulduğu dosyaların listesi |
 
 Aynı dosya yeniden yüklenince özetinden tanınır, onaylı satırlar aynı aralıklardan kesilir.
 

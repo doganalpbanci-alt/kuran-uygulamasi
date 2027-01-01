@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { requestPersistence } from "../lib/backup";
 import { dayOf } from "../lib/learn/schedule";
 import {
-  RATE, SoundError, approveRow, closeFile, countTakes, deleteTakes, deleteTeacherSounds, dropOwnFile, editFile,
+  RATE, SoundError, approveRow, closeFile, countTakes, deleteTakes, deleteTeacherSounds, dropOwnFile, editFile, fileOfRow,
   importFile, loadSounds, openFile, rejectRow, rowView, teacherStatus,
 } from "../lib/learn/sounds";
 import { ROW_COUNT, ROW_NUMBERS, cutRange, cutWav, edits, quietestPoint, rowItems } from "../lib/learn/teacher";
@@ -31,7 +31,8 @@ const rowTexts = (row) =>
 const errorText = (err) => (err instanceof SoundError ? err.message : "Bir sorun oluştu. Yeniden dene.");
 
 const stateOf = (data, row, missing = []) => {
-  if (data.rows[row]) return missing.includes(row) ? "sessiz" : "onayli";
+  // Onay başka kayıttansa (yeni kayıt yüklendi) satır yeniden kontrol bekler.
+  if (data.rows[row]?.file === fileOfRow(data, row)) return missing.includes(row) ? "sessiz" : "onayli";
   const view = rowView(data, row);
   return !view || view.state === "eksik" ? "eksik" : "bekliyor";
 };
@@ -40,6 +41,12 @@ const STATES = {
   sessiz: ["⌀", "onaylı ama sesi bu cihazda yok"],
   bekliyor: ["?", "kontrol bekliyor"],
   eksik: ["!", "eksik"],
+};
+/** Hocanın bu kayıtta henüz bakmadığı, yeri kesin satır. */
+const teacherPending = (data, row) => {
+  const view = rowView(data, row);
+  const approval = data.rows[row];
+  return Boolean(view) && view.state !== "eksik" && !(approval?.by === "hoca" && approval.file === view.id);
 };
 const nextWaiting = (data, from = 0) =>
   [...ROW_NUMBERS.slice(from), ...ROW_NUMBERS.slice(0, from)].find((n) => stateOf(data, n) === "bekliyor") ?? null;
@@ -70,13 +77,13 @@ function FileButton({ label, busy, onFile, name, primary }) {
 /** Bir satırın dinlenip onaylanması. */
 function RowCheck({ data, row, byTeacher, onApproved, onRejected, onFix }) {
   const view = rowView(data, row);
-  const approval = data.rows[row];
+  const approval = data.rows[row]?.file === view.id ? data.rows[row] : null;
   const { play, stop, playing } = useSoundPlayer();
   const [samples, setSamples] = useState(undefined);
   const [heard, setHeard] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const hasNext = Boolean(view?.next);
+  const hasNext = Boolean(view.next);
 
   const listen = async (from = samples) => {
     setError(null);
@@ -116,6 +123,8 @@ function RowCheck({ data, row, byTeacher, onApproved, onRejected, onFix }) {
   const approve = () =>
     act(async () => onApproved(await approveRow(row, byTeacher ? "hoca" : "ben", dayOf(new Date()))));
   const reject = () => act(async () => onRejected(await rejectRow(row, byTeacher)));
+  // "Hayır" denen satırın onayı hemen kalkar; düzeltme yarıda kalsa da derste çalınmaz.
+  const fix = () => act(async () => onFix(approval ? await rejectRow(row) : data));
 
   const status =
     playing === 0 ? "Numara söyleniyor" : playing === 5 ? "Sonraki numara söyleniyor" : playing > 0 ? `${playing}. ses` : "";
@@ -125,6 +134,9 @@ function RowCheck({ data, row, byTeacher, onApproved, onRejected, onFix }) {
       <h2 className="text-lg font-semibold text-ink-900 dark:text-cream-100">Satır {row}</h2>
       {approval && (
         <p className={`mt-1 ${NOTE}`}>{approval.by === "hoca" ? "Hoca onayladı." : "Sen onayladın."}</p>
+      )}
+      {!approval && data.rows[row] && (
+        <p className={`mt-1 ${NOTE}`}>Bu kaydı onaylayana kadar derste önceki kayıttan onaylanan ses çalar.</p>
       )}
       <div className="mt-2 grid grid-cols-4 gap-2">
         {rowTexts(row).map((text, i) => (
@@ -168,7 +180,7 @@ function RowCheck({ data, row, byTeacher, onApproved, onRejected, onFix }) {
           <button type="button" disabled={!heard || busy} onClick={approve} className={PRIMARY}>
             {byTeacher ? "Evet, doğru" : `Evet, ${row}`}
           </button>
-          <button type="button" disabled={!samples || busy} onClick={byTeacher ? reject : onFix} className={OUTLINE}>
+          <button type="button" disabled={!samples || busy} onClick={byTeacher ? reject : fix} className={OUTLINE}>
             {byTeacher ? "Hayır, kullanılmasın" : "Hayır, düzelt"}
           </button>
           {approval && !byTeacher && (
@@ -368,6 +380,15 @@ function RowFix({ data, row, onData, onCheck, onFile, busy }) {
           </button>
         )}
         {upload}
+        {data.rows[row] && (
+          <button
+            type="button"
+            onClick={() => rejectRow(row).then(onData, (err) => setError(errorText(err)))}
+            className={OUTLINE}
+          >
+            Derste çalan sesin onayını kaldır
+          </button>
+        )}
         {isOwn && data.main && (
           <button
             type="button"
@@ -386,7 +407,8 @@ function RowFix({ data, row, onData, onCheck, onFile, busy }) {
 /** Ayarlar → Öğren sesleri: hoca kaydını yükleme, bölme, onaylama ve silme. */
 export default function LearnSoundsScreen({ onBack }) {
   const [{ status, data }, setRecord] = useState(loadSounds);
-  const [missing, setMissing] = useState([]);
+  const [{ missing, stored }, setDevice] = useState({ missing: [], stored: false });
+  const [loads, setLoads] = useState(0); // aynı dosya yeniden yüklenince ekran sesi baştan açsın
   const [takes, setTakes] = useState(0);
   const [view, setView] = useState(null); // null: liste, { row, fix }
   const [byTeacher, setByTeacher] = useState(false);
@@ -398,7 +420,7 @@ export default function LearnSoundsScreen({ onBack }) {
 
   useEffect(() => {
     let cancelled = false;
-    teacherStatus().then((s) => !cancelled && setMissing(s.missing));
+    teacherStatus().then((s) => !cancelled && setDevice(s));
     countTakes().then((n) => !cancelled && setTakes(n));
     return () => {
       cancelled = true;
@@ -420,6 +442,7 @@ export default function LearnSoundsScreen({ onBack }) {
       const { id, known, restored } = await importFile(file, row);
       const next = loadSounds().data;
       setData(next);
+      setLoads((n) => n + 1);
       const loaded = next.files[id];
       const found = loaded.sounds.length;
       if (loaded.only !== null) setView({ row: loaded.only, fix: rowView(next, loaded.only).state === "eksik" });
@@ -454,18 +477,19 @@ export default function LearnSoundsScreen({ onBack }) {
 
   const states = ROW_NUMBERS.map((n) => stateOf(data, n, missing));
   const total = (name) => states.filter((s) => s === name).length;
+  const canDelete = stored || status === "damaged";
   const hasAny = data.main !== null || Object.keys(data.rows).length > 0 || Object.keys(data.own).length > 0;
   // Hoca yerleri kesin olan bütün satırlara bakar, senin onayladıklarına da.
-  const teacherNext = (from = 0) =>
-    [...ROW_NUMBERS.slice(from), ...ROW_NUMBERS.slice(0, from)].find(
-      (n) => data.rows[n]?.by !== "hoca" && rowView(data, n) && rowView(data, n).state !== "eksik",
+  const teacherNext = () =>
+    ROW_NUMBERS.find(
+      (n) => teacherPending(data, n),
     ) ?? null;
   const following = byTeacher ? teacherNext() : nextWaiting(data);
 
   const advance = (next, row) => {
     setData(next);
     const later = byTeacher
-      ? (ROW_NUMBERS.slice(row).find((n) => next.rows[n]?.by !== "hoca" && rowView(next, n)?.at && rowView(next, n).state !== "eksik") ?? null)
+      ? (ROW_NUMBERS.slice(row).find((n) => teacherPending(next, n)) ?? null)
       : nextWaiting(next, row);
     if (later === null) open(null);
     else open({ row: later, fix: false });
@@ -497,7 +521,7 @@ export default function LearnSoundsScreen({ onBack }) {
       {view ? (
         view.fix ? (
           <RowFix
-            key={`fix-${view.row}-${data.own[view.row] ?? ""}`}
+            key={`fix-${view.row}-${loads}`}
             data={data}
             row={view.row}
             busy={busy}
@@ -507,13 +531,16 @@ export default function LearnSoundsScreen({ onBack }) {
           />
         ) : (
           <RowCheck
-            key={`check-${view.row}-${data.own[view.row] ?? ""}-${byTeacher}`}
+            key={`check-${view.row}-${loads}-${byTeacher}`}
             data={data}
             row={view.row}
             byTeacher={byTeacher}
             onApproved={(next) => advance(next, view.row)}
             onRejected={(next) => (byTeacher ? advance(next, view.row) : (setData(next), open(null)))}
-            onFix={() => open({ row: view.row, fix: true })}
+            onFix={(next) => {
+              setData(next);
+              open({ row: view.row, fix: true });
+            }}
           />
         )
       ) : (
@@ -608,7 +635,7 @@ export default function LearnSoundsScreen({ onBack }) {
                 primary={!hasAny}
                 onFile={(f) => load(f)}
               />
-              {hasAny && (
+              {(hasAny || canDelete) && (
                 <button type="button" onClick={() => setConfirming("hoca")} className={OUTLINE}>
                   Hoca kaydını sil
                 </button>

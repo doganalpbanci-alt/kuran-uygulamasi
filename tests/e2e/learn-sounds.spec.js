@@ -182,7 +182,9 @@ test('sınırlar ve onaylar yedeğe girer, ses girmez; aynı dosya yeni cihazda 
   await expect(fresh.getByRole('button', { name: 'Satır 23, onaylı ama sesi bu cihazda yok' })).toBeVisible()
   // Başka kayıt eski onayları getirmez.
   await load(fresh, wavOf(plan({ ...SHAPE, seed: 9 })))
-  await expect(fresh.getByRole('button', { name: 'Satır 23, onaylı ama sesi bu cihazda yok' })).toBeVisible()
+  await expect(fresh.getByText('Kayıt bölündü')).toBeVisible()
+  await expect(fresh.getByRole('button', { name: 'Satır 23, kontrol bekliyor' })).toBeVisible()
+  await expect(fresh.getByText('Onayladığın 1 satırın sesi bu cihazda yok')).toBeVisible()
   await load(fresh)
   await expect(fresh.getByText('sınırlar ve 1 satırın onayı geri geldi')).toBeVisible()
   await expect(fresh.getByRole('button', { name: 'Satır 23, onaylı', exact: true })).toBeVisible()
@@ -262,6 +264,80 @@ test('hoca yanlış bulduğu satırı kapatır; kullanıcı onu yeniden açamaz;
     }
   }))
   expect(left).toEqual([0, 0])
+})
+
+test('dosya ya da karar değişince eski onay yanlış sesi açık tutmaz', async ({ page }) => {
+  test.setTimeout(60_000)
+  const row = (n, state) => page.getByRole('button', { name: `Satır ${n}, ${state}`, exact: true })
+  const rows = async () => JSON.parse((await records(page))['quran-app:learn-sounds']).rows
+  await begin(page)
+  await openSounds(page)
+  await load(page)
+  await approve(page, 3)
+  await back(page, '← Satırlar')
+
+  // Asıl kayıt yanlışlıkla tek satırın dosyası olarak da seçilirse öbür satırlar bozulmaz.
+  await row(5, 'kontrol bekliyor').click()
+  await page.getByRole('button', { name: 'Hayır, düzelt' }).click()
+  await page.getByLabel('5. satırın dosyasını seç').setInputFiles(fileOf(GOOD))
+  await expect(page.getByText('Dosyada 140 ses bulundu; tam beş olmalı')).toBeVisible()
+  await back(page, '← Satırlar')
+  await expect(row(5, 'eksik')).toBeVisible()
+  await expect(row(3, 'onaylı')).toBeVisible()
+  await expect(row(6, 'kontrol bekliyor')).toBeVisible()
+
+  // Hoca hem asıl kaydı hem ayrı dosyayı yanlış bulur: dosyadan vazgeçmek satırı yeniden açmaz.
+  await page.getByRole('button', { name: 'Hocam' }).click()
+  const refuse = async () => {
+    await page.getByRole('button', { name: 'Hayır, kullanılmasın' }).click()
+    await back(page, '← Satırlar')
+  }
+  await row(7, 'kontrol bekliyor').click()
+  await refuse()
+  await row(7, 'eksik').click()
+  await expect(page.getByText('Dört ses, yukarıda yazılanlarla')).toBeVisible()
+  await back(page, '← Satırlar')
+  await page.getByRole('button', { name: 'Ben', exact: true }).click()
+  await row(7, 'eksik').click()
+  await page.getByLabel('7. satırın dosyasını seç').setInputFiles(fileOf(wavOf(plan(SHAPE).slice(30, 35)), 'yedi.wav'))
+  await back(page, '← Satırlar')
+  await page.getByRole('button', { name: 'Hocam' }).click()
+  await row(7, 'kontrol bekliyor').click()
+  await refuse()
+  await page.getByRole('button', { name: 'Ben', exact: true }).click()
+  await row(7, 'eksik').click()
+  await page.getByRole('button', { name: 'Ayrı dosyadan vazgeç' }).click()
+  await expect(page.getByText('Hoca bu satırın sesini doğru bulmadı')).toBeVisible()
+  await back(page, '← Satırlar')
+
+  // Onaylı satıra "hayır" denince onay hemen kalkar.
+  await row(3, 'onaylı').click()
+  await expect(page.getByText('Sen onayladın.')).toBeVisible()
+  await page.getByRole('button', { name: 'Hayır, düzelt' }).click()
+  await expect(page.getByRole('heading', { name: 'Satır 3: elle düzelt' })).toBeVisible()
+  expect(await rows()).toEqual({})
+  await page.getByRole('button', { name: 'Dinleyip onayla' }).click()
+  await page.getByRole('button', { name: 'Evet, 3', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Satır 4', exact: true })).toBeVisible()
+  await back(page, '← Satırlar')
+
+  // Yeni kayıt yüklenince satır yeniden onay bekler.
+  await load(page, wavOf(plan({ ...SHAPE, seed: 9 })))
+  await expect(row(3, 'kontrol bekliyor')).toBeVisible()
+  await row(3, 'kontrol bekliyor').click()
+  await expect(page.getByText('derste önceki kayıttan onaylanan ses çalar')).toBeVisible()
+  await back(page, '← Satırlar')
+
+  // Bilgi bozulsa da cihazdaki ses silinebilir.
+  await page.evaluate(() => localStorage.setItem('quran-app:learn-sounds', '{"v":1,'))
+  await back(page)
+  await page.getByRole('button', { name: 'Öğren seslerini aç' }).click()
+  await expect(page.getByRole('alert')).toContainText('bilgisi okunamadı')
+  await page.getByRole('button', { name: 'Hoca kaydını sil' }).click()
+  await page.getByRole('button', { name: 'Sil', exact: true }).click()
+  await expect(page.getByText('Kayıtlar silindi.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hoca kaydını sil' })).toHaveCount(0)
+  expect(Object.keys(await records(page)).filter((k) => k.includes('bozuk'))).toHaveLength(1)
 })
 
 test('ses olmayan ve gürültülü dosya reddedilir; yüklü kayıt değişmez', async ({ page }) => {
