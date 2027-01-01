@@ -118,7 +118,7 @@ için bağımsız aramayla (mümkün olduğunda iki farklı kaynaktan) çapraz
 doğrulandı. Derecesi incelenen öğelerde `grade`/`gradeNote` ekranda yazar.
 **Rıza Duası**'nın "…ve rasûlâ" ile biten hâli incelenen hadislerde birebir
 geçmediği için "nebiyyen" ile biten lafız kullanılır; derecesi tartışmalı
-olarak işaretlidir. İşlerin kolaylaşması (İbn Hibbân, es-Sahîh IX/311) ve
+olarak işaretlidir. İşlerin kolaylaşması (İbn Hibbân, es-Sahîh 974) ve
 sıkıntı-borç (Buhârî, De'avât 35) duaları sahih olarak doğrulandı.
 
 ## Kur'an tabanlı öğeler ve sekme

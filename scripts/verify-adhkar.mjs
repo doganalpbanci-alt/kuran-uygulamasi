@@ -20,7 +20,7 @@ const SOURCES = {
   'korunma-duasi': ['abudawud/5088', 'tirmidhi/3388'],
   'hayy-kayyum-duasi': ['hisn'],
   'fitrat-duasi': ['hisn'],
-  'tam-kelimelerle-siginma': ['muslim/6880', 'tirmidhi/3604'],
+  'tam-kelimelerle-siginma': ['muslim/6880'],
   'cuveyriye-tesbihi': ['muslim/6913'],
   'kelime-i-tevhid': ['abudawud/5077'],
   'subhanallahi-ve-bihamdihi': ['muslim/6843'],

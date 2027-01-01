@@ -20,6 +20,12 @@ ve tekrar sayısını, `items` metni, kaynağı ve dereceyi taşır). Araştırm
   harekeli Arapçadan çevrildi. Uygulamanın yazımına uyarlandı.
 - **Müslim 2723 sabah lafzı:** Müslim, sabah için "aynısını 'asbahnâ' diye söylerdi" der; "bu günün hayrını"
   diye süren tam metin Hısnu'l-Müslim'dedir (77).
+- **"Allahümme bike" duasının sonu:** rivayetler "nüşûr" ile "masîr"i farklı vakitlere koyar (Ebû Dâvûd 5068,
+  Tirmizî 3391, İbn Mâce 3868). Uygulama Buhârî'nin el-Edebü'l-müfred'indeki (1199) tam lafzı kullanır:
+  sabah "nüşûr", akşam "masîr".
+- **Bab numaraları:** Ebû Dâvûd'un sabah duaları babı bazı baskılarda 101, Diyanet'in kaynağında 110'dur;
+  hepsinde 101 yazılır. Kesin yer için parantezdeki hadis numarasına bakılır. Tirmizî 3604, alt numaralı
+  birkaç hadistir; buradaki ikincisidir.
 - **Fıtrat duası:** rivayet akşamı da anar, ama akşam için ayrı bir lafız nakletmez. Bu yüzden yalnızca sabahtadır.
 
 ## Bilerek eklenmeyenler
@@ -38,6 +44,9 @@ ve tekrar sayısını, `items` metni, kaynağı ve dereceyi taşır). Araştırm
 - Korunma, afiyet ve rıza duaları yalnızca "Sabah" görünüyordu; rivayetler sabah ve akşamdır.
 - Âyetü'l-Kürsî'nin sabah okunuşu eksikti. İhlâs-Felâk-Nâs'ın kaynağı uykudan önceki hadisti; sabah-akşam hadisi eklendi.
 - Haşr'ın son üç âyeti sahih listesinde derecesiz duruyor ve "namaz sonrası" deniyordu; hadis sabah ve akşam der.
+- Sıkıntı ve borç duası "Sabah ve gece" görünüyordu; Buhârî vakit belirtmez, "çokça okurdu" der.
+- İşlerin kolaylaşması duasının İbn Hibbân'daki yeri IX/311 yazılıydı; doğrusu III/255, 974'tür. Yatış duasının
+  metni Buhârî'nin 7. babındaki değil, 6324 numaralı hadistekidir.
 - Rıza duasının fazileti Tirmizî'de olmayan "kıyamet günü" sözünü taşıyordu; bu söz İbn Mâce ve Ahmed'dedir.
 
 ## Kayıt
