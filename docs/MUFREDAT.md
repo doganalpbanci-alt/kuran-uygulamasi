@@ -229,18 +229,20 @@ Kaynakta anlatımı bulunmayan ya da tek kaynağa dayanan yerler. Hepsi kontrol 
 - Kelime, ayet içinde okunduğu için komşusuna göre değişebilir. Sonu değişen kelimeler (ihfâ, idğam, kısalan uzatma, ayet
   sonunda durma) ilgili kuraldan önce örnek seçilmedi.
 - Cezimli ق ط ب ج د kâri kaydında hafif sıçrayarak duyulur (kalkale, Tecvidli s. 39). Öğretimi 10. oturumdadır; cezim
-  dersinden başlayarak örneklerde geçer, 06'da "kâriyi taklit et" notu konmalıdır.
+  dersinden başlayarak örneklerde geçer; o kelimelerde "bu sesi kâriden dinleyip aynısını yap" notu çıkar.
 
-### Kelime kesimlerinin denetimi (1. basamak)
-`node scripts/check-word-audio.mjs --yaz`, 56 kelimenin 12 kârideki 670 kesimini iki ölçütle denetler:
+### Kelime kesimlerinin denetimi (1. ve 2. basamak)
+`node scripts/check-word-audio.mjs --yaz`, 446 kelimenin 12 kârideki kesimlerini iki ölçütle denetler:
 - **Kayma:** Aynı ayetin kârileri tınıya göre hizalanır; sınır, öbür kârilerin gösterdiği yerden 150 ms'den uzaksa
-  şüphelidir. Kesimlerin ortanca kayması 20 ms, %90'ı en çok 130 ms. Zamanlar bilerek 250 ms kaydırılınca 670 kesimin
-  tamamı yakalandı.
+  şüphelidir. Kesimlerin ortanca kayması 20 ms, %90'ı en çok 140 ms. 1. basamakta zamanlar bilerek 250 ms kaydırılınca
+  670 kesimin tamamı yakalandı.
 - **Enerji:** Sınırda ses, kelimenin en yüksek düzeyinin en az 6 dB altına inmiyorsa komşu kelimenin sesi duyulabilir.
 
-Sonuç: 269 kesim şüpheli (kayma 94, baş 77, son 152; bir kesim birden çok nedene girebilir). Liste `src/data/kelime-ses.json`'dadır; ders bu
-kesimleri çalmaz, güvenilir kesimi olan ilk kâriye geçer. Her kelimenin en az bir güvenilir kesimi var; en azı 80:42:2 ve
-80:1:1 (birer kâri). Denetim makineyledir, kulakla dinlenmedi.
+İlk çalıştırmada 5338 kesimin 2133'ü şüpheli çıktı (kayma 854, baş 791, son 877; bir kesim birden çok nedene girebilir).
+2. basamakta hiç güvenilir kesimi olmayan 7 kelime, aynı kuralın başka kelimeleriyle değiştirildi (107:5:2 → 2:6:7, 2:201:13 → 11:25:2,
+2:152:4 → 2:202:7, 7:52:6 → 36:79:9, 7:65:2 → 19:50:8, 2:13:6 → 10:97:4, 7:129:12 → 19:70:6). Liste `src/data/kelime-ses.json`'dadır; ders
+şüpheli kesimi ve listede olmayan kelimeyi çalmaz, güvenilir kesimi olan ilk kâriye geçer. Her kelimenin en az bir güvenilir kesimi
+var. Denetim makineyledir, kulakla dinlenmedi.
 
 ## Günlük yeni kelime sınırı
 **Günde en çok 4 yeni okuma kelimesi** (`SETTINGS.newWordsPerDay`). Karar öncesi, motorun kendisiyle, bu müfredatla benzetim:

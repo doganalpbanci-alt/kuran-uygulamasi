@@ -39,7 +39,8 @@ export function sentItem(open, id) {
 }
 
 const TENVIN = { "iki-ustun": "\u064b", "iki-esre": "\u064d", "iki-otre": "\u064c" };
-const withCarrier = (test) => (l, k, all) => test(l, k, all) || all.some((x) => x.carrier === k && test(x));
+/** Uzayan harfle birlikte onu uzatan harf de işaretlenir. */
+const withCarrier = (test) => (l, k, all) => test(l) || all.some((x) => x.carrier === k && test(x));
 const MARKED = {
   cezm: (l) => l.sukun,
   ra: (l) => l.ch === "ر",
@@ -52,7 +53,7 @@ const MARKED = {
   "med-ya": withCarrier((l) => l.by === "ye" || l.by === "ceker"),
   sedde: (l) => l.shadda,
   asar: (l) => l.marks.includes("\u0670"),
-  "vav-ya-elif": withCarrier((l, k, all) => l.by === "asar" && all?.[l.carrier] !== undefined),
+  "vav-ya-elif": withCarrier((l) => l.by === "asar" && l.carrier !== undefined),
   "med-isareti": (l) => l.madda,
   ...Object.fromEntries(Object.entries(TENVIN).map(([id, m]) => [id, (l) => l.vowel === m])),
 };

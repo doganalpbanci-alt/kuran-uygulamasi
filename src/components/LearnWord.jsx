@@ -13,6 +13,9 @@ import MarkedWord from "./MarkedWord";
 const TEXT = "text-center text-sm text-ink-900 dark:text-cream-100";
 const SMALL = "text-center text-xs text-ink-700/70 dark:text-cream-200/70";
 
+/** İçerik ekrana sığmazsa kayar; sonraki adımın düğmesi hep görünür. */
+const FOOTER = "sticky bottom-0 bg-cream-50 pt-3 dark:bg-[#14211c]";
+
 /** Kuralın müfredattaki açıklaması ve kaynağı. */
 function RuleText({ info }) {
   return (
@@ -53,9 +56,11 @@ export function RuleIntro({ content, pack, item, onDone, locked }) {
           })}
         </ul>
       </div>
-      <button type="button" disabled={locked} onClick={() => onDone()} className={`${PRIMARY} mt-3`}>
-        Devam
-      </button>
+      <div className={FOOTER}>
+        <button type="button" disabled={locked} onClick={() => onDone()} className={PRIMARY}>
+          Devam
+        </button>
+      </div>
     </>
   );
 }
@@ -177,8 +182,7 @@ export function Reading({
           <RecordButton locked={locked} onRecord={onRecord} />
         </div>
       )}
-      {/* İçerik ekrana sığmazsa kayar; sonraki adımın düğmesi hep görünür. */}
-      <div className="sticky bottom-0 bg-cream-50 pt-3 dark:bg-[#14211c]">
+      <div className={FOOTER}>
         {question ? (
           open && (
             <button type="button" disabled={locked} onClick={onNext} className={PRIMARY}>

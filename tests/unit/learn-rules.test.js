@@ -120,6 +120,14 @@ describe('kural dersleri', () => {
     }
   })
 
+  it('uzatan harf, uzattığı harfle birlikte tek bölüm olarak işaretlenir', () => {
+    const marked = (name, text) => markedParts(rule(name), text).map((p) => text.slice(p.start, p.end))
+    expect(marked('med-elif', S + A + ALEF + Z + I)).toEqual([S + A + ALEF])
+    expect(marked('vav-ya-elif', S + A + Z + DAG + MAKSURA)).toEqual([Z + DAG + MAKSURA])
+    expect(marked('vav-ya-elif', S + DAG + Z + A)).toEqual([])
+    expect(marked('cezm', S + A + Z + SUK + D + A)).toEqual([Z + SUK])
+  })
+
   it('yalnızca yanıtı hesaplanan kurallarda seçenek sorulur; tek doğru seçenek vardır', () => {
     const asked = rules.filter((it) => ruleQuestion(it, ruleWord(it.id.replace('kural-', ''), 1))).map((it) => it.id.replace('kural-', ''))
     expect(asked).toEqual(['ra', 'hemze', 'med-elif', 'med-vav', 'med-ya', 'asar'])
