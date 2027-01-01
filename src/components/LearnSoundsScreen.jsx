@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { requestPersistence } from "../lib/backup";
+import { downloadFile, shareFile } from "../lib/download";
 import { dayOf } from "../lib/learn/schedule";
 import {
-  RATE, SoundError, approveRow, closeFile, countTakes, deleteTakes, deleteTeacherSounds, dropOwnFile, editFile, fileOfRow,
-  importFile, loadSounds, openFile, rejectRow, rowView, teacherStatus,
+  RATE, SoundError, answerReview, approveRow, buildReview, closeFile, countTakes, deleteTakes, deleteTeacherSounds, dropOwnFile, editFile, fileOfRow,
+  importFile, loadSounds, markSent, openFile, rejectRow, rowView, rowsToSend, teacherStatus,
 } from "../lib/learn/sounds";
 import { ROW_COUNT, ROW_NUMBERS, cutRange, cutWav, edits, quietestPoint, rowItems } from "../lib/learn/teacher";
 import { useSoundPlayer } from "../hooks/useSoundPlayer";
@@ -32,12 +33,16 @@ const errorText = (err) => (err instanceof SoundError ? err.message : "Bir sorun
 
 const stateOf = (data, row, missing = []) => {
   // Onay başka kayıttansa (yeni kayıt yüklendi) satır yeniden kontrol bekler.
-  if (data.rows[row]?.file === fileOfRow(data, row)) return missing.includes(row) ? "sessiz" : "onayli";
+  if (data.rows[row]?.file === fileOfRow(data, row)) {
+    if (missing.includes(row)) return "sessiz";
+    return data.rows[row].by === "hoca" ? "onayli" : "hocada";
+  }
   const view = rowView(data, row);
   return !view || view.state === "eksik" ? "eksik" : "bekliyor";
 };
 const STATES = {
-  onayli: ["✓", "onaylı"],
+  onayli: ["✓", "hoca onayladı"],
+  hocada: ["…", "hoca onayı bekliyor"],
   sessiz: ["⌀", "onaylı ama sesi bu cihazda yok"],
   bekliyor: ["?", "kontrol bekliyor"],
   eksik: ["!", "eksik"],
@@ -133,10 +138,10 @@ function RowCheck({ data, row, byTeacher, onApproved, onRejected, onFix }) {
     <section className={CARD}>
       <h2 className="text-lg font-semibold text-ink-900 dark:text-cream-100">Satır {row}</h2>
       {approval && (
-        <p className={`mt-1 ${NOTE}`}>{approval.by === "hoca" ? "Hoca onayladı." : "Sen onayladın."}</p>
+        <p className={`mt-1 ${NOTE}`}>{approval.by === "hoca" ? "Hoca onayladı; derste çalar." : "Hoca onayı bekliyor; derste henüz çalmaz."}</p>
       )}
       {!approval && data.rows[row] && (
-        <p className={`mt-1 ${NOTE}`}>Bu kaydı onaylayana kadar derste önceki kayıttan onaylanan ses çalar.</p>
+        <p className={`mt-1 ${NOTE}`}>Önceki kaydın onayı sürüyor. Bu kaydı onaylarsan onun yerine geçer; derste yine hoca onayından sonra çalar.</p>
       )}
       <div className="mt-2 grid grid-cols-4 gap-2">
         {rowTexts(row).map((text, i) => (
@@ -388,7 +393,7 @@ function RowFix({ data, row, onData, onCheck, onFile, busy }) {
             onClick={() => rejectRow(row).then(onData, (err) => setError(errorText(err)))}
             className={OUTLINE}
           >
-            Derste çalan sesin onayını kaldır
+            Satırın onayını kaldır
           </button>
         )}
         {isOwn && data.main && (
@@ -403,6 +408,171 @@ function RowFix({ data, row, onData, onCheck, onFile, busy }) {
       </div>
       {error && <p role="alert" className={ALERT}>{error}</p>}
     </section>
+  );
+}
+
+const reviewFile = (wav, rows) =>
+  new File([wav], `hoca-kontrol-${rows}-satir.wav`, { type: "audio/wav" });
+
+/**
+ * Uzaktaki hocaya dinletme: uygulamanın kestiği sesler eşleştirdiği sırayla
+ * tek dosyada gider, hoca yanlış satırların numarasını söyler.
+ */
+function TeacherReview({ data, onData, onMessage }) {
+  const [ready, setReady] = useState(null); // hazırlanan dosya: { file, sent }
+  const [busy, setBusy] = useState(false);
+  const [offerFile, setOfferFile] = useState(false);
+  const [wrong, setWrong] = useState([]);
+  const [asking, setAsking] = useState(false);
+  const waiting = rowsToSend(data);
+  const sentRows = Object.keys(data.sent?.rows ?? {}).map(Number);
+  const good = sentRows.filter((n) => !wrong.includes(n));
+
+  // Hazır dosya eski kesimleri taşımasın: satırlar değişince atılır.
+  const rows = data.rows;
+  useEffect(() => setReady((old) => (old && old.rows !== rows ? null : old)), [rows]);
+
+  const prepare = async () => {
+    setBusy(true);
+    onMessage(null);
+    try {
+      const { wav, sent } = await buildReview(dayOf(new Date()));
+      const next = loadSounds().data;
+      onData(next);
+      setReady({ file: reviewFile(wav, Object.keys(sent.rows).length), sent, rows: next.rows });
+    } catch (err) {
+      onMessage({ error: true, text: errorText(err) });
+    }
+    setBusy(false);
+  };
+  const finish = (text) => {
+    try {
+      onData(markSent(ready.sent));
+      setWrong([]);
+      setReady(null);
+      setOfferFile(false);
+      onMessage({ text });
+    } catch (err) {
+      onMessage({ error: true, text: errorText(err) });
+    }
+  };
+  const share = async () => {
+    const result = await shareFile(ready.file);
+    if (result === "done") finish("Dosya paylaşıldı. Hoca yanıt verince aşağıda işaretle.");
+    else if (result !== "cancelled") {
+      setOfferFile(true);
+      onMessage({ error: true, text: "Dosya paylaşılamadı. İndirip hocana kendin gönderebilirsin." });
+    }
+  };
+  const answer = async () => {
+    setAsking(false);
+    try {
+      const { data: next, approved, skipped } = await answerReview(wrong, dayOf(new Date()));
+      onData(next);
+      setWrong([]);
+      onMessage({
+        text:
+          `${approved.length} satır hoca onaylı.` +
+          (wrong.length ? ` ${wrong.length} satır derste kullanılmayacak.` : "") +
+          (skipped.length ? ` ${skipped.join(", ")}. satır gönderildikten sonra değiştiği için onaylanmadı.` : ""),
+      });
+    } catch (err) {
+      onMessage({ error: true, text: errorText(err) });
+    }
+  };
+
+  if (!waiting.length && !sentRows.length) return null;
+  return (
+    <div className="mt-4 rounded-xl border border-teal-600/20 p-3 dark:border-cream-200/20">
+      <h3 className="text-sm font-semibold text-ink-900 dark:text-cream-100">Hoca yanında değilse</h3>
+      {waiting.length > 0 && !ready && (
+        <>
+          <p className={`mt-1 ${NOTE}`}>
+            {waiting.length} satırın sesi, derste çalacağı hâliyle ve sırasıyla tek dosyada birleşir. Hoca onu okuma
+            listesiyle karşılaştırıp yanlış satırların numarasını söyler.
+          </p>
+          <button type="button" disabled={busy} onClick={prepare} className={`${OUTLINE} mt-2`}>
+            {busy ? "Dosya hazırlanıyor…" : sentRows.length ? "Yeniden hocaya dinlet" : "Hocaya dinlet"}
+          </button>
+        </>
+      )}
+      {ready && (
+        <div className="mt-2 flex flex-col gap-2">
+          <p className={TEXT}>Dosya hazır: {Object.keys(ready.sent.rows).length} satır. Okuma listesini de gönder.</p>
+          <button type="button" onClick={share} className={PRIMARY}>
+            Hocaya gönder
+          </button>
+          {offerFile && (
+            <button
+              type="button"
+              onClick={() => {
+                downloadFile(ready.file);
+                finish("Dosya indiriliyor. Hocana gönder; yanıt verince aşağıda işaretle.");
+              }}
+              className={OUTLINE}
+            >
+              Dosyayı indir
+            </button>
+          )}
+        </div>
+      )}
+      {sentRows.length > 0 && !ready && (
+        <>
+          <p className={`mt-3 ${TEXT}`}>
+            Gönderilen {sentRows.length} satır hocanın yanıtını bekliyor. Yanlış dediği numaralara dokun:
+          </p>
+          <ul className="mt-2 grid grid-cols-6 gap-1">
+            {sentRows.map((n) => (
+              <li key={n}>
+                <button
+                  type="button"
+                  aria-label={`Satır ${n} yanlış`}
+                  aria-pressed={wrong.includes(n)}
+                  onClick={() => setWrong((old) => (old.includes(n) ? old.filter((x) => x !== n) : [...old, n]))}
+                  className={`min-h-11 w-full min-w-11 rounded-lg border text-sm text-ink-900 dark:text-cream-100 ${
+                    wrong.includes(n) ? "border-2 border-red-600 font-bold dark:border-red-400" : "border-teal-600/20 dark:border-cream-200/20"
+                  }`}
+                >
+                  {wrong.includes(n) ? "✗ " : ""}
+                  {n}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => setAsking(true)} className={`${PRIMARY} mt-2`}>
+            Hocanın yanıtını kaydet
+          </button>
+        </>
+      )}
+      {asking && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Hoca onayı"
+            className="w-full max-w-sm rounded-t-2xl bg-cream-50 p-5 shadow-lg dark:bg-ink-900 sm:rounded-2xl"
+          >
+            <p className="text-base font-semibold text-ink-900 dark:text-cream-100">
+              Hoca bu kaydı dinleyip onayladı mı?
+            </p>
+            <p className={`mt-2 ${TEXT}`}>
+              Doğru: {good.length ? `${good.join(", ")}. Bu ${good.length} satır derste çalmaya başlar.` : "yok."}
+            </p>
+            <p className={`mt-1 ${TEXT}`}>
+              Yanlış: {wrong.length ? `${[...wrong].sort((a, b) => a - b).join(", ")}. Derste çalmaz.` : "yok."}
+            </p>
+            <div className="mt-3 flex flex-col gap-2">
+              <button type="button" onClick={answer} className={PRIMARY}>
+                Evet, hoca dinledi
+              </button>
+              <button type="button" onClick={() => setAsking(false)} className={OUTLINE}>
+                Hayır, vazgeç
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -454,7 +624,7 @@ export default function LearnSoundsScreen({ onBack }) {
           : loaded.only !== null
             ? `Dosyada ${found} ses bulundu.`
             : Object.keys(loaded.starts).length
-              ? `Kayıt bölündü: ${found} ses. Şimdi satırları dinleyip onayla.`
+              ? `Kayıt bölündü: ${found} ses. Şimdi satırların numarasını doğrula.`
               : `Kayıtta ${found} ses bulundu; ${ROW_COUNT * 5} olmalıydı ya da araları düzensiz. Yanlış eşleşme olmasın diye satırlar ayrılmadı: önce 1. satıra dokunup 1 numarasının yerini göster.`,
       });
     } catch (err) {
@@ -550,8 +720,8 @@ export default function LearnSoundsScreen({ onBack }) {
           <section className={CARD}>
             <h2 className="text-sm font-semibold text-ink-900 dark:text-cream-100">Hoca kaydı</h2>
             <p className={`mt-1 ${NOTE}`}>
-              Hocanın sesi yalnızca bu telefonda durur. Siteye, yedek dosyasına ya da başka bir yere gönderilmez; asıl
-              dosyayı sen sakla.
+              Hocanın sesi yalnızca bu telefonda durur. Siteye, yedek dosyasına ya da başka bir yere gönderilmez;
+              yalnızca sen “Hocaya dinlet” dersen paylaşılır. Asıl dosyayı sen sakla.
             </p>
             {status !== "ok" && (
               <p role="alert" className={ALERT}>
@@ -569,14 +739,21 @@ export default function LearnSoundsScreen({ onBack }) {
             {!hasAny && (
               <p className={`mt-2 ${TEXT}`}>
                 Hoca okuma listesini tek kayıtta okur: her satırda numara, harfin adı, üstün, esre, ötre. Dosyayı seçince
-                uygulama sesleri ayırır, sen de satır satır dinleyip onaylarsın. Onaylamadığın ses derste çalınmaz.
+                uygulama sesleri ayırır, sen satır satır numarayı doğrularsın, hoca da son onayı verir. Hocanın
+                onaylamadığı ses derste çalmaz.
               </p>
             )}
             {hasAny && (
               <>
                 <p className={`mt-2 ${TEXT}`}>
-                  {total("onayli")} satır onaylı, {total("bekliyor")} satır kontrol bekliyor, {total("eksik")} satır eksik.
+                  {total("onayli")} satır hoca onaylı, {total("hocada")} satır hoca onayı bekliyor, {total("bekliyor")} satır
+                  kontrol bekliyor, {total("eksik")} satır eksik.
                 </p>
+                {total("hocada") > 0 && (
+                  <p className={`mt-1 ${TEXT}`}>
+                    <b>Hoca onayı bekleyen satırlar derste henüz çalmaz.</b>
+                  </p>
+                )}
                 <fieldset className="mt-3 grid grid-cols-2 gap-2">
                   <legend className={`mb-1 ${NOTE}`}>Kim dinliyor?</legend>
                   {[["Ben", false], ["Hocam", true]].map(([label, value]) => (
@@ -594,9 +771,10 @@ export default function LearnSoundsScreen({ onBack }) {
                 </fieldset>
                 {following !== null && (
                   <button type="button" onClick={() => open({ row: following, fix: false })} className={`${PRIMARY} mt-3`}>
-                    Dinleyip onayla (satır {following})
+                    {byTeacher ? "Dinleyip onayla" : "Numaraları doğrula"} (satır {following})
                   </button>
                 )}
+                <TeacherReview data={data} onData={setData} onMessage={setMessage} />
                 <ul className="mt-3 grid grid-cols-4 gap-2">
                   {ROW_NUMBERS.map((n) => {
                     const [icon, label] = STATES[states[n - 1]];
@@ -626,7 +804,7 @@ export default function LearnSoundsScreen({ onBack }) {
                     );
                   })}
                 </ul>
-                <p className={`mt-2 ${NOTE}`}>✓ onaylı · ? kontrol bekliyor · ! eksik ya da emin olunamayan{missing.length > 0 && " · ⌀ sesi bu cihazda yok"}</p>
+                <p className={`mt-2 ${NOTE}`}>✓ hoca onayladı · … hoca onayı bekliyor · ? kontrol bekliyor · ! eksik ya da emin olunamayan{missing.length > 0 && " · ⌀ sesi bu cihazda yok"}</p>
               </>
             )}
             <div className="mt-4 flex flex-col gap-2">

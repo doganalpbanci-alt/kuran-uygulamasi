@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { downloadFile, shareFile } from "../lib/download";
 import { wordClip } from "../lib/learn/audio";
 import { MAX_SECONDS, canRecord, startRecording } from "../lib/learn/recording";
 import { SoundError, deleteTake, getTake, saveTake, teacherClip } from "../lib/learn/sounds";
@@ -11,16 +12,6 @@ const PRIMARY =
 const OUTLINE =
   "min-h-12 w-full rounded-xl border border-teal-600/30 px-4 py-3 text-base text-teal-700 disabled:opacity-60 dark:border-cream-200/30 dark:text-cream-100";
 const NOTE = "text-center text-sm text-ink-700/70 dark:text-cream-200/70";
-
-/** Kaydı telefonda dosya olarak indirir. */
-function download(file) {
-  const url = URL.createObjectURL(file);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = file.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 /**
  * Kendi sesini kaydetme ve hocanın ya da kârinin sesiyle art arda dinleme.
@@ -133,23 +124,17 @@ export default function RecordDialog({ item, text, onSent, onClose }) {
     setMessage({ text: `${text} Hoca "tekrar çalış" derse Öğren ekranındaki listeden işaretle.` });
   };
   const send = async () => {
-    const files = [asFile()];
-    if (!navigator.canShare?.({ files })) {
-      setOfferFile(true);
-      setMessage({
-        error: true,
-        text: "Bu tarayıcı ses dosyası paylaşmayı desteklemiyor. Kaydı indirip hocana kendin gönderebilirsin.",
-      });
-      return;
-    }
-    try {
-      await navigator.share({ files });
-      sent("Kayıt paylaşıldı.");
-    } catch (err) {
-      if (err.name === "AbortError") return; // Kullanıcı vazgeçti.
-      setOfferFile(true);
-      setMessage({ error: true, text: "Paylaşılamadı. Kaydı indirip hocana kendin gönderebilirsin." });
-    }
+    const result = await shareFile(asFile());
+    if (result === "done") sent("Kayıt paylaşıldı.");
+    if (result === "done" || result === "cancelled") return;
+    setOfferFile(true);
+    setMessage({
+      error: true,
+      text:
+        result === "unsupported"
+          ? "Bu tarayıcı ses dosyası paylaşmayı desteklemiyor. Kaydı indirip hocana kendin gönderebilirsin."
+          : "Paylaşılamadı. Kaydı indirip hocana kendin gönderebilirsin.",
+    });
   };
 
   const playing = sounds.playing >= 0 || reciter.playing;
@@ -215,7 +200,7 @@ export default function RecordDialog({ item, text, onSent, onClose }) {
             <button
               type="button"
               onClick={() => {
-                download(asFile());
+                downloadFile(asFile());
                 sent("Kayıt indiriliyor.");
                 setOfferFile(false);
               }}

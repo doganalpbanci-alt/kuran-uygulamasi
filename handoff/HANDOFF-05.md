@@ -30,6 +30,9 @@ sesli çalışılır; kayıt yokken dersler sessiz sürer. "Deneme" etiketi kal�
 - **Yedek:** yedek dosyasına ses girmez; yeni cihazda sesin eksik olduğu söylenir ve dosya yeniden istenir. Kesim sınırları ve
   onaylar yedeğe girer, aynı dosya yüklenince geri gelir.
 
+- **Ek kararlar (01.01.2027):** derste yalnızca hoca onaylı satır çalar, kullanıcının numara onayı ön elemedir. Uzaktaki hoca
+  için "Hocaya dinlet" dosyası ve toplu onay. Eski yedek hocanın reddini kaldırmaz. Ra cümlesi kalır.
+
 ## Yapılacaklar
 - [x] 1. basamak müfredatı derslerde: harf tanıtımı (üç yazılış, çıkış yeri, özellik), harekeler, hece, kelime; ders başlığı ve açıklaması
 - [x] Günlük yeni okuma kelimesi sınırı
@@ -47,8 +50,8 @@ sesli çalışılır; kayıt yokken dersler sessiz sürer. "Deneme" etiketi kal�
 ## Bitiş noktası
 - [x] `npm run check` geçiyor; eski ilerleme kaydı ve eski yedek yeni sürümde kayıpsız açılıyor
 - [x] 28 harfin bütün yazılışları doğru birleşiyor (açık ve koyu görüntülerle, tek tek bakılmış)
-- [ ] Ton sesleriyle üretilmiş 28 satırlık kayıt doğru bölünüyor: 112 sesin 112'si doğru harfle eşleşiyor. Eksik, fazla ya da
-      birleşik sesli bozuk kayıtlarda yanlış eşleşme 0 (satır eksik kalır)
+- [x] Ton sesleriyle üretilmiş 28 satırlık kayıt doğru bölünüyor: 112 sesin 112'si doğru harfle eşleşiyor. Hoca onayı
+      olmayan hiçbir satır derste çalmıyor; eksik, fazla, birleşik ya da sırası karışmış sesli kayıtta da *(P, 01.01.2027)*
 - [x] Onaylanmamış ses derste hiç çalmıyor; ses dosyası yokken bütün dersler bitirilebiliyor
 - [x] Ses ve kayıtların hiçbir ağ isteğine girmediği testle gösterilmiş
 - [x] Yeni kelime sınırı ve 15 dakika sınırı 60 günlük benzetimde aşılmıyor
@@ -61,7 +64,7 @@ sesli çalışılır; kayıt yokken dersler sessiz sürer. "Deneme" etiketi kal�
 3. Bir hecede "Kendini kaydet"e bas → önce hocanın, sonra senin sesin çalar.
 
 ## Sonuç
-**Durum:** kod hazır, yayımlanmadı. Bir bitiş maddesi harfiyen karşılanmıyor; P kararı gerekir (Kalan 1).
+**Durum:** bitti, yayımlanmadı (yayını P yapar).
 
 **Kanıt**
 | Madde | Kanıt |
@@ -78,17 +81,15 @@ sesli çalışılır; kayıt yokken dersler sessiz sürer. "Deneme" etiketi kal�
 - Aralar eşitse satırlar yalnızca tam 140 ses ve düzgün aralıkla ayrılır; tek eksik ses sonraki bütün harfleri kaydıracağı için
   uyuşmazlıkta hiçbir satır verilmez, kullanıcı numaranın yerini gösterir.
 - Onayda satırın numarasından başka sonraki satırın numarası da dinletilir; kaymış satır böyle yakalanır.
-- İçinde iki ses olabilecek parçayı (uzunluk, duraklama) yalnızca hoca onaylar. Hocanın reddettiğini kullanıcı açamaz.
-- Yeni kayıt yüklenince satırlar yeniden onay bekler; derste o ana kadar önceki onaylı ses çalar.
+- İçinde iki ses olabilecek parça (uzunluk, duraklama) numara onayından geçemez; "Hocaya dinlet" dosyasına yine girer, çünkü
+  onu yalnızca hoca ayırt edebilir. Hocanın reddettiğini kullanıcı açamaz.
+- "Hocaya dinlet" dosyası WAV'dır: telefonlar ek uygulamasız açar; tam liste yaklaşık 10 MB'tır.
+- Yeni kayıt yüklenince satırlar yeniden onay bekler; kullanıcı yenisini doğrulayana kadar derste önceki hoca onaylı ses çalar.
 - Kâri kelimelerinde enerji ölçütü tek başına ayırt etmedi; kâriler birbirine hizalanarak da denetlendi. 670 kesimin 269'u
   şüpheli, ders onları çalmaz; her kelimenin en az bir güvenilir kâri kesimi var (`docs/MUFREDAT.md` → Sesler).
 
 **Kalan**
-1. "Bozuk kayıtta yanlış eşleşme 0": Aynı satırda sırası karışmış ya da yerine başkası okunmuş ses (ör. üstün iki kez, esre
-   hiç) yazılımla ve Arapça bilmeyen kullanıcıyla yakalanamaz. 28. satır ve tek satırlık dosyada sonraki numara denetimi de
-   yoktur. Kesin çözüm, derste yalnızca **hoca onaylı** satırları çalmaktır.
-2. Bölme eşikleri gerçek konuşmayla denenmedi; hoca kaydı gelince ilk iş budur. Kelime kesimleri de kulakla dinlenmedi.
-3. Gerçek telefonda denenecek: m4a yükleme, kilitli/sessiz telefonda ses, mikrofon izni, WhatsApp'a paylaşma.
+1. Bölme eşikleri gerçek konuşmayla denenmedi; hoca kaydı gelince ilk iş budur. Kelime kesimleri de kulakla dinlenmedi.
+2. Gerçek telefonda denenecek: m4a yükleme, "Hocaya dinlet" dosyasının WhatsApp'tan gidip karşı telefonda açılması, kilitli/sessiz telefonda ses, mikrofon izni, WhatsApp'a paylaşma.
 
-**Not:** Öneri, dersin yalnızca hoca onaylı sesleri çalması ve kullanıcının numara onayının ön eleme olarak kalması. "Ra üstün ve
-ötreyle kalın…" cümlesi `mufredat.json`'daki kaynaklı metindir; harf adı Latin harfiyle geçtiği için P bakmalı.
+**Not:** Hocaya "Hocaya dinlet" dosyasıyla birlikte `docs/hoca/okuma-listesi.pdf` de gönderilmelidir.

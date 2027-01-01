@@ -357,13 +357,17 @@ export default function LearnScreen({ onBack }) {
   );
 }
 
-const soundNote = ({ ready, missing }) => {
+const soundNote = ({ ready, waiting, missing }) => {
   const where = "Ayarlar → Öğren sesleri";
   if (missing.length) {
     return `Hoca kaydının onayladığın ${missing.length} satırı bu cihazda yok; aynı dosyayı ${where} bölümünden yeniden yükle.`;
   }
+  const pending = waiting.length
+    ? `${waiting.length} satır hoca onayı bekliyor; derste henüz çalmaz.`
+    : "";
+  if (!ready.size && pending) return `${pending} Hoca onayı: ${where}.`;
   if (!ready.size) return `Hoca kaydı yüklenmedi; harf ve hece adımları sessiz. Kayıt gelince ${where} bölümünden ekle.`;
-  return `112 harf ve hece sesinden ${ready.size} tanesi hazır.`;
+  return `112 harf ve hece sesinden ${ready.size} tanesi hazır. ${pending}`.trim();
 };
 
 /** Hocaya gönderilen kayıtlar: "tekrar çalış" denen öge yeniden sorulur. */

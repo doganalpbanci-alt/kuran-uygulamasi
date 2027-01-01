@@ -197,3 +197,27 @@ describe('kalıcı saklama isteği', () => {
     expect(await requestPersistence()).toBeNull()
   })
 })
+
+describe('hoca retleri', () => {
+  const key = 'quran-app:learn-sounds'
+  const record = (x) => JSON.stringify({ v: 1, rows: {}, refused: {}, ...x })
+
+  it('bu cihazdaki ret, eski yedekle kalkmaz; başka dosyanın onayına dokunulmaz', () => {
+    localStorage.setItem(key, record({ refused: { 7: ['a'], 8: ['a'] } }))
+    applyBackup({ data: { [key]: record({ rows: { 7: { file: 'a', by: 'hoca' }, 8: { file: 'b', by: 'hoca' }, 9: { file: 'a', by: 'hoca' } }, refused: { 7: ['c'] } }) } })
+    expect(JSON.parse(localStorage.getItem(key))).toMatchObject({
+      rows: { 8: { file: 'b' }, 9: { file: 'a' } }, refused: { 7: ['c', 'a'], 8: ['a'] },
+    })
+    expect(JSON.parse(localStorage.getItem(key)).rows[7]).toBeUndefined()
+  })
+
+  it('ret yoksa ya da kayıt okunamıyorsa yedek birebir yazılır', () => {
+    const text = record({ rows: { 7: { file: 'a' } } })
+    for (const mine of [null, '{bozuk', record({ refused: { 7: [] } })]) {
+      localStorage.removeItem(key)
+      if (mine) localStorage.setItem(key, mine)
+      applyBackup({ data: { [key]: text } })
+      expect(localStorage.getItem(key)).toBe(text)
+    }
+  })
+})

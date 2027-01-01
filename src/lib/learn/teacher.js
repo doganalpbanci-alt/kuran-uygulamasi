@@ -327,6 +327,21 @@ export function toWav(samples, rate) {
   return buffer;
 }
 
+/** Parçaları aralarına sessizlik koyarak birleştirir: [{ samples, pause (ms) }]. */
+export function joinParts(parts, rate) {
+  const silence = (ms) => Math.round((ms * rate) / 1000);
+  const out = new Float32Array(parts.reduce((n, p) => n + p.samples.length + silence(p.pause), 0));
+  let at = 0;
+  for (const { samples, pause } of parts) {
+    out.set(samples, at);
+    at += samples.length + silence(pause);
+  }
+  return out;
+}
+
+/** toWav'ın yazdığı dosyanın örnekleri. */
+export const wavSamples = (wav) => Float32Array.from(new Int16Array(wav, 44), (x) => x / 0x7fff);
+
 /** `[başlangıç, bitiş]` (ms) aralığını WAV olarak keser; uçlar 5 ms'de açılıp kapanır. */
 export function cutWav(samples, rate, [from, to]) {
   const part = samples.slice((from * rate) / 1000, (to * rate) / 1000);

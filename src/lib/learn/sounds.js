@@ -1,6 +1,6 @@
 import { digest, makeDb } from "../idb.js";
 import { keepCopy } from "./store.js";
-import { cutRange, ROW_COUNT, cutWav, findSounds, findStarts, readRows, rowItems, toWav } from "./teacher.js";
+import { cutRange, ROW_COUNT, cutWav, findSounds, findStarts, joinParts, readRows, rowItems, toWav, wavSamples } from "./teacher.js";
 
 /**
  * Hocanın ve kullanıcının ses kayıtları. Sesler yalnızca bu cihazdadır
@@ -20,7 +20,7 @@ export class SoundError extends Error {}
 
 const NEWER = "Ses kaydı uygulamanın daha yeni bir sürümüne ait. Önce uygulamayı güncelle.";
 
-const empty = () => ({ v: VERSION, main: null, own: {}, files: {}, rows: {}, refused: {} });
+const empty = () => ({ v: VERSION, main: null, own: {}, files: {}, rows: {}, refused: {}, sent: null });
 
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const isSpan = (v) => Array.isArray(v) && v.length >= 2 && v.every(Number.isFinite) && v[0] < v[1];
@@ -29,12 +29,16 @@ const isFile = (f) =>
   isObject(f) && Number.isFinite(f.ms) && isSpans(f.sounds) && isSpans(f.dropped) && isObject(f.starts) &&
   Object.values(f.starts).every((k) => Number.isInteger(k) && k >= 0 && k < f.sounds.length) &&
   Array.isArray(f.checked) && (f.only === null || Number.isInteger(f.only));
-const isRow = (r) => isObject(r) && typeof r.file === "string" && isSpans(r.cut) && r.cut.length === 4;
+const isRow = (r) => isObject(r) && typeof r.file === "string" && isSpans(r.cut) && r.cut.length === 4 && isSpan(r.number);
+const isSent = (s) =>
+  isObject(s) && Number.isInteger(s.day) && isObject(s.rows) &&
+  Object.values(s.rows).every((r) => isObject(r) && typeof r.file === "string" && isSpans(r.cut));
 const isRecord = (d) =>
   isObject(d) && (d.main === null || typeof d.main === "string") && isObject(d.own) &&
   isObject(d.files) && Object.values(d.files).every(isFile) &&
   isObject(d.rows) && Object.entries(d.rows).every(([n, r]) => n >= 1 && n <= ROW_COUNT && isRow(r)) &&
-  isObject(d.refused) && Object.values(d.refused).every(Array.isArray);
+  isObject(d.refused) && Object.values(d.refused).every(Array.isArray) &&
+  (d.sent === null || isSent(d.sent));
 
 /**
  * Kayıt: { status: "ok" | "newer" | "damaged", data }. "newer" daha yeni
@@ -104,6 +108,8 @@ export async function openFile(id) {
 export const closeFile = () => {
   opened = { id: null, samples: null };
 };
+
+const sameCut = (a, b) => a[0] === b[0] && a[1] === b[1];
 
 const clipsOf = (samples, row, { file, cut }) =>
   rowItems(row).map((id, i) => ({ id, file, cut: cut[i], wav: cutWav(samples, RATE, cut[i]) }));
@@ -211,9 +217,32 @@ export function rowView(data, row) {
   return { id, file, ...view, refused, state: refused ? "eksik" : view.state };
 }
 
-/** Dosyanın ses listesini ya da satır başlangıçlarını değiştirir. Onaylanmış kesimler değişmez. */
+const cutsOf = (file, spans) => spans.map((span) => cutRange(file.sounds, span, file.ms));
+const sameCuts = (a, b) => a.length === b.length && a.every((x, i) => sameCut(x, b[i]));
+
+/**
+ * Dosyanın ses listesini ya da satır başlangıçlarını değiştirir. Kesimi
+ * değişen satırın onayı düşer: onay yalnızca dinlenen seslere verilmiştir.
+ */
 export const editFile = (id, edit) =>
-  change((d) => (d.files[id] ? { ...d, files: { ...d.files, [id]: edit(d.files[id]) } } : d));
+  change((d) => {
+    if (!d.files[id]) return d;
+    const file = edit(d.files[id]);
+    const views = readRows(file);
+    const all = cutsOf(file, file.sounds);
+    const holds = ([row, approval]) => {
+      if (approval.file !== id) return true;
+      const at = views[row]?.at;
+      return at
+        ? sameCuts(cutsOf(file, at.slice(1)), approval.cut)
+        : approval.cut.every((cut) => all.some((x) => sameCut(x, cut)));
+    };
+    return {
+      ...d,
+      files: { ...d.files, [id]: file },
+      rows: Object.fromEntries(Object.entries(d.rows).filter(holds)),
+    };
+  });
 
 /** Satırın kendi dosyasından, varsa ondan verilmiş onayla birlikte vazgeçer; asıl kayda dönülür. */
 export async function dropOwnFile(row) {
@@ -229,8 +258,8 @@ export async function dropOwnFile(row) {
 }
 
 /**
- * Satırı onaylar: dört ses kesilip saklanır. `by`: "ben" (numarayı duydum)
- * ya da "hoca" (sesler yazılanla aynı). Yeri kesin olmayan satır onaylanamaz;
+ * Satırı onaylar: dört ses kesilip saklanır. `by`: "ben" (numarayı duydum; ön
+ * elemedir, ses derste çalmaz) ya da "hoca" (sesler yazılanla aynı; derste çalar). Yeri kesin olmayan satır onaylanamaz;
  * bitişik iki ses olabilecek parçayı yalnızca hoca onaylar.
  */
 export async function approveRow(row, by, day) {
@@ -240,8 +269,11 @@ export async function approveRow(row, by, day) {
   if (!view?.at || !allowed) throw new SoundError("Bu satırda beş ses kesin bulunamadı; önce düzelt.");
   const samples = await openFile(view.id);
   if (!samples) throw new SoundError("Kayıt bu cihazda yok. Aynı dosyayı yeniden yükle.");
-  const cut = view.at.slice(1).map((span) => cutRange(view.file.sounds, span, view.file.ms));
-  const approval = { file: view.id, cut, by, day };
+  const [number, ...cut] = cutsOf(view.file, view.at);
+  const old = data.rows[row];
+  // Hocanın onayladığı aynı sesi yeniden dinlemek onayı geri almaz.
+  const keeps = old?.by === "hoca" && old.file === view.id && sameCuts(old.cut, cut);
+  const approval = keeps && by !== "hoca" ? old : { file: view.id, number, cut, by, day };
   try {
     await db.put("clips", ...clipsOf(samples, row, approval));
   } catch {
@@ -288,24 +320,26 @@ export async function deleteTeacherSounds() {
   closeFile();
   await db.clear("clips");
   await db.clear("files");
-  change(empty);
+  // Ret kararı kalır: aynı dosya yeniden yüklenince satır yine kapalı olmalı.
+  change((d) => ({ ...empty(), refused: d.refused }));
   return loadSounds().data;
 }
 
-const sameCut = (a, b) => a[0] === b[0] && a[1] === b[1];
 const approvalOf = (data, id) => {
   for (const [row, approval] of Object.entries(data.rows)) {
     const i = rowItems(Number(row)).indexOf(id);
-    if (i >= 0) return { file: approval.file, cut: approval.cut[i] };
+    if (i >= 0) return { file: approval.file, cut: approval.cut[i], by: approval.by };
   }
   return null;
 };
 
-/**
- * Ögenin onaylı hoca sesi (WAV) ya da null. Saklanan parça, onaylanan
- * dosyanın onaylanan aralığı değilse çalınmaz.
- */
+/** Ögenin derste çalınacak sesi (WAV) ya da null: yalnızca hocanın onayladığı satırdan. */
 export async function teacherClip(id) {
+  return approvalOf(loadSounds().data, id)?.by === "hoca" ? storedClip(id) : null;
+}
+
+/** Saklanan parça; kayıttaki dosyanın kayıttaki aralığı değilse null. */
+async function storedClip(id) {
   const approval = approvalOf(loadSounds().data, id);
   if (!approval) return null;
   const clip = await db.get("clips", id).catch(() => null);
@@ -313,21 +347,114 @@ export async function teacherClip(id) {
 }
 
 /**
- * ready: derste sesi çalınabilecek ögeler; missing: onaylı ama sesi bu cihazda
+ * ready: derste sesi çalınabilecek ögeler; waiting: hoca onayı bekleyen satırlar; missing: onaylı ama sesi bu cihazda
  * bulunmayan (ya da başka kesimden kalmış) satırlar; stored: cihazda hoca sesi var mı?
  */
 export async function teacherStatus() {
   const { data } = loadSounds();
   const ready = new Set();
   const missing = [];
+  const waiting = [];
   for (const row of Object.keys(data.rows).map(Number)) {
     const ids = rowItems(row);
-    const clips = await Promise.all(ids.map((id) => teacherClip(id)));
-    if (clips.every(Boolean)) ids.forEach((id) => ready.add(id));
-    else missing.push(row);
+    const clips = await Promise.all(ids.map(storedClip));
+    if (!clips.every(Boolean)) missing.push(row);
+    else if (data.rows[row].by === "hoca") ids.forEach((id) => ready.add(id));
+    else waiting.push(row);
   }
   const keys = await Promise.all(["files", "clips"].map((s) => db.keys(s).catch(() => [])));
-  return { ready, missing, stored: keys.some((k) => k.length > 0) };
+  return { ready, waiting, missing, stored: keys.some((k) => k.length > 0) };
+}
+
+/** Uzaktaki hocaya dinletilecek satırlar: numarası doğrulanmışlar ve yalnızca hocanın ayırt edebileceği kuşkulular. */
+export const rowsToSend = (data) =>
+  Array.from({ length: ROW_COUNT }, (_, i) => i + 1).filter((row) => {
+    const view = rowView(data, row);
+    if (!view || view.refused) return false;
+    const approval = data.rows[row];
+    return approval?.file === view.id ? approval.by !== "hoca" : Boolean(view.at && view.suspect);
+  });
+
+const SEND_PAUSE = 700; // sesler arası, ms
+const SEND_ROW_PAUSE = 1600; // satırlar arası, ms
+
+/**
+ * Hocaya dinletilecek dosya: her satırda numara, ad, üstün, esre, ötre. Derste
+ * çalacak parçaların kendisi birleştirilir. Sonuç: { wav, sent }; `sent`
+ * gönderilen kesimleri tutar, onay yalnızca onlara verilir.
+ */
+export async function buildReview(day) {
+  // Kuşkulu satırın sesi de kesilip saklanır; hoca onaylayana kadar çalmaz.
+  const before = loadSounds().data;
+  const rows = rowsToSend(before);
+  if (!rows.length) throw new SoundError("Hocaya dinletilecek satır yok; önce satırların numarasını doğrula.");
+  for (const row of rows) {
+    const view = rowView(before, row);
+    if (before.rows[row]?.file === view.id) continue;
+    const samples = await openFile(view.id);
+    if (!samples) throw new SoundError("Kayıt bu cihazda yok. Aynı dosyayı yeniden yükle.");
+    const [number, ...cut] = cutsOf(view.file, view.at);
+    const approval = { file: view.id, number, cut, by: "bekliyor", day };
+    try {
+      await db.put("clips", ...clipsOf(samples, row, approval));
+    } catch {
+      throw new SoundError("Sesler saklanamadı (depolama dolu ya da kapalı olabilir).");
+    }
+    change((d) => ({ ...d, rows: { ...d.rows, [row]: approval } }));
+  }
+  const { data } = loadSounds();
+  const parts = [];
+  const sent = { day, rows: {} };
+  for (const row of rows) {
+    const { file, number, cut } = data.rows[row];
+    const samples = await openFile(file);
+    const clips = await Promise.all(rowItems(row).map(storedClip));
+    if (!samples || !clips.every(Boolean)) {
+      throw new SoundError(`${row}. satırın sesi bu cihazda yok. Aynı dosyayı yeniden yükle.`);
+    }
+    const sounds = [cutWav(samples, RATE, number), ...clips].map(wavSamples);
+    sounds.forEach((x, i) => parts.push({ samples: x, pause: i < 4 ? SEND_PAUSE : SEND_ROW_PAUSE }));
+    sent.rows[row] = { file, cut };
+  }
+  return { wav: toWav(joinParts(parts, RATE), RATE), sent };
+}
+
+/** Dosya paylaşılınca çağrılır: hocanın yanıtı bu kesimlere uygulanacaktır. */
+export const markSent = (sent) => change((d) => ({ ...d, sent }));
+
+/**
+ * Hocanın uzaktan yanıtı: `wrong` satırları reddedilir, kalanı onaylanır.
+ * Gönderildikten sonra kesimi değişen ya da reddedilen satıra dokunulmaz.
+ * Sonuç: { data, approved, skipped }
+ */
+export async function answerReview(wrong, day) {
+  const approved = [];
+  const skipped = [];
+  const refusedRows = [];
+  change((d) => {
+    const rows = { ...d.rows };
+    const refused = { ...d.refused };
+    for (const [key, { file, cut }] of Object.entries(d.sent?.rows ?? {})) {
+      const row = Number(key);
+      const now = rows[row];
+      const same = now?.file === file && sameCuts(now.cut, cut);
+      if (wrong.includes(row)) {
+        // Ret dosyaya verilir; satır bu arada değişmiş olsa da korunur.
+        refused[row] = [...new Set([...(refused[row] ?? []), file])];
+        if (now?.file === file) {
+          delete rows[row];
+          refusedRows.push(row);
+        }
+      } else if (same && !refused[row]?.includes(file)) {
+        rows[row] = { ...now, by: "hoca", day };
+        approved.push(row);
+      } else skipped.push(row);
+    }
+    return { ...d, rows, refused, sent: null };
+  });
+  if (refusedRows.length) await db.remove("clips", ...refusedRows.flatMap(rowItems)).catch(() => {});
+  await prune();
+  return { data: loadSounds().data, approved, skipped };
 }
 
 /** Kullanıcının kendi kaydı: öge başına yalnızca sonuncusu tutulur. */

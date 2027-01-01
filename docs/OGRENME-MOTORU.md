@@ -111,7 +111,7 @@ Sesli soruda süre, sesin ilk kez bitmesinden sayılır.
 Seçenekler daha önce gösterilmiş ögelerdendir; bunlar ikiden azsa en az üç seçenek olsun diye tamamlanır.
 
 ## Sesler
-**Harf ve hece** sesi yalnızca hocanın onaylı kaydındandır; yapay ses yoktur. Onaylı ses varsa soru "duy, yazılışını
+**Harf ve hece** sesi hocanın kaydındandır ve **yalnızca hocanın onayladığı satır** derste çalar; yapay ses yoktur. Onaylı ses varsa soru "duy, yazılışını
 seç"tir; yoksa ya da çalınamazsa yazılışla sorulur ve adım sessiz olduğunu söyler. Görsel soruda sorulan biçim doğru
 seçenekle aynı görünmez: yalnızca öncesine bağlanan harflerde (ا د ذ ر ز و) başta hâli sorulurken bağlı hâl gösterilir.
 Bütün yazılışların görüntüsü ve denetimi: `node scripts/check-glyphs.mjs`.
@@ -123,8 +123,14 @@ Bütün yazılışların görüntüsü ve denetimi: `node scripts/check-glyphs.m
 3. Beş sesi olmayan ya da aralığı aykırı satır "eksik" kalır. Sesin uzunluğu türüne (numara, ad, hece) göre aykırıysa ya da
    içinde kısa bir duraklama varsa iki ses bitişik okunmuş olabilir ("yedi-cim", hemen düzeltilen yanlış hece); numara
    doğru duyulsa da harfler kaymış olabileceğinden bu satırı **yalnızca hoca** onaylayabilir.
-4. Kullanıcı numarayı, dört sesi ve **sonraki satırın numarasını** dinleyip onaylar. İki uçtaki numara
-   satırın başka satırla karışmasını önler. Onaysız ses derste çalınmaz. Hoca isterse yazıyla karşılaştırıp onaylar; yanlış bulduğu satırı kullanıcı açamaz.
+4. **Ön eleme:** kullanıcı numarayı, dört sesi ve **sonraki satırın numarasını** dinleyip doğrular; satır "hoca onayı bekliyor"
+   olur, derste çalmaz. İki uçtaki numara
+   satırın başka satırla karışmasını önler. 
+5. **Hoca onayı:** hoca yanındaysa "Hocam" seçiliyken satır satır, değilse "Hocaya dinlet" ile. İkincisi kesilen parçaların
+   kendisini (numara, ad, üstün, esre, ötre) sırasıyla tek WAV'da birleştirip paylaş menüsüne verir; biçim sıkıştırmasız
+   PCM'dir, her telefon açar. Hoca okuma listesiyle karşılaştırıp yanlış satırları söyler, kalanı tek soruyla onaylanır.
+   Onay gönderilen dosya özeti ve kesim aralığına bağlıdır; sonradan kesimi değişen satır onaylanmaz. Kesimi değişen satırın
+   eski onayı da düşer. Hocanın yanlış bulduğu satırı kullanıcı açamaz; eski yedek ya da silip yükleme de reddi kaldırmaz.
 
 Sınırları (yalnızca hoca onayı yakalar):
 - Aynı satırda sırası değişmiş ya da biri atlanıp yerine başkası okunmuş sesler (esre ile ötre, üstün iki kez).
@@ -133,13 +139,12 @@ Sınırları (yalnızca hoca onayı yakalar):
 
 "Aday" bir öneridir, eşleşme değildir: satırları yer değiştirmiş ya da hataları sayıca birbirini götüren kayıtta aday yanlış
 olabilir; numara onayı bunu eler. Eşikler tonlarla sınandı, **gerçek hoca kaydıyla denenmedi**. Gürültülü odada zayıf başlayan
-sesin (sürtünmeli harfler) başı kısalabilir; hoca dinlerken buna da bakmalıdır. Hocanın reddinden önce alınmış yedek geri
-yüklenirse ret de geri alınmış olur.
+sesin (sürtünmeli harfler) başı kısalabilir; hoca dinlerken buna da bakmalıdır.
 
 **Saklama:** Onaylanan dört ses dosyadan kesilip WAV olarak `quran-app-sounds` IndexedDB'sinde durur (`files` asıl dosya,
 `clips` onaylı parçalar, `takes` kullanıcının öge başına son kaydı). Parça, onaylanan dosya ve aralıkla aynı değilse
-çalınmaz. Yeni kayıt yüklenince satırlar yeniden onay bekler; o zamana kadar derste önceki onaylı parça çalar. Sesler yedeğe girmez ve hiçbir isteğe konmaz (`tests/e2e/learn-sounds.spec.js` bütün istekleri denetler).
-"Hocaya gönder" kullanıcının kendi kaydını telefonun paylaş menüsüne verir.
+çalınmaz. Yeni kayıt yüklenince satırlar yeniden kontrol bekler; kullanıcı yeni sesi doğrulayana kadar derste önceki hoca onaylı parça çalar. Sesler yedeğe girmez ve hiçbir isteğe konmaz (`tests/e2e/learn-sounds.spec.js` bütün istekleri denetler).
+"Hocaya dinlet" dışında hocanın sesi cihazdan çıkmaz. "Hocaya gönder" kullanıcının kendi kaydını telefonun paylaş menüsüne verir.
 
 **Kelime** sesi kâri kaydındandır; kesimlerin denetimi `docs/MUFREDAT.md` → Sesler.
 
@@ -167,8 +172,9 @@ Gün sayıları 1970-01-01'den bu yana yerel takvim günüdür:
 |---|---|
 | `main`, `own[satır]` | Asıl kaydın ve tek satırlık dosyaların kimliği: SHA-256 özeti; tek satırlıkta `özet.satır` |
 | `files[kimlik]` | `ms` uzunluk; `only` satır ya da null; `sounds` [başlangıç, bitiş, içteki duraklama] ms; `starts` satır → ses sırası; `dropped` yok sayılan sesler; `checked` tek tek dinlenmiş satırlar |
-| `rows[satır]` | Onay: `file` kimlik, `cut` dört sesin kesim aralığı, `by` ben/hoca, `day` gün |
-| `refused[satır]` | Hocanın bu satır için yanlış bulduğu dosyaların listesi |
+| `rows[satır]` | `file` kimlik, `number` numaranın ve `cut` dört sesin kesim aralığı, `day` gün, `by`: hoca (derste çalar), ben (numarası doğrulandı), bekliyor (kuşkulu, hocaya gönderildi) |
+| `refused[satır]` | Hocanın bu satır için yanlış bulduğu dosyaların listesi. Yedek geri yüklenirken bu cihazdaki retler korunur (`refusals.js`) |
+| `sent` | Hocaya gönderilip yanıtı beklenen: `day`, `rows[satır]` = `file`, `cut`; yoksa null |
 
 Aynı dosya yeniden yüklenince özetinden tanınır, onaylı satırlar aynı aralıklardan kesilir.
 
