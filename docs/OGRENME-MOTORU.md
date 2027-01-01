@@ -115,7 +115,7 @@ node scripts/simulate-learn.mjs --karsilastir        # birikim ve ayar denemeler
 - **Zamanı gelmeden sorulan öge** (ölçüm, kelime alıştırması) doğru yanıtlanırsa tekrar günü değişmez;
   yanlışsa ertesi gün gelir.
 - **Yanlış yanıt:** süre kaldıysa ders sonunda bir kez daha sorulur.
-- **Birikim:** en çok bekleyen önce sorulur, günlük sınır kalanı ertesi günlere bırakır. Birikim iki
+- **Birikim:** en çok bekleyen önce sorulur, günlük sınır kalanı ertesi günlere bırakır. Birikim üç
   dersin tekrar süresini (ısınma + okuma + anlama) aşınca yeni konu durur.
 - **İkinci ders:** aynı gün yalnızca kalan tekrarlar gelir; yeni konu ve boş süreyi dolduran kelime
   alıştırması günde bir kezdir.
