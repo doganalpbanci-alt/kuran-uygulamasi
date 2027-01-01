@@ -1,4 +1,5 @@
 import manifestUrl from "../data/packages.json?url&no-inline";
+import { digest, makeDb } from "./idb";
 import { readJson, writeJson } from "./storage";
 
 /**
@@ -20,47 +21,7 @@ const FILE_TYPE = "quran-app-package";
 /** Kullanıcıya olduğu gibi gösterilebilen hata. */
 export class PackageError extends Error {}
 
-const promisify = (request) =>
-  new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-
-async function withDb(run) {
-  const open = indexedDB.open(DB_NAME, 1);
-  open.onupgradeneeded = () =>
-    open.result.createObjectStore(STORE, { keyPath: "kind" });
-  const db = await promisify(open);
-  try {
-    return await run(db);
-  } finally {
-    db.close();
-  }
-}
-
-const readStored = (kind) =>
-  withDb((db) =>
-    promisify(db.transaction(STORE).objectStore(STORE).get(kind)),
-  );
-
-const writeStored = (record) =>
-  withDb(
-    (db) =>
-      new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, "readwrite");
-        tx.objectStore(STORE).put(record);
-        // Yazma ancak işlem tamamlanınca kesinleşir; kota hatası da burada çıkar.
-        tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error);
-      }),
-  );
-
-async function digest(bytes) {
-  const hash = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(hash)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
+const db = makeDb(DB_NAME, { [STORE]: "kind" });
 
 let manifestPromise = null;
 /** Onaylı paketler: { [tür]: { version, sha256 } | null }. */
@@ -115,7 +76,7 @@ export async function installPackage(file) {
   }
   const [kind, { version }] = match;
   try {
-    await writeStored({ kind, version, sha256, bytes });
+    await db.put(STORE, { kind, version, sha256, bytes });
   } catch {
     throw new PackageError(
       "Paket saklanamadı (depolama dolu ya da kapalı olabilir).",
@@ -127,7 +88,7 @@ export async function installPackage(file) {
 }
 
 async function open(kind) {
-  const stored = await readStored(kind);
+  const stored = await db.get(STORE, kind);
   if (!stored) return { state: "none", data: null };
   let approved;
   try {

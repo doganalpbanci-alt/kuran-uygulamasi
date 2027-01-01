@@ -1,6 +1,11 @@
-import content from '../../src/data/ogren.json'
+import data from '../../src/data/mufredat.json'
+import published from '../data/ogren-2026-12-28.json'
+import { openCurriculum } from '../../src/lib/learn/curriculum'
 
-export { content as sample }
+/** Uygulamadaki ders içeriği. */
+export const curriculum = openCurriculum(data)
+/** 28.12.2026'da yayımlanan ilk içerik: küçük örnek ve eski kayıt denetimi için. */
+export { published as sample }
 
 /** Uydurma paket: adres → metin. Ayetin öbür kelimeleri anlamsız dolgudur. */
 export function packOf(words) {

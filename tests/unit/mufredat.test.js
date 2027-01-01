@@ -4,7 +4,7 @@ import { validateContent } from '../../src/lib/learn/content'
 import { itemSeconds } from '../../src/lib/learn/lesson'
 import { SETTINGS } from '../../src/lib/learn/settings'
 import data from '../../src/data/mufredat.json'
-import published from '../../src/data/ogren.json'
+import published from '../data/ogren-2026-12-28.json'
 
 // Örneklerin gerçekten okunabildiğini metin paketi olmadan sınayamayız (paket
 // depoya girmez): o denetim scripts/check-mufredat.mjs'tedir.

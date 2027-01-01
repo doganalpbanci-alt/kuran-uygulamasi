@@ -14,7 +14,7 @@ const READING = { group: 8, rule: 6 }
 const MIN_CLIPS = 3
 const MAX_SECONDS = 60 // ayet dersin sonunda bütün dinlenir
 
-const published = json('src/data/ogren.json')
+const published = json('tests/data/ogren-2026-12-28.json')
 const pack = readPack(process.argv[2])
 const words = await readWords(pack)
 const byRef = new Map(words.map((w) => [w.ref, w]))

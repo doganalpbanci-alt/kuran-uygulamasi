@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { openCurriculum } from '../../src/lib/learn/curriculum.js'
 import { openContent } from '../../src/lib/learn/content.js'
 import { createState, finishStep, startLesson } from '../../src/lib/learn/progress.js'
 
 export const KEY = 'quran-app:learn'
-export const content = JSON.parse(
-  readFileSync(new URL('../../src/data/ogren.json', import.meta.url), 'utf8'),
+export const content = openCurriculum(
+  JSON.parse(readFileSync(new URL('../../src/data/mufredat.json', import.meta.url), 'utf8')),
 )
 const byId = new Map(content.items.map((it) => [it.id, it]))
 
@@ -51,13 +52,13 @@ export function recordAfter(days, pack = PACK) {
 export const lessonOf = (page) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key))?.lesson ?? null, KEY)
 
-/** Ekrandaki adımı yapar. `right` yanlışsa ilk yanlış seçeneğe ya da "Unuttum"a dokunur. */
+/** Ekrandaki adımı yapar. `right` yanlışsa ilk yanlış seçeneğe ya da "Okuyamadım"a dokunur. */
 export async function doStep(page, right = true) {
   const { steps, at } = await lessonOf(page)
   const step = steps[at]
   const type = byId.get(step.i)?.type
   if (step.k === 'soru' && type === 'kelime') {
-    await page.getByRole('button', { name: right ? 'Hatırladım' : 'Unuttum' }).click()
+    await page.getByRole('button', { name: right ? 'Okudum' : 'Okuyamadım' }).click()
   } else {
     if (step.k === 'soru') {
       const option = right

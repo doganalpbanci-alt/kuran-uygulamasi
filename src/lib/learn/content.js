@@ -1,5 +1,5 @@
 /**
- * Ders içeriği (src/data/ogren.json): biçim denetimi ve metin kapısı.
+ * Ders içeriği (src/data/mufredat.json): biçim denetimi ve metin kapısı.
  * Biçimin açıklaması: docs/OGRENME-MOTORU.md
  */
 export const TYPES = ["harf", "hece", "kelime", "kural", "anlam"];
@@ -200,3 +200,16 @@ export const POSITIONS = ["basta", "ortada", "sonda"];
 /** Harfin ya da hecenin kelime içindeki görünüşü. */
 export const shapeAt = (text, position) =>
   (position === "basta" ? "" : JOIN) + text + (position === "sonda" ? "" : JOIN);
+
+// Yalnızca kendinden önceki harfe bağlanan harfler (Unicode ArabicShaping.txt,
+// Joining_Type=R). Kelime başındaki hâlleri yalın hâlleriyle aynıdır.
+const JOINS_BACK_ONLY = /^[\u0627\u062f\u0630\u0631\u0632\u0648]/;
+
+/**
+ * Görsel soruda gösterilen biçim. Sorulan konumdaki biçim yalın hâlle aynıysa
+ * bağlı hâl gösterilir; yoksa soru, aynı resmi bulmaya dönerdi.
+ */
+export const promptShape = (text, position) =>
+  position === "basta" && JOINS_BACK_ONLY.test(text)
+    ? { text: shapeAt(text, "sonda"), joined: true }
+    : { text, joined: false };

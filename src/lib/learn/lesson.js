@@ -144,7 +144,9 @@ export function planLesson(open, state, day, kind) {
     }
     take("olcum", measured, share.yeni);
     take("okuma", due.filter(only("kelime")), share.okuma);
-    if (allowNew) take("okuma", unseen.filter(only("kelime")), share.okuma);
+    if (allowNew) {
+      take("okuma", unseen.filter(only("kelime")), share.okuma, SETTINGS.newWordsPerDay);
+    }
     take("anlama", due.filter(only("anlam")), share.anlama);
     if (allowNew) {
       take("anlama", unseen.filter(only("anlam")), share.anlama, SETTINGS.newMeaningsPerDay);

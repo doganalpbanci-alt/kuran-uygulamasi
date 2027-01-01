@@ -205,3 +205,15 @@ export function nextDueDay(open, state) {
     .map((it) => state.items[it.id].card.due);
   return days.length ? Math.min(...days) : null;
 }
+
+/**
+ * Hocanın "tekrar çalış" dediği ögeyi öne alır: bugün ya da sıradaki derste
+ * yeniden sorulur. Yalnızca tekrar günü değişir. Hiç sorulmamış ögede
+ * yapacak iş yoktur, zaten sırası gelince sorulacaktır.
+ */
+export function askAgain(state, id, now) {
+  const record = state.items[id];
+  const day = dayOf(now);
+  if (!record || record.card.due <= day) return state;
+  return { ...state, items: { ...state.items, [id]: { ...record, card: { ...record.card, due: day } } } };
+}
