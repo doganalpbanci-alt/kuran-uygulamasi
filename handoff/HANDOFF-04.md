@@ -31,7 +31,7 @@ Kod yazmadan önce ders ders ne öğretileceğini, hangi örneklerle ve hangi ka
 `docs/OTURUM-PLANLARI.md` 4. oturum listesi geçerlidir. Çıktılar:
 - [x] `docs/MUFREDAT.md`: ders sırası, her dersin yeni bilgisi, ölçmesi ve kaynağı
 - [x] Motorun biçiminde müfredat verisi; örnekler adresle (sure:ayet:kelime), ön koşullar otomatik denetimli
-- [ ] Hoca için tek sayfalık kontrol listesi ve 112 seslik okuma listesi (yazdırılabilir, sade Türkçe)
+- [x] Hoca için tek sayfalık kontrol listesi ve 112 seslik okuma listesi (yazdırılabilir, sade Türkçe)
 
 ## Kapsam dışı
 - Ders ekranı, ses kesme, anlam dersleri
