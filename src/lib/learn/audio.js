@@ -2,23 +2,27 @@ import { loadVerses } from "../dataStore";
 import { getPrefs } from "../prefs";
 import { RECITERS, getReciter, verseAudioUrl } from "../recitation";
 import { wordAudio } from "../words";
+import checked from "../../data/kelime-ses.json";
 import { parseRef } from "./content.js";
 
 /**
  * Derste çalınan sesler; yalnızca kâri kaydı. Seçili kâride kelimenin zamanı
- * yoksa zamanı olan ilk kâriye geçilir; hangi kâri olduğu ekranda yazar.
+ * yoksa ya da kesimi şüpheliyse (scripts/check-word-audio.mjs) güvenilir
+ * kesimi olan ilk kâriye geçilir; hangi kâri olduğu ekranda yazar.
  */
 const candidates = () => [...new Set([getReciter(getPrefs().reciterId), getReciter(), ...RECITERS])];
 
 const findVerse = async (surah, number) =>
   (await loadVerses(surah)).find((v) => v.verse_number === number);
 
-/** "sure:ayet:kelime" için { url, start, end, reciter }; hiçbir kâride yoksa null. */
+/** "sure:ayet:kelime" için { url, start, end, reciter }; güvenilir kesim yoksa null. */
 export async function wordClip(ref) {
   const { surah, verse: number, word } = parseRef(ref);
   const verse = await findVerse(surah, number);
   if (!verse) return null;
+  const doubtful = checked.doubtful[ref] ?? [];
   for (const reciter of candidates()) {
+    if (doubtful.includes(reciter.id)) continue;
     const clip = wordAudio(reciter, surah, verse, word - 1);
     if (clip) return { ...clip, reciter: reciter.name };
   }
