@@ -154,13 +154,12 @@
 **Yapılacaklar**
 - Cezm, şedde, tenvin, med harfleri ve uzatma işareti dersleri
 - Heceye bölünmüş okuma, sonra bütün kelime
-- Latin okunuş desteğini kademeli kaldırmak
+- Latin harfli okunuş desteği **konmaz** (P kararı, 1 Ocak 2027): kaynaklarda karşılığı yok, uydurulması gerekirdi
 
 **Bitti sayılması için**
 - [ ] Her kural için en az 20 gerçek kelimelik alıştırma var
 - [ ] Hece bölmeleri kaynaktaki kurala göre test edilmiş; bağımsız kontrol edilen 100 kelimede hata 0
 - [ ] Ölçme, derste gösterilmemiş kelimelerle yapılıyor
-- [ ] Okunuş desteği eşik aşılınca kendiliğinden kapanıyor
 
 **Senin testin:** Üç dersi tamamla; açıklamalar hiç bilmeyen birine yetiyor mu söyle.
 

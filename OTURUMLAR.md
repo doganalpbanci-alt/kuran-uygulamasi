@@ -2,7 +2,7 @@
 
 "Sıradaki handoff'tan devam et" denince: **Sıradaki** numaralı `handoff/HANDOFF-NN.md` açılır.
 
-**Son tamamlanan:** 04 · **Sıradaki:** 05 (02 yalnızca Word karşılaştırmasını bekliyor; P oturumunda yapılacak)
+**Son tamamlanan:** 05 · **Sıradaki:** 06 (02 yalnızca Word karşılaştırmasını bekliyor; P oturumunda yapılacak)
 
 ## Yön
 Uygulamaya "Öğren" bölümü ekleniyor: önce Kur'an yazısını okumak, sonra okuduğunu ve dinlediğini
@@ -18,8 +18,8 @@ ekranları bozulmaz. Oturumların tam planı ve "bitti" ölçütleri:
 | 02 | [Doğrulanmış metin ve kelime verisi](handoff/HANDOFF-02.md) | deploy | aktif |
 | 03 | [Öğrenme motoru](handoff/HANDOFF-03.md) | deploy | bitti |
 | 04 | [Okuma müfredatı Ar-Ge'si](handoff/HANDOFF-04.md) | yok | bitti |
-| 05 | [Harfler](handoff/HANDOFF-05.md) | deploy | bitti (yayın bekliyor) |
-| 06 | Okuma kuralları | deploy | taslak |
+| 05 | [Harfler](handoff/HANDOFF-05.md) | deploy | bitti |
+| 06 | [Okuma kuralları](handoff/HANDOFF-06.md) | deploy | aktif |
 | 07 | İlk sureleri okumak | deploy | taslak |
 | 08 | İlk 127 kelimenin anlamları | yok | taslak |
 | 09 | Sureyi anlayarak okumak | deploy | taslak |

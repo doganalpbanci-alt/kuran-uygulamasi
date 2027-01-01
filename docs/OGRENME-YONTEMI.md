@@ -20,7 +20,7 @@ Okumak ve anlamak ayrı becerilerdir. Önce Arapçasını okumayı öğrenirsin;
 2. **Harfler alfabe sırasıyla değil, işe yarama sırasıyla gelir.** Kur'an'ın harflerini saydım: sık harflerden başlayınca 12 harfle bütün kelimelerin %46'sı yazılabiliyor. Alfabe sırasıyla ilk 12 harfte bu oran %2. Harfin adından çok sesini öne alan yöntemin öğrenmeyi olumlu etkilediğini bulan deneysel bir tez de var ([aktaran makale](https://dergipark.org.tr/en/download/article-file/4759446)).
 3. **Unutmadan hemen önce tekrar.** 48 deneyi birleştiren [bir çalışma](https://eld.bl.uk/catalog/100152978253_0x000001), aralıklı çalışmanın dil öğrenmeye etkisini orta-büyük buldu. Tekrar zamanını açık kaynaklı FSRS hesaplar; sen yalnızca "hatırladım / zorlandım / unuttum" dersin.
 4. **Karışan sesler çift çift çalışılır.** Türkler için zor sesler [boğaz harfleri ile ص ض ط ظ](https://dergipark.org.tr/tr/download/article-file/2811543). Farklı kişilerin sesiyle ayırt etme çalışması [duymayı orta-büyük](https://resolve.cambridge.org/core/services/aop-cambridge-core/content/view/6ABB8C1F32D88D53EA8D05A4565E76F6/S0272263125100879a.pdf/high-variability-phonetic-training-hvpt-a-meta-analysis-of-l2-perceptual-training-studies.pdf), [söylemeyi küçük-orta](https://www.cambridge.org/core/product/E38D8F5CE65DC708137B0E95F97C6BC7) düzeyde geliştiriyor. Söyleyişi bu yüzden bir hoca kontrol eder.
-5. **Latin harfli okunuş geçici destektir.** İlk derslerde istersen açarsın, sonra kaybolur. Buradaki kanıt zayıf: küçük bir gözlem çalışması geçici kullanımı destekliyor. Kararı senin sonuçlarına göre ayarlarız.
+5. **Latin harfli okunuş desteği verilmez** (1 Ocak 2027 kararı). Yararına dair kanıt zayıf; MEB ve Diyanet kaynaklarında karşılığı bulunmadığı için uygulamanın kendisi üretmesi gerekirdi. Destek, hocanın ve kârinin sesidir.
 6. **Kelime tek başına değil, ayetin içinde öğrenilir.** Sıra şöyle: namazda geçen sureler, sonra en sık kelimeler, sonra seçtiğin surenin eksik kelimeleri. Türkçede yaşayan kelimeler (kitap, rahmet, âlem) köprü olur; anlamı kaymış olanlar ayrıca işaretlenir.
 7. **Bıktırmadan düzeltir.** Diyanet programı mahreçte "bıkkınlık verecek şekilde ısrar edilmemesini" ve Kur'an'a geçişte acele edilmemesini ister. Uygulama ceza vermez; ara verdiğinde biriken tekrarı günlere yayar.
 
@@ -80,7 +80,6 @@ Yöntemi geliştirmek benim işim. Her aşama sonunda uygulamadan aldığın yed
 | Hangi harfler karışıyor? | Aynı ikili 3 günde %80'in altındaysa ayırt etme dersi eklenir |
 | Günlük süre uygun mu? | Haftada 4 günden az ders yapıldıysa ders kısaltılır |
 | Tekrar sıklığı doğru mu? | Hatırlama %85'in altındaysa sıklaşır, %95'in üstündeyse seyrelir |
-| Okunuş desteği kalkmalı mı? | Desteksiz doğruluk %90'a ulaşınca kapanır |
 | Yeni bilgi yükü fazla mı? | Biriken tekrar iki günlük dersi aşarsa yeni konu durur |
 
 Tek kişinin verisi bilimsel kanıt değildir; yalnızca dersi sana uydurmaya yarar. Bu dosya herkese açık depoya konmaz.
