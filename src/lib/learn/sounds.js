@@ -230,12 +230,13 @@ export async function dropOwnFile(row) {
 
 /**
  * Satırı onaylar: dört ses kesilip saklanır. `by`: "ben" (numarayı duydum)
- * ya da "hoca" (sesler yazılanla aynı). Yeri kesin olmayan satır onaylanamaz.
+ * ya da "hoca" (sesler yazılanla aynı). Yeri kesin olmayan satır onaylanamaz;
+ * bitişik iki ses olabilecek parçayı yalnızca hoca onaylar.
  */
 export async function approveRow(row, by, day) {
   const { data } = loadSounds();
   const view = rowView(data, row);
-  const allowed = view?.refused ? by === "hoca" : view?.state !== "eksik";
+  const allowed = view?.refused || view?.suspect ? by === "hoca" : view?.state !== "eksik";
   if (!view?.at || !allowed) throw new SoundError("Bu satırda beş ses kesin bulunamadı; önce düzelt.");
   const samples = await openFile(view.id);
   if (!samples) throw new SoundError("Kayıt bu cihazda yok. Aynı dosyayı yeniden yükle.");

@@ -45,15 +45,15 @@ sesli çalışılır; kayıt yokken dersler sessiz sürer. "Deneme" etiketi kal�
 - Kural ekranları, 2. ve 3. basamak (06-07); anlam; "Öğren"in varsayılan açılması; Diyanet metni ve Cloudflare işi (P)
 
 ## Bitiş noktası
-- [ ] `npm run check` geçiyor; eski ilerleme kaydı ve eski yedek yeni sürümde kayıpsız açılıyor
-- [ ] 28 harfin bütün yazılışları doğru birleşiyor (açık ve koyu görüntülerle, tek tek bakılmış)
+- [x] `npm run check` geçiyor; eski ilerleme kaydı ve eski yedek yeni sürümde kayıpsız açılıyor
+- [x] 28 harfin bütün yazılışları doğru birleşiyor (açık ve koyu görüntülerle, tek tek bakılmış)
 - [ ] Ton sesleriyle üretilmiş 28 satırlık kayıt doğru bölünüyor: 112 sesin 112'si doğru harfle eşleşiyor. Eksik, fazla ya da
       birleşik sesli bozuk kayıtlarda yanlış eşleşme 0 (satır eksik kalır)
-- [ ] Onaylanmamış ses derste hiç çalmıyor; ses dosyası yokken bütün dersler bitirilebiliyor
-- [ ] Ses ve kayıtların hiçbir ağ isteğine girmediği testle gösterilmiş
-- [ ] Yeni kelime sınırı ve 15 dakika sınırı 60 günlük benzetimde aşılmıyor
-- [ ] Mikrofon izni verilmediğinde ve paylaşma desteklenmediğinde ders sürüyor
-- [ ] Bağımsız inceleme ve `/code-review` yapılmış
+- [x] Onaylanmamış ses derste hiç çalmıyor; ses dosyası yokken bütün dersler bitirilebiliyor
+- [x] Ses ve kayıtların hiçbir ağ isteğine girmediği testle gösterilmiş
+- [x] Yeni kelime sınırı ve 15 dakika sınırı 60 günlük benzetimde aşılmıyor
+- [x] Mikrofon izni verilmediğinde ve paylaşma desteklenmediğinde ders sürüyor
+- [x] Bağımsız inceleme ve `/code-review` yapılmış
 
 ## Senin test adımların
 1. Ayarlar'dan "Öğren"i aç, derse başla → harfin üç yazılışını ve sesin nereden çıktığını görürsün.
@@ -61,4 +61,34 @@ sesli çalışılır; kayıt yokken dersler sessiz sürer. "Deneme" etiketi kal�
 3. Bir hecede "Kendini kaydet"e bas → önce hocanın, sonra senin sesin çalar.
 
 ## Sonuç
-*(oturum sonunda Code doldurur)*
+**Durum:** kod hazır, yayımlanmadı. Bir bitiş maddesi harfiyen karşılanmıyor; P kararı gerekir (Kalan 1).
+
+**Kanıt**
+| Madde | Kanıt |
+|---|---|
+| Kontrol, eski kayıt ve yedek | `npm run check`: 214 birim, 51 tarayıcı testi. İlk yayımın 18 kimliği aynı; eski yedek birebir yüklendi ve ders sürdü |
+| 28 harfin yazılışı | `scripts/check-glyphs.mjs`: açık ve koyu görüntüler tek tek bakıldı; 168 sorunun hiçbirinde sorulan biçim doğru seçenekle aynı değil |
+| Kaydın bölünmesi | Sağlam kayıt 112/112 (eşit/uzun aralık, hızlı, gürültülü, değişken). Bağımsız denetçinin 800 rastgele bozuk kaydında numara onayından sonra yanlış 0; onaydan önceki adaylarda 46 kayıtta yanlış vardı |
+| Onaysız ses çalmaz, ses ağa çıkmaz | `tests/e2e/learn-sounds.spec.js`: çalınan parçanın tonu harfle eşleştirildi; bütün istekler yerel, GET ve gövdesiz |
+| 60 gün | Günde en çok 4 yeni kelime ve 900 sn; hep doğruda basamağın tamamına ulaşıldı |
+| Mikrofon ve paylaşım yokken | Aynı dosyadaki test: ders bitti, kayıt indirilerek verilebildi |
+| İnceleme | Bağımsız denetçi kendi kayıtlarıyla sınadı; `/code-review` 13 bulgu. Doğruluğu etkileyenler giderildi |
+
+**Kararlar**
+- Aralar eşitse satırlar yalnızca tam 140 ses ve düzgün aralıkla ayrılır; tek eksik ses sonraki bütün harfleri kaydıracağı için
+  uyuşmazlıkta hiçbir satır verilmez, kullanıcı numaranın yerini gösterir.
+- Onayda satırın numarasından başka sonraki satırın numarası da dinletilir; kaymış satır böyle yakalanır.
+- İçinde iki ses olabilecek parçayı (uzunluk, duraklama) yalnızca hoca onaylar. Hocanın reddettiğini kullanıcı açamaz.
+- Yeni kayıt yüklenince satırlar yeniden onay bekler; derste o ana kadar önceki onaylı ses çalar.
+- Kâri kelimelerinde enerji ölçütü tek başına ayırt etmedi; kâriler birbirine hizalanarak da denetlendi. 670 kesimin 269'u
+  şüpheli, ders onları çalmaz; her kelimenin en az bir güvenilir kâri kesimi var (`docs/MUFREDAT.md` → Sesler).
+
+**Kalan**
+1. "Bozuk kayıtta yanlış eşleşme 0": Aynı satırda sırası karışmış ya da yerine başkası okunmuş ses (ör. üstün iki kez, esre
+   hiç) yazılımla ve Arapça bilmeyen kullanıcıyla yakalanamaz. 28. satır ve tek satırlık dosyada sonraki numara denetimi de
+   yoktur. Kesin çözüm, derste yalnızca **hoca onaylı** satırları çalmaktır.
+2. Bölme eşikleri gerçek konuşmayla denenmedi; hoca kaydı gelince ilk iş budur. Kelime kesimleri de kulakla dinlenmedi.
+3. Gerçek telefonda denenecek: m4a yükleme, kilitli/sessiz telefonda ses, mikrofon izni, WhatsApp'a paylaşma.
+
+**Not:** Öneri, dersin yalnızca hoca onaylı sesleri çalması ve kullanıcının numara onayının ön eleme olarak kalması. "Ra üstün ve
+ötreyle kalın…" cümlesi `mufredat.json`'daki kaynaklı metindir; harf adı Latin harfiyle geçtiği için P bakmalı.

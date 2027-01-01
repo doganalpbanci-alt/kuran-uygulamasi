@@ -17,7 +17,11 @@ function output() {
  * çalınacaksa telefon çıkışı şimdiden açsın.
  */
 export const unlockSound = () => {
-  output().resume().catch(() => {});
+  try {
+    output().resume().catch(() => {});
+  } catch {
+    // Ses çıkışı kurulamadı; çalarken söylenir.
+  }
 };
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));

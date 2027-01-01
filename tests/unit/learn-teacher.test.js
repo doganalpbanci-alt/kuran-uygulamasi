@@ -107,6 +107,34 @@ describe('bozuk kayıt', () => {
     expect(ROW_NUMBERS.filter((n) => rows[n].state !== 'aday')).toEqual([7, 15])
   })
 
+  it('sayıca götürülse de bitişik okunan ses onaya açılmaz; "dinledim" demek onu açmaz', () => {
+    const merges = {
+      'numara ile ad bitişik, sonda gürültü': (list, row) => {
+        list[at(list, row, 0)].gap = 100
+        list.splice(at(list, row, 4) + 1, 0, noise(200, 2000))
+      },
+      'ad ile üstün bitişik, ötre iki kez': (list, row) => {
+        list[at(list, row, 1)].gap = 100
+        FAULTS['yinelenen ses'](list, row, 4)
+      },
+      ...Object.fromEntries([[80, 60], [120, 100], [150, 60], [150, 190], [200, 60], [240, 60]].map(([ms, gap]) => [
+        `${ms} ms yanlış hece, ${gap} ms sonra doğrusu`,
+        (list, row) => list.splice(at(list, row, 2), 0, { f: toneOf(row, 3), row, c: 9, ms, gap }),
+      ])),
+    }
+    for (const [name, fault] of Object.entries(merges)) {
+      for (const row of [7, 27]) {
+        const list = plan({ vary: 0.05 })
+        fault(list, row)
+        const { file } = read(render(list))
+        for (const f of [file, edits.check(file, row)]) {
+          const { state, suspect } = readRows(f)[row]
+          expect([name, row, state, suspect]).toEqual([name, row, 'eksik', true])
+        }
+      }
+    }
+  })
+
   it('rastgele çok hatalı 100 kayıtta numara onayından geçen hiçbir satır yanlış değildir', () => {
     const names = Object.keys(FAULTS)
     let approved = 0

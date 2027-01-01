@@ -28,9 +28,12 @@ const MIN_SOUND = 50; // daha kısası tıkırtıdır
 const GAP_RANGE = [0.5, 1.8];
 // Satırlar arasındaki sessizlik, satır içindekinden belirgin uzun mu?
 const ROW_GAP_RATIO = 1.3;
-const LENGTH_RANGE = [0.3, 2.2];
-// Harf adında ve hecede bundan uzun duraklama olmaz; varsa iki ses birleşmiştir.
-const MAX_PAUSE = 200;
+// Sesin uzunluğu, kendi türünün ortancasına göre: numara, ad, hece.
+const LENGTH_RANGE = { number: [0.4, 1.6], name: [0.5, 2], hece: [0.4, 1.9] };
+// Tek parçanın içinde bundan uzun duraklama varsa iki ses bitişik okunmuş
+// olabilir ("yedi-cim", düzeltilen yanlış hece). İki sözlü numaralar ayrıdır.
+const MAX_PAUSE = { number: 120, compound: 300, name: 60, hece: 30 };
+const isCompound = (row) => row > 10 && row !== 20;
 
 const median = (list) => {
   const sorted = [...list].sort((a, b) => a - b);
@@ -62,7 +65,9 @@ const join = (sounds, bridge) => {
   for (const [s, e, pause = 0] of sounds) {
     const previous = out.at(-1);
     if (previous && s - previous[1] < bridge) {
-      previous[2] = Math.max(previous[2], pause, s - previous[1]);
+      // Kısacık kırıntı ayrı ses değildir; duraklama sayılmaz.
+      const real = Math.min(previous[1] - previous[0], e - s) >= MIN_SOUND;
+      previous[2] = Math.max(previous[2], pause, real ? s - previous[1] : 0);
       previous[1] = e;
     } else out.push([s, e, pause]);
   }
@@ -156,6 +161,8 @@ export function findStarts(sounds, dropped = []) {
  *   state — "aday": beş ses kesin bulundu, onay bekler
  *           "oneri": yeri, kullanıcının gösterdiği önceki satırdan sayıldı; onay bekler
  *           "eksik": beş ses yok ya da emin olunamadı; `at` doluysa önce tek tek dinlenmeli
+ *   suspect — seslerden biri bitişik okunmuş iki ses olabilir; bunu kullanıcı
+ *           ayırt edemez, satırı yalnızca hoca onaylayabilir
  *   first — satırın başladığı ses sırası; bilinmiyorsa null
  * `starts` başlangıcı bilinen satırlar, `checked` beş sesi tek tek dinlenmiş satırlardır.
  * `only`: dosya tek satır içindir; içinde tam beş ses olmalıdır.
@@ -184,23 +191,40 @@ export function readRows({ sounds, starts, dropped = [], checked = [], only = nu
       first,
     };
   }
-  // Uzunluğu kendi sütununa göre aykırı ses (birleşmiş iki ses, araya giren gürültü)
-  // ya da aykırı aralık varsa beş ses bulunsa da satır kesin değildir.
-  const found = Object.values(rows).filter((r) => r.at);
+  // Aykırı aralık ya da içinde iki ses olabilecek parça varsa satır kesin değildir.
+  // Aralığı kullanıcı dinleyip kabul edebilir (`checked`), kuşkulu parçayı edemez.
   const length = ([s, e]) => e - s;
-  const columns = [1, 2, 3, 4].map((c) => median(found.map((r) => length(r.at[c]))));
+  const kindOf = (row, c) => (c > 1 ? "hece" : c ? "name" : isCompound(row) ? "compound" : "number");
+  // Türün olağan uzunluğu yeri kesin satırlardan ölçülür. Onlar azsa sütunlar kaymış
+  // olabilir; o zaman bütün seslerden: beş sesin üçü hecedir ve en kısaları onlardır.
+  const certain = Object.entries(rows).filter(([, r]) => r.state === "aday");
+  const sorted = sounds.map(length).sort((a, b) => a - b);
+  const share = (q) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
+  const usualLength = (kind) => {
+    if (only || certain.length < 10) return share(kind === "hece" ? 0.3 : 0.8);
+    return median(certain.flatMap(([row, r]) => r.at.filter((_, c) => kindOf(Number(row), c) === kind).map(length)));
+  };
+  const lengths = Object.fromEntries(Object.keys(MAX_PAUSE).map((kind) => [kind, usualLength(kind)]));
   for (const [row, r] of Object.entries(rows)) {
-    if (!r.at || checked.includes(Number(row))) continue;
+    if (!r.at) continue;
+    r.suspect = r.at.some((x, c) => {
+      const kind = kindOf(Number(row), c);
+      const [low, high] = LENGTH_RANGE[kind === "compound" ? "number" : kind];
+      const pause = sounds[r.first + c][2] ?? 0;
+      return pause > MAX_PAUSE[kind] || length(x) < lengths[kind] * low || length(x) > lengths[kind] * high;
+    });
+    // Yeri sayılarak bulunan satırda kuşkulu parça, çoğunlukla kaymanın işaretidir.
+    if (r.suspect && r.state === "oneri") {
+      rows[row] = { at: null, next: null, state: "eksik", first: r.first };
+      continue;
+    }
+    if (r.suspect) r.state = "eksik";
+    if (checked.includes(Number(row))) continue;
     const inside = gaps.slice(r.first, r.first + PER_ROW - 1);
     const outside = [gaps[r.first - 1], gaps[r.first + PER_ROW - 1]].filter((g) => g !== undefined);
     const sure =
-      sounds.slice(r.first + 1, r.first + PER_ROW).every(([, , pause]) => pause < MAX_PAUSE) &&
       inside.every((g) => g >= usual * GAP_RANGE[0] && g <= usual * GAP_RANGE[1]) &&
-      outside.every((g) => g >= usual * GAP_RANGE[0]) &&
-      columns.every((usualLength, i) => {
-        const n = length(r.at[i + 1]);
-        return n >= usualLength * LENGTH_RANGE[0] && n <= usualLength * LENGTH_RANGE[1];
-      });
+      outside.every((g) => g >= usual * GAP_RANGE[0]);
     if (!sure) r.state = "eksik";
   }
   return rows;
@@ -243,7 +267,7 @@ export const edits = {
   joinNext: (file, k) =>
     k + 1 >= file.sounds.length
       ? file
-      : withSounds(file, file.sounds.toSpliced(k, 2, [file.sounds[k][0], file.sounds[k + 1][1], 0])),
+      : withSounds(file, file.sounds.toSpliced(k, 2, [file.sounds[k][0], file.sounds[k + 1][1], file.sounds[k + 1][0] - file.sounds[k][1]])),
   /** Sesi `ms` noktasından ikiye ayırır. */
   split: (file, k, ms) => {
     const [s, e] = file.sounds[k];

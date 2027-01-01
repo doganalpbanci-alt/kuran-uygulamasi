@@ -46,7 +46,7 @@ const STATES = {
 const teacherPending = (data, row) => {
   const view = rowView(data, row);
   const approval = data.rows[row];
-  return Boolean(view) && view.state !== "eksik" && !(approval?.by === "hoca" && approval.file === view.id);
+  return Boolean(view?.at) && !view.refused && (view.state !== "eksik" || view.suspect) && !(approval?.by === "hoca" && approval.file === view.id);
 };
 const nextWaiting = (data, from = 0) =>
   [...ROW_NUMBERS.slice(from), ...ROW_NUMBERS.slice(0, from)].find((n) => stateOf(data, n) === "bekliyor") ?? null;
@@ -172,8 +172,8 @@ function RowCheck({ data, row, byTeacher, onApproved, onRejected, onFix }) {
                 <b>Duyduğun numara {asks(row)}?</b>
                 <br />
                 {hasNext
-                  ? `Ardından dört ayrı ses, en sonda da ${row + 1} numarası gelmeli.`
-                  : "Ardından dört ayrı ses gelmeli ve kayıt bitmeli."}
+                  ? `Numaradan sonra dört ayrı ses, en sonda da ${row + 1} numarası gelmeli. Numaraya başka ses bitişikse “Hayır” de.`
+                  : "Numaradan sonra dört ayrı ses gelmeli ve kayıt bitmeli. Numaraya başka ses bitişikse “Hayır” de."}
               </>
             )}
           </p>
@@ -259,6 +259,8 @@ function RowFix({ data, row, onData, onCheck, onFile, busy }) {
   const isOwn = file.only !== null;
   const summary = view.refused
     ? "Hoca bu satırın sesini doğru bulmadı; derste çalınmaz. Satırı yeniden okuyup ayrı dosya olarak göndermesini iste."
+    : view.suspect
+      ? `Seslerden birinin uzunluğu olağandışı ya da içinde duraklama var: bir ses atlanmış ya da iki ses bitişik okunmuş olabilir. ${isOwn ? "" : `Önce ${row}${row < ROW_COUNT ? ` ve ${row + 1}` : ""} numarasının yerini dinleyip işaretle. `}Yer doğruysa bunu yalnızca hoca ayırt edebilir; “Hocam” seçiliyken o onaylasın ya da satırı ayrı dosya olarak yeniden okusun.`
     : view.state !== "eksik"
       ? "Bu satırda beş ses var. Şimdi dinleyip numarasını onayla."
       : view.at
@@ -366,7 +368,7 @@ function RowFix({ data, row, onData, onCheck, onFile, busy }) {
         </>
       )}
       <div className="mt-3 flex flex-col gap-2">
-        {view.at && !view.refused && (
+        {view.at && !view.refused && !view.suspect && (
           <button
             type="button"
             disabled={!samples || (view.state === "eksik" && !allHeard)}
@@ -605,7 +607,7 @@ export default function LearnSoundsScreen({ onBack }) {
                           aria-label={`Satır ${n}, ${label}`}
                           onClick={() => {
                             const at = rowView(data, n);
-                            const canCheck = at?.at && (at.state !== "eksik" || (byTeacher && at.refused));
+                            const canCheck = at?.at && (at.state !== "eksik" || (byTeacher && (at.refused || at.suspect)));
                             open({ row: n, fix: !canCheck });
                           }}
                           className={`flex min-h-14 w-full items-center justify-between rounded-xl border px-2 text-sm text-ink-900 dark:text-cream-100 ${

@@ -120,12 +120,21 @@ Bütün yazılışların görüntüsü ve denetimi: `node scripts/check-glyphs.m
 1. Ses ile sessizlik, kaydın kendi gürültü düzeyine göre ayrılır; söz içindeki kısa duraklama birleştirilir.
 2. Satır araları belirgin uzunsa satırlar oradan, değilse yalnızca **tam 140 ses ve düzgün aralıklarla** ayrılır. Tek
    uyuşmazlıkta hiçbir satır verilmez: bir eksik ses, sonraki bütün harfleri kaydırırdı.
-3. Beş sesi olmayan, aralığı ya da uzunluğu aykırı satır "eksik" kalır.
-4. Kullanıcı numarayı, dört sesi ve **sonraki satırın numarasını** dinleyip onaylar. İki uçtaki numara doğruysa satır kaymış
-   olamaz. Onaysız ses derste çalınmaz. Hoca isterse yazıyla karşılaştırıp onaylar; yanlış bulduğu satırı kullanıcı açamaz.
+3. Beş sesi olmayan ya da aralığı aykırı satır "eksik" kalır. Sesin uzunluğu türüne (numara, ad, hece) göre aykırıysa ya da
+   içinde kısa bir duraklama varsa iki ses bitişik okunmuş olabilir ("yedi-cim", hemen düzeltilen yanlış hece); numara
+   doğru duyulsa da harfler kaymış olabileceğinden bu satırı **yalnızca hoca** onaylayabilir.
+4. Kullanıcı numarayı, dört sesi ve **sonraki satırın numarasını** dinleyip onaylar. İki uçtaki numara
+   satırın başka satırla karışmasını önler. Onaysız ses derste çalınmaz. Hoca isterse yazıyla karşılaştırıp onaylar; yanlış bulduğu satırı kullanıcı açamaz.
 
-Sınırı: aynı satırda bir ses atlanıp yerine ritmi bozmayan başka bir ses okunursa (ör. üstün iki kez, esre hiç) yazılım ve
-Arapça bilmeyen dinleyici bunu fark edemez; yalnızca hoca onayı yakalar.
+Sınırları (yalnızca hoca onayı yakalar):
+- Aynı satırda sırası değişmiş ya da biri atlanıp yerine başkası okunmuş sesler (esre ile ötre, üstün iki kez).
+- 28. satırda ve tek satırlık dosyada sonraki numara yoktur: eksik sesin yerini sondaki başka bir ses doldurabilir.
+- 30 ms'den kısa arayla düzeltilen, çok kısa yanlış hece.
+
+"Aday" bir öneridir, eşleşme değildir: satırları yer değiştirmiş ya da hataları sayıca birbirini götüren kayıtta aday yanlış
+olabilir; numara onayı bunu eler. Eşikler tonlarla sınandı, **gerçek hoca kaydıyla denenmedi**. Gürültülü odada zayıf başlayan
+sesin (sürtünmeli harfler) başı kısalabilir; hoca dinlerken buna da bakmalıdır. Hocanın reddinden önce alınmış yedek geri
+yüklenirse ret de geri alınmış olur.
 
 **Saklama:** Onaylanan dört ses dosyadan kesilip WAV olarak `quran-app-sounds` IndexedDB'sinde durur (`files` asıl dosya,
 `clips` onaylı parçalar, `takes` kullanıcının öge başına son kaydı). Parça, onaylanan dosya ve aralıkla aynı değilse

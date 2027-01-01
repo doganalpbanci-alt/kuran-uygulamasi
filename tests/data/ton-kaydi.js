@@ -44,8 +44,8 @@ export function render(list, { noise = 0.002, lead = 800, seed = 7 } = {}) {
   for (const x of list) {
     const n = size(x.ms)
     for (let i = 0; i < n; i++) {
-      // Numaralar iki parçalıdır ("yirmi … yedi"): ortada 160 ms sessizlik.
-      if (x.c === 0 && Math.abs(i - n / 2) < size(80)) continue
+      // İki sözlü numaraların ("yirmi … yedi") ortasında 160 ms sessizlik vardır.
+      if (x.c === 0 && x.row > 10 && x.row !== 20 && Math.abs(i - n / 2) < size(80)) continue
       const edge = Math.min(1, i / size(15), (n - i) / size(40))
       out[at + i] += (x.hiss ? (rnd() - 0.5) * 2 : Math.sin((2 * Math.PI * x.f * i) / RATE)) * edge * (x.amp ?? 0.3)
     }

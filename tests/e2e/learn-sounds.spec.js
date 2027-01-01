@@ -209,13 +209,11 @@ test('eksik sesli kayıtta satırlar ayrılmaz; numara gösterilince ve ayrı do
   await page.getByRole('button', { name: 'Bu, 1 numarası' }).click()
   await page.getByRole('button', { name: 'Dinleyip onayla' }).click()
   await page.getByRole('button', { name: 'Evet, 1', exact: true }).click()
-  // 2. satırda dört ses var: sonda 3 numarası duyulmaz, kullanıcı hayır der.
-  await expect(page.getByText('Duyduğun numara 2 mi?')).toBeVisible()
-  await heard(page)
-  await page.getByRole('button', { name: 'Yeniden dinle' }).click()
-  await expect(page.getByRole('button', { name: 'Yeniden dinle' })).toBeVisible()
-  expect((await heard(page)).at(-1)).not.toBe(toneOf(3, 0))
-  await page.getByRole('button', { name: 'Hayır, düzelt' }).click()
+  // 2. satırda dört ses var: 3 numarası ötrenin yerine düşer, uzunluğu onu ele verir.
+  await expect(page.getByText('1 satır onaylı, 0 satır kontrol bekliyor, 27 satır eksik.')).toBeVisible()
+  await page.getByRole('button', { name: 'Satır 2, eksik' }).click()
+  await expect(page.getByText('bir ses atlanmış ya da iki ses bitişik')).toBeVisible()
+  await expect(page.getByRole('button', { name: /onayla|onaya geç/ })).toHaveCount(0)
   await page.locator('[data-sound="9"]').click()
   await page.getByRole('button', { name: 'Bu, 3 numarası' }).click()
   await expect(page.getByText('Bu satırda beş ses bulunamadı')).toBeVisible()
@@ -338,6 +336,25 @@ test('dosya ya da karar değişince eski onay yanlış sesi açık tutmaz', asyn
   await expect(page.getByText('Kayıtlar silindi.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Hoca kaydını sil' })).toHaveCount(0)
   expect(Object.keys(await records(page)).filter((k) => k.includes('bozuk'))).toHaveLength(1)
+})
+
+test('bitişik iki ses olabilecek satırı yalnızca hoca onaylar', async ({ page }) => {
+  const list = plan(SHAPE)
+  // 7. satırın numarası adla bitişik; sondaki fazla ses sayıyı yine 140 yapar.
+  list[30].gap = 100
+  list.splice(35, 0, { ...list[34] })
+  await begin(page)
+  await openSounds(page)
+  await load(page, wavOf(list))
+  await page.getByRole('button', { name: 'Satır 7, eksik' }).click()
+  await expect(page.getByText('Bunu yalnızca hoca ayırt edebilir')).toBeVisible()
+  await expect(page.getByRole('button', { name: /onayla|onaya geç/ })).toHaveCount(0)
+  await back(page, '← Satırlar')
+  await page.getByRole('button', { name: 'Hocam' }).click()
+  await page.getByRole('button', { name: 'Satır 7, eksik' }).click()
+  await page.getByRole('button', { name: 'Evet, doğru' }).click()
+  await back(page, '← Satırlar')
+  await expect(page.getByRole('button', { name: 'Satır 7, onaylı' })).toBeVisible()
 })
 
 test('ses olmayan ve gürültülü dosya reddedilir; yüklü kayıt değişmez', async ({ page }) => {
