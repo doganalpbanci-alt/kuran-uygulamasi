@@ -41,7 +41,8 @@ export default defineConfig({
         // uygulamayı küçük tutup her bölümü açıldığında indirmek.
         globIgnores: ['**/data/**'],
         // Lisans metinleri uygulama ekranı değil, düz dosyadır.
-        navigateFallbackDenylist: [/\/lisanslar\//],
+        // Giriş sayfası (worker/index.js) da sunucudan gelmelidir.
+        navigateFallbackDenylist: [/\/lisanslar\//, /\/giris$/],
         runtimeCaching: [
           {
             // Bölüm verisi: bir kez indirilince kalıcı olarak offline.

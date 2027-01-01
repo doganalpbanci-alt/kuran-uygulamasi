@@ -37,3 +37,23 @@ Bilinmesi gerekenler:
 - Kayıtlar tarayıcıda durduğu için dönüşten etkilenmez.
 - Aynı form varsayılan dal dışında bir dal seçilerek çalıştırılırsa eski sürümün derlenip
   derlenmediğini dener, yayımlamaz.
+
+## Yalnız kullanıcıya açık site (Cloudflare)
+Karar (1 Ocak 2027): site ve depo yalnız kullanıcıya açılacak. Gerekçe `docs/KAYNAKLAR.md`'deki
+hukuk notu. Kapalı depoda ücretsiz GitHub Pages çalışmaz; Vercel'in ücretsiz planı da kapalı
+depoda hesap sahibinden başkasının commit'ini yayımlamaz. Seçilen yol: Cloudflare Workers
+ücretsiz planı ve kendi parola kapımız (`worker/index.js`, ayarı `wrangler.jsonc`).
+
+- Parola yalnız Cloudflare'deki `SITE_PASSWORD` gizli ayarında durur, en az 16 karakterdir.
+  Ayar yoksa site herkese kapalıdır. Parola değişince bütün cihazlar yeniden giriş yapar.
+- Giriş 400 gün sürer ve kullanıldıkça yenilenir.
+- Girişsiz yalnızca simgeler ve kurulum dosyası verilir; telefona kurulum bunları çerezsiz ister.
+- Cloudflare ayarları: derleme `npm run lint && npm test && npm run build`, yayın
+  `npx wrangler deploy`, yayın dalı varsayılan dal, öteki dalların derlemesi kapalı.
+- Önceki sürüme dönüş: Cloudflare → Worker → **Deployments** → eski sürüm → **Rollback**.
+
+Geçiş sırası (kayıtlar adrese bağlıdır, sıra değişmez):
+1. [ ] Yeni site açılır ve telefonda denenir.
+2. [ ] Eski sitede Yedekle, yeni sitede Geri yükle; sayılar karşılaştırılır. İndirilmiş sesler taşınmaz.
+3. [ ] Kullanıcı onaylayınca depo kapatılır (Pages kendiliğinden kalkar); `deploy.yml`'deki
+   Yayın işi silinir, yukarıdaki GitHub Pages bölümleri güncellenir.

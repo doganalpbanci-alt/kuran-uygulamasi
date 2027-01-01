@@ -29,3 +29,8 @@ dist-ssr
 # Test çıktıları
 test-results
 playwright-report
+
+# Cloudflare yerel denemesi ve gizli ayarları
+.wrangler
+.dev.vars*
+.env*

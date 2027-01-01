@@ -23,6 +23,8 @@ async function loadJson(file) {
   if (memory.has(file)) return memory.get(file);
 
   const promise = fetch(`${BASE}${file}?v=${VERSION}`).then((res) => {
+    // Yalnız kullanıcıya açık sitede giriş düşmüşse parola sayfasına gidilir.
+    if (res.status === 401) window.location.assign(`${import.meta.env.BASE_URL}giris`);
     if (!res.ok) throw new Error(`Veri yüklenemedi: ${file} (${res.status})`);
     return res.json();
   });
