@@ -5,8 +5,8 @@
 // Dersler scripts/lib/dersler.mjs'te yazılıdır; burada yalnızca örnek adresleri
 // seçilir. Ögeler uygulamada yayımlandıktan sonra kimlikler değişmez: o günden
 // sonra bu betik yeniden çalıştırılmaz, veri elle düzeltilir.
-import { writeFile } from 'node:fs/promises'
-import { GROUPS, HAREKE, RARE, RULES, SHAPES, SOUNDS, source, TECHNICAL } from './lib/dersler.mjs'
+import { readFile, writeFile } from 'node:fs/promises'
+import { GROUPS, HAREKE, LETTERS, RARE, RULES, SHAPES, SOUNDS, source, TECHNICAL, TRAITS } from './lib/dersler.mjs'
 import { json, readPack, readWords } from './lib/okuma-verisi.mjs'
 
 const EXAMPLES = 20
@@ -136,17 +136,51 @@ for (const r of RULES) for (const m of r.marks) signs[m] = `ders-${r.id}`
 const rare = RARE.map((r) => ({ ...r, source: cite(r.source), examples: words.filter((w) => r.marks.some((m) => w.text.includes(String.fromCodePoint(parseInt(m, 16))))).slice(0, 10).map((w) => w.ref) }))
 for (const r of rare) for (const m of r.marks) signs[m] = r.id
 
+const letters = GROUPS.join('').split('').map((c) => ({ id: `harf-${hex(c)}`, mahrec: LETTERS[c],
+  ozellik: Object.entries(TRAITS).filter(([, set]) => set.includes(c)).map(([t]) => t), source: cite(['hz34', 'hz35', 'te7']) }))
+
 const fixedSources = Object.fromEntries(['paket', 'adres'].map((k) => [k, published.sources[k]]))
 fixedSources.adres = { title: 'Kelime adresi', where: 'scripts/build-mufredat.mjs yerel metin paketinden seçti; kelime sırası src/data/kelime.json ile aynıdır.' }
 const data = {
   format: 1, version: pack.version, trial: true,
   sources: { ...Object.fromEntries([...sources].sort().map((k) => [k, source(k)])), ...fixedSources },
   signs: Object.fromEntries(Object.entries(signs).sort()),
-  rare, lessons, items,
+  letters, rare, lessons, items,
 }
 const list = (rows) => `[\n${rows.map((x) => `    ${JSON.stringify(x)}`).join(',\n')}\n  ]`
 const body = Object.entries(data).map(([k, v]) => `  ${JSON.stringify(k)}: ${Array.isArray(v) ? list(v) : JSON.stringify(v)}`).join(',\n')
 await writeFile(new URL('../src/data/mufredat.json', import.meta.url), `{\n${body}\n}\n`)
+
+// docs/MUFREDAT.md içindeki tablolar
+const SHORT = { hz: 'MEB Hazırlık', eb: 'MEB Elif Ba', m5: 'MEB 5', te: 'Tecvidli', ko: 'Öğreniyorum' }
+const where = (keys) => Object.entries(Object.groupBy(keys, (k) => k.slice(0, 2)))
+  .map(([b, ks]) => `${SHORT[b]} ${[...new Set(ks.map((k) => k.slice(2)))].join(', ')}`).join('; ')
+const part = (name) => items.filter((it) => it.part === name)
+const row = (cells) => `| ${cells.join(' | ')} |`
+const lessonRows = lessons.map((l, i) => {
+  const first = part(l.parts[0])[0]
+  const reading = l.parts.flatMap(part).filter((it) => it.type === 'kelime').map((it) => it.ref)
+  const shown = first.type === 'kural' ? `${first.examples.length} örnek (${first.examples.slice(0, 4).join(', ')}…) + ${reading.length} okuma` : `${reading.length} okuma (${reading.join(', ')})`
+  return row([i + 1, l.stage, `**${l.title}**${l.hoca ? ' ⚑' : ''}`, l.body ?? first.body, l.ask, shown, where(l.source)])
+})
+const TABLES = {
+  dersler: [row(['No', 'Bas.', 'Ders', 'Yeni bilgi', 'Ölçme sorusu', 'Kelimeler', 'Kaynak, sayfa']), '|---|---|---|---|---|---|---|', ...lessonRows],
+  harfler: [row(['Grup', 'Harf', 'Çıkış yeri', 'Özellik']), '|---|---|---|---|',
+    ...GROUPS.flatMap((g, i) => [...g].map((c) => { const l = letters.find((x) => x.id === `harf-${hex(c)}`); return row([i + 1, c, l.mahrec, l.ozellik.join(', ') || '—']) }))],
+  nadir: [row(['İşaret', 'Açıklama', 'Yer', 'Kaynak, sayfa']), '|---|---|---|---|',
+    ...rare.map((r) => row([`${r.title} (${r.marks.map((m) => `U+${m}`).join(', ')})${r.hoca ? ' ⚑' : ''}`, r.body, r.examples.join(', '), where(r.source)]))],
+  isaretler: [row(['Bağlandığı yer', 'İşaretler']), '|---|---|',
+    ...Object.entries(Object.groupBy(Object.entries(data.signs), ([, v]) => (v.startsWith('harf-') ? 'kendi harf dersi' : v))).map(([v, list]) => row([v, list.map(([m]) => `U+${m}`).join(' ')]))],
+}
+const docUrl = new URL('../docs/MUFREDAT.md', import.meta.url)
+let doc = await readFile(docUrl, 'utf8')
+for (const [name, rows] of Object.entries(TABLES)) {
+  const marks = new RegExp(`(<!-- ${name} -->\\n)[^]*?(<!-- /${name} -->)`)
+  if (!marks.test(doc)) throw new Error(`MUFREDAT.md: ${name} bölümü yok`)
+  doc = doc.replace(marks, (_, a, b) => `${a}${rows.join('\n')}\n${b}`)
+}
+await writeFile(docUrl, doc)
+
 for (const it of items.filter((x) => x.type === 'kural')) {
   console.log(it.id.padEnd(22), it.examples.length, items.filter((x) => x.part === it.id.replace('kural', 'kelime')).length, it.examples.slice(0, 8).map((r) => byRef.get(r).text).join(' '))
 }

@@ -51,7 +51,7 @@ export function needs(pack, corpus, s, v, w) {
   const lafza = segments.some(([, , f]) => f.some((x) => x.startsWith('LEM:\u0627\u0644\u0644\u0651\u064e\u0647')))
   const article = segments.some(([, , f]) => f.includes('DET'))
   if (lafza) add('lafzatullah')
-  if (/[\u0640\u200c]/.test(text)) add('!cizim')
+  if (/\u200c|\u0640(?!\p{M}*\u0654)/u.test(text)) add('!cizim')
 
   cl.forEach(([ch, marks], k) => {
     const prev = cl[k - 1]

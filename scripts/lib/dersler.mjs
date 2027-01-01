@@ -40,8 +40,8 @@ export const RULES = [
   rule('yuvarlak-te', 2, 'Yuvarlak te', ['yuvarlak-te'], ['0629'],
     'Kelime sonunda te harfi yuvarlak da yazılır; buna yuvarlak te ya da kapalı ta denir. Kelimede durulursa he gibi ve cezimli okunur.',
     'Kelimenin sonundaki harf hangisi? Kelimeyi geçerek oku.', ['hz49', 'te31']),
-  rule('hemze', 2, 'Hemzenin yazılışları', ['hemze'], ['0621', '0624', '0626'],
-    'Harekeli elife hemze denir. Yerine göre uzun (elif gibi) ya da kısa yazılır. Kısa hemze vavın ve noktasız bir dişin üstünde de görülür; sesi değişmez.',
+  rule('hemze', 2, 'Hemzenin yazılışları', ['hemze'], ['0621', '0624', '0626', '0654', '0640'],
+    'Harekeli elife hemze denir. Yerine göre uzun (elif gibi) ya da kısa yazılır. Kısa hemze vavın, noktasız bir dişin ya da iki harf arasındaki çizginin üstünde de görülür; sesi değişmez.',
     'Hemzeyi bul ve kelimeyi oku.', ['m5125', 'hz65', 'te9', 'te23'], { hoca: true }),
   rule('med-elif', 2, 'Uzatan elif', ['med-elif'], [],
     'Harekesiz elif, kendinden önceki üstünlü harfi bir elif miktarı uzatır. Bu, bir parmağı kaldırma süresi kadardır. İnce harf "e-a" arası, kalın harf "a" sesiyle uzar.',
@@ -127,8 +127,24 @@ export const RARE = [
   { id: 'nadir-ismam', marks: ['06EB'], title: 'İşmam', body: 'Nun okunurken dudaklar öne doğru büzülür.', source: ['te39'] },
   { id: 'nadir-teshil', marks: ['06EC'], title: 'Teshil', body: 'İkinci hemze yumuşatılarak okunur.', source: ['te39'] },
   { id: 'nadir-mim', marks: ['06ED'], title: 'Küçük mim', body: 'Burada cezimli be, sonraki mime katılarak okunur (idğam mütecaniseyn).', source: ['te37'], hoca: true },
-  { id: 'nadir-hemze', marks: ['0623', '0654', '0640'], title: 'Hemzenin seyrek yazılışları', body: 'Elifin üstünde ya da harfler arasındaki çizginin üstünde yazılan hemzedir; hemze olarak okunur.', source: ['m5125'], hoca: true },
+  { id: 'nadir-hemze', marks: ['0623'], title: 'Elif üstünde hemze', body: 'Elifin üstüne ayrıca yazılan kısa hemzedir; hemze olarak okunur.', source: ['m5125'], hoca: true },
   { id: 'nadir-ye', marks: ['064A'], title: 'Sonda noktalı ye', body: 'Ye harfinin sonda iki noktasıyla yazılmış biçimidir.', source: ['eb9'], hoca: true },
 ]
 /** Okunuşu olmayan karakterler. */
 export const TECHNICAL = { '0020': 'boşluk', '200C': 'yalnızca harflerin çizimini ayırır, görünmez' }
+
+/** Çıkış yerleri: hz34. Kalın, peltek ve boğaz harfleri: hz35, te7. */
+export const LETTERS = {
+  ا: 'boğazın göğse bitişen kısmı', ب: 'dudaklar kuvvetle kapanır', ت: 'dil ucu, üst ön dişlerin dipleri',
+  ث: 'dil ucu, ön dişlerin uçları; dil dişlerin arasından hafif görünür', ج: 'dil ortası, üst damağın ortasına kuvvetle basıp çekilir',
+  ح: 'boğazın ortası, içeriden hafifçe sıkılır', خ: 'boğazın ağza yakın kısmı; dil kökü yükselir, hırıltılı',
+  د: 'dil ucu, üst ön dişlerin dipleri', ذ: 'dil ucu, ön dişlerin uçları; dil dişlerin arasından hafif görünür',
+  ر: 'dil ucu, üst ön dişlerin üstündeki damak', ز: 'dil ucu, alt ön dişlerin iç yüzeyi', س: 'dil ucu, alt ön dişlerin iç yüzeyi',
+  ش: 'dilin ortası, üst damağın ortası', ص: 'dil ucu, alt ön dişlerin iç yüzeyi', ض: 'dil kenarı, üst azı dişler',
+  ط: 'dil ucu, üst ön dişlerin dipleri', ظ: 'dil ucu, üst ön dişlerin uçları', ع: 'boğazın ortası, hafifçe sıkılır',
+  غ: 'boğazın ağza en yakın kısmı', ف: 'üst ön dişlerin uçları, alt dudağın içi', ق: 'dil kökü ve karşısındaki üst damak',
+  ك: 'dil kökü ve küçük dilin önü', ل: 'dilin iki kenarı ve ucu, üst damak', م: 'dudaklar normal kapanır',
+  ن: 'dil ucu, iki üst ön dişin eti', و: 'dudaklar öne büzülür, ortada küçük bir boşluk kalır', ه: 'boğazın göğse bitiştiği yer',
+  ی: 'dilin ortası, üst damağın ortası',
+}
+export const TRAITS = { kalın: 'خصضطظغق', peltek: 'ثذظ', boğaz: 'احخعغه' }
