@@ -1,0 +1,15 @@
+{
+  // Yalnız kullanıcıya açık site. Kurulum ve parola: docs/YAYIN.md
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "kuran-uygulamasi",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Her istek önce kapıdan geçer; bu satır silinirse dosyalar herkese açılır.
+    "run_worker_first": true
+  }
+}
