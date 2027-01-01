@@ -23,6 +23,8 @@ const VARIANTS = {
   'bugünkü ayar': {},
   'birikim eşiği 2 ders': { backlogLessons: 2 },
   'birikim eşiği 4 ders': { backlogLessons: 4 },
+  'kural tekrarında 3 soru (bugün 5)': { ruleWordsPerReview: 3 },
+  'kural tekrarında 3 soru, eşik 4 ders': { ruleWordsPerReview: 3, backlogLessons: 4 },
   'kural sorusu 20 sn sayılırsa': { kuralSeconds: 20 },
   'kural sorusu 20 sn, eşik 4 ders': { kuralSeconds: 20, backlogLessons: 4 },
 }
@@ -89,7 +91,7 @@ if (isMainThread) {
   const base = structuredClone(SETTINGS)
   parentPort.postMessage(workerData.map(({ name, seed }) => {
     const { kuralSeconds = base.seconds.kural, ...change } = VARIANTS[name]
-    Object.assign(SETTINGS, { backlogLessons: base.backlogLessons }, change)
+    Object.assign(SETTINGS, { backlogLessons: base.backlogLessons, ruleWordsPerReview: base.ruleWordsPerReview }, change)
     SETTINGS.seconds.kural = kuralSeconds // Motor bu nesneyi yüklenirken alır; yerinde değişmeli.
     return { name, ...run(open, seed) }
   }))

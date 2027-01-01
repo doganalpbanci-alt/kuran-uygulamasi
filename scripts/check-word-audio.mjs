@@ -297,21 +297,23 @@ if (!isMainThread) {
     next()
   })))
   await write()
-  await report(keys, saved)
+  await report(keys, saved, known)
 }
 
-async function report(keys, saved) {
+async function report(keys, saved, known) {
   const rows = keys.flatMap((k) => saved.rows[k] ?? [])
+  const earlier = keys.filter((k) => !saved.rows[k])
+  if (earlier.length) console.log(`Daha önce denetlenmiş, yinelenmeyen: ${earlier.length}`)
   const doubtful = rows.filter((r) => r.doubts.length)
   const count = (name) => doubtful.filter((r) => r.doubts.includes(name)).length
-  console.log(`Denetlenen kesim: ${rows.length} (${keys.length} kelime ya da bölüm, ${reciters.length} kâri). Şüpheli: ${doubtful.length} (baş ${count('baş')}, son ${count('son')}, kayma ${count('kayma')}, duruş ${count('duruş')})`)
+  console.log(`Denetlenen kesim: ${rows.length} (${keys.length - earlier.length} kelime ya da bölüm, ${reciters.length} kâri). Şüpheli: ${doubtful.length} (baş ${count('baş')}, son ${count('son')}, kayma ${count('kayma')}, duruş ${count('duruş')})`)
   for (const r of reciters) {
     const mine = rows.filter((x) => x.reciter === r.id)
     console.log(`  ${r.name}${r.style ? ` (${r.style})` : ''}: ${mine.filter((x) => x.doubts.length).length} / ${mine.length}`)
   }
   const offs = rows.flatMap((r) => r.off)
   if (offs.length) console.log(`Öbür kârilere göre kayma: ortanca ${median(offs)} ms, %90 ${quantile(offs, 0.9)} ms`)
-  const safe = (key) => (saved.rows[key] ?? []).filter((r) => !r.doubts.length).length
+  const safe = (key) => saved.rows[key] ? saved.rows[key].filter((r) => !r.doubts.length).length : reciters.length - (known[key]?.length ?? reciters.length)
   if (only && only.length < 50) for (const key of only) console.log(`  ${key}: ${safe(key)} güvenilir kesim`)
   console.log(`Hiç güvenilir kesimi olmayan: ${keys.filter((k) => !safe(k)).join(', ') || 'yok'}`)
   if (!process.argv.includes('--yaz') || shift) return

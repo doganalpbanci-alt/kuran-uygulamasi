@@ -58,11 +58,11 @@ const EXPECTED = {
     const sounds = phonemes(medina(ref), 'medina')
     return sounds.at(-1).sila ? 'uzar' : 'uzamaz' // Uzayan zamirin ardına Medine yazımı küçük vav ya da ye koyar.
   },
-  'med-kasr': (ref, sounds, text) => {
+  'med-kasr': (ref, _, text, span, whole) => {
     // İşaretli harf hangi hecedeyse, Medine yazımında o hecenin uzunluğu.
-    const analysis = analyze(text)
-    const k = analysis.letters.findIndex((l) => l.med || l.kasr)
-    return sounds[analysis.syllables.findLastIndex((s) => s.from <= k && k <= s.to)].long ? 'uzar' : 'uzamaz'
+    const analysis = analyze(span.text)
+    const k = analysis.letters.findIndex((l) => l.start >= span.start && l.end <= span.end && (l.med || l.kasr))
+    return whole[analysis.syllables.findLastIndex((s) => s.from <= k && k <= s.to)].long ? 'uzar' : 'uzamaz'
   },
   vakf: (ref) => {
     const text = medina(ref).replace(/[\u06d6-\u06dc\u06df-\u06e4\u06e7-\u06ed\s]/g, '')
@@ -90,10 +90,12 @@ for (const item of items.filter((it) => it.ref || it.examples)) {
     const text = wordText(pack, ref)
     const analysis = item.part.endsWith('mukattaa') ? null : analyze(span.text) // harf adları hecelenmez
     let sounds = null
+    let whole = null // komşusuyla birlikte bölümün heceleri
     if (!analysis) unsure.push(`${span.clip} (${item.part})`)
     else {
       const both = soundsOf(refsOf(span.clip), span.text, analysis)
       if (showSounds(both.mine) !== showSounds(both.sounds)) problems.push(`${ref}: heceler ${showSounds(both.mine)} / Medine ${showSounds(both.sounds)}`)
+      whole = both.sounds
       sounds = span.from === span.to ? both.sounds : analyze(text) && soundsOf([ref], text, analyze(text)).sounds
       if (list) console.log(item.id, span.clip, analysis.syllables.map((s) => span.text.slice(s.start, s.end)).join(' - '))
     }
@@ -103,8 +105,8 @@ for (const item of items.filter((it) => it.ref || it.examples)) {
     if (!question || introExamples(item).includes(ref)) continue
     answers[question.answer.startsWith('harf-') ? 'harf' : question.answer] = (answers[question.answer.startsWith('harf-') ? 'harf' : question.answer] ?? 0) + 1
     asked++
-    const right = EXPECTED[name] ? EXPECTED[name](ref, sounds, text) === question.answer : letterKeyIsRight(name, question, analysis, sounds)
-    if (question.options.filter((o) => o.id === question.answer).length !== 1 || !right) problems.push(`${ref}: ${item.id} yanıt anahtarı uyuşmuyor (${question.answer} / ${EXPECTED[name]?.(ref, sounds, text)})`)
+    const right = EXPECTED[name] ? EXPECTED[name](ref, sounds, text, span, whole) === question.answer : letterKeyIsRight(name, question, analysis, sounds)
+    if (question.options.filter((o) => o.id === question.answer).length !== 1 || !right) problems.push(`${ref}: ${item.id} yanıt anahtarı uyuşmuyor (${question.answer} / ${EXPECTED[name]?.(ref, sounds, text, span, whole)})`)
   }
   if (name) console.log(`${item.title}: ${item.examples.length} örnek${item.contrast ? ` + ${item.contrast.length} karışık` : ''}; otomatik sorulan ${Object.values(answers).reduce((a, b) => a + b, 0)}${EXPECTED[name] ? ` (${Object.entries(answers).map(([k, n]) => `${k} ${n}`).join(', ')})` : ''}`)
 }

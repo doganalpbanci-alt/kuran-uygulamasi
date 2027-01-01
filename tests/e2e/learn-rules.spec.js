@@ -155,8 +155,13 @@ test('takının lâmı ve durak işareti: yanıt denetlenir, önceki dersin keli
     if (step.i !== 'kural-el-semsi') { await doStep(page); continue }
     const { options, answer } = questionOf(byId.get(step.i), step)
     await expect(page.locator('[data-option]')).toHaveText(options.map((o) => o.label))
+    // Başlık yanıtı söylemez; yanıttan sonra kelimenin kendi kuralı açılır.
+    await expect(page.getByText('Elif lâm takısı', { exact: true })).toBeVisible()
+    await expect(page.getByText(/lâm okun(ur|maz)$/)).toHaveCount(0)
     answers.push(answer)
-    await doStep(page)
+    await page.locator(`[data-option="${answer}"]`).click()
+    await expect(page.getByText(byId.get(answer === 'okunur' ? 'kural-el-kameri' : 'kural-el-semsi').body)).toBeVisible()
+    await page.getByRole('button', { name: 'Devam', exact: true }).click()
   }
   expect(new Set(answers)).toEqual(new Set(['okunmaz', 'okunur']))
   expect(JSON.parse((await records(page))[KEY]).items['kural-el-semsi'].w).toEqual([1, 1, 1, 1, 1])

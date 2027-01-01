@@ -43,6 +43,9 @@ export const exampleAt = (item, p) => {
 export const unseenWords = (item, record) =>
   Math.max(0, questionExamples(item).length - (record?.x ?? 0));
 
+/** Araya karışan kelimenin kuralı önceki derstedir; açıklaması da oradan gösterilir. */
+export const ruleOfWord = (item, ref) => (item.contrast?.includes(ref) ? item.needs[0] : item.id);
+
 /** Adımın kelime adresi: okuma kelimesinin kendisi ya da kuralın o sıradaki örneği. */
 export const refOf = (item, step) => (item.type === "kural" ? exampleAt(item, step.p) : item.ref);
 
@@ -57,7 +60,8 @@ const DOTS_REACH = 4;
  *   - okunmayan elifle başlıyorsa önceki kelime, tenvinden geçiş varsa sonraki kelime;
  *   - üç nokta dersinde, yakınsa öbür üç noktaya kadar.
  * { from, to, text, start, end, clip }: kelime sıraları, ekrandaki metin, asıl kelimenin metindeki
- * yeri, sesin adresi ("s:a:k" ya da "s:a:k-m"). Metni pakette yoksa null.
+ * yeri, sesin adresi ("s:a:k" ya da "s:a:k-m"); `stop`: sonunda durulabilir (ayet sonu ya da durak işareti),
+ * o zaman son ses değişir. Metni pakette yoksa null.
  */
 export function spanOf(item, ref, pack) {
   const { surah, verse, word } = parseRef(ref);
@@ -79,6 +83,7 @@ export function spanOf(item, ref, pack) {
   return {
     from, to, text: words.join(" "), start, end: start + own.length,
     clip: from === to ? ref : `${surah}:${verse}:${from}-${to}`,
+    stop: to === pack.verses[`${surah}:${verse}`].length || [...words.at(-1)].some((c) => PAUSES.includes(c)),
   };
 }
 

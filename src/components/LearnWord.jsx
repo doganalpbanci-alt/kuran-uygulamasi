@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { parseRef, wordText } from "../lib/learn/content";
 import { ruleInfo, sharedLetterNote } from "../lib/learn/curriculum";
 import { placeName } from "../lib/learn/place";
-import { introExamples, markedInSpan, refOf, ruleQuestion, spanOf, spanSize } from "../lib/learn/rules";
+import { introExamples, markedInSpan, refOf, ruleOfWord, ruleQuestion, spanOf, spanSize } from "../lib/learn/rules";
 import { FORGOT, HARD, REMEMBERED } from "../lib/learn/schedule";
 import { analyze, echoLetters, stopEcho } from "../lib/learn/syllables";
 import { NOTE, OUTLINE, PRIMARY, RecordButton, TEACHER_CHECK, WordSound } from "./LearnParts";
@@ -142,6 +142,7 @@ export function Reading({
   const span = spanOf(item, ref, pack);
   const { surah, verse } = parseRef(ref);
   const info = item.type === "kural" ? ruleInfo(content, item) : null;
+  const why = info && ruleInfo(content, content.items.find((it) => it.id === ruleOfWord(item, ref)));
   const question = info && ruleQuestion(item, text, span);
   const open = question ? Boolean(feedback) : checked;
   // Açılan düğmeler aynı yere gelir; çift dokunuş onlara basmış sayılmasın.
@@ -154,17 +155,20 @@ export function Reading({
   const locked = entering || (open && !settled);
   // Hurûf-ı mukattaa kelime değildir; harfler adlarıyla okunur, hecelenmez.
   const letters = /mukattaa$/.test(item.part);
-  const syllables = letters ? undefined : analyze(span.text)?.syllables;
+  // Durma dersinde kelimenin sonu değişir; geçerek okuyuşun heceleri yanıltırdı.
+  const stopping = /vakf$/.test(item.part);
+  const syllables = letters || stopping ? undefined : analyze(span.text)?.syllables;
   const shared = syllables?.some((s, i) => i > 0 && s.from === syllables[i - 1].to);
   // Şedde dersinde aynı cümle kuralın metninde zaten yazar.
   const sharedNote = open && shared && item.id !== "kural-sedde" ? sharedLetterNote(content) : null;
-  const echoes = [...new Set([...echoLetters(text), ...(item.part.endsWith("vakf") ? [stopEcho(text)].filter(Boolean) : [])])];
+  const echoes = [...new Set([...echoLetters(text), ...(stopping ? [stopEcho(text)].filter(Boolean) : [])])];
   const right = feedback && feedback.chosen === question?.answer;
 
   return (
     <>
       <div className="flex flex-1 flex-col items-center justify-center gap-2">
-        {info && <p className={NOTE}>{info.title}</p>}
+        {/* Başlığın ikinci yarısı yanıtı söyleyebilir ("lâm okunmaz"); yanıtlanınca açılır. */}
+        {info && <p className={NOTE}>{question ? (open ? why.title : info.title.split(":")[0]) : info.title}</p>}
         <p className={info ? "text-center text-base text-ink-900 dark:text-cream-100" : NOTE}>
           {info ? info.ask : "Kelimeyi sesli oku, sonra kontrol et"}
         </p>
@@ -195,8 +199,13 @@ export function Reading({
                 : "Tek hece."
               : letters
                 ? "Bunlar bir kelimenin heceleri değildir; okunuşunu kâriden dinle."
+                : stopping
+                  ? "Durunca kelimenin sonu değişir; okunuşunu kâriden dinle."
                 : "Bu bölümün heceleri kesin hesaplanamadı; bütün gösteriliyor."}
           </p>
+          {syllables && span.stop && (
+            <p className={SMALL}>Heceler durmadan okuyuşa göredir; kâri sonunda durduysa son ses değişir.</p>
+          )}
           {sharedNote && (
             <p className={SMALL}>
               {sharedNote.text} (Kaynak: {sharedNote.source})
@@ -208,7 +217,7 @@ export function Reading({
               Cezimli <Arabic className="text-2xl">{echoes.join(" ")}</Arabic>: bu sesi kâriden dinleyip aynısını yap.
             </p>
           )}
-          {info && <RuleText info={info} />}
+          {info && <RuleText info={why} />}
         </div>
       )}
       {(open || !question) && (
