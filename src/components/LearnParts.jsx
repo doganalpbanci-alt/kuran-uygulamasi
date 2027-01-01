@@ -85,7 +85,7 @@ export function ListenButton({ load, label, quiet = false, onPlay }) {
 
 export function RecordButton({ onRecord, locked }) {
   return (
-    <button type="button" disabled={locked} onClick={onRecord} className={`${OUTLINE} w-full`}>
+    <button type="button" disabled={locked} onClick={() => onRecord()} className={`${OUTLINE} w-full`}>
       ● Kendini kaydet
     </button>
   );

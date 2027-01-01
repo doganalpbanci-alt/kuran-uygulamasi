@@ -9,7 +9,7 @@ import { isHalted, optionsFor } from "../lib/learn/lesson";
 import {
   askAgain, canResume, finishStep, fitLesson, isTooSoon, nextDueDay, previewLesson, ratingFor, startLesson,
 } from "../lib/learn/progress";
-import { sentItem } from "../lib/learn/rules";
+import { refOf, sentItem } from "../lib/learn/rules";
 import { FORGOT, REMEMBERED, dateOf, dayOf } from "../lib/learn/schedule";
 import { teacherStatus } from "../lib/learn/sounds";
 import {
@@ -212,6 +212,12 @@ export default function LearnScreen({ onBack }) {
     const choice = step.k === "soru" && Boolean(open.get(step.i).text);
     const options = answered?.options ?? (choice ? optionsFor(open, state, lesson, lesson.at) : undefined);
 
+    // Kuralın sorusunda hangi kelimenin yanlış olduğu adresiyle yazılır.
+    const reported =
+      step.k === "soru" && open.get(step.i).type === "kural"
+        ? `${step.i} ${refOf(open.get(step.i), step)}`
+        : (step.i ?? step.v);
+
     const handleDone = (answer, shownMs) => {
       const time = new Date();
       // Ders ekranda açıkken süresi geçtiyse yanıt eski güne yazılmaz; özete dönülür.
@@ -251,7 +257,7 @@ export default function LearnScreen({ onBack }) {
           </h1>
           <button
             type="button"
-            onClick={() => setReporting({ item: step.i ?? step.v, step: step.k })}
+            onClick={() => setReporting({ item: reported, step: step.k })}
             className="min-h-11 pl-4 text-sm text-teal-700 dark:text-gold-500"
           >
             ⚑ Hata bildir

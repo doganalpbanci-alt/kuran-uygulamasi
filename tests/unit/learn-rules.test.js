@@ -138,6 +138,11 @@ describe('kural dersleri', () => {
     }
   })
 
+  it('seçenekteki harf kelimedeki biçimiyle gösterilir; noktasız ye sonrakine bağlanır', () => {
+    const { options } = ruleQuestion(rule('asar'), S + DAG + MAKSURA + Z + A)
+    expect(options.map((o) => o.text)).toEqual([`${S + DAG}\u200d`, `\u200d${Z + A}`])
+  })
+
   it('uzayan öbür harf yanlış seçenek olmaz; tek seçenek kalırsa ve hesap emin değilse sorulmaz', () => {
     const two = S + A + ALEF + Z + U + WAW + D + A
     const { options, answer } = ruleQuestion(rule('med-elif'), two)

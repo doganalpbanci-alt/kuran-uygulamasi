@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { wordClip } from "../lib/learn/audio";
 import { parseRef, wordText } from "../lib/learn/content";
 import { ruleInfo, sharedLetterNote } from "../lib/learn/curriculum";
@@ -114,7 +114,7 @@ function Options({ question, feedback, locked, onAnswer }) {
  * hesaplanamayan kelimede seçenek sorulmaz, kullanıcı kendi okuyuşunu değerlendirir.
  */
 export function Reading({
-  content, pack, item, step, feedback, recording, onRate, onAnswer, onNext, onRecord, locked,
+  content, pack, item, step, feedback, recording, onRate, onAnswer, onNext, onRecord, locked: entering,
 }) {
   const [checked, setChecked] = useState(false);
   const ref = refOf(item, step);
@@ -123,6 +123,14 @@ export function Reading({
   const info = item.type === "kural" ? ruleInfo(content, item) : null;
   const question = info && ruleQuestion(item, text);
   const open = question ? Boolean(feedback) : checked;
+  // Açılan düğmeler aynı yere gelir; çift dokunuş onlara basmış sayılmasın.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => setSettled(true), 400);
+    return () => clearTimeout(timer);
+  }, [open]);
+  const locked = entering || (open && !settled);
   const syllables = analyze(text)?.syllables;
   const shared = syllables?.some((s, i) => i > 0 && s.from === syllables[i - 1].to);
   // Şedde dersinde aynı cümle kuralın metninde zaten yazar.
@@ -179,7 +187,7 @@ export function Reading({
       )}
       {(open || !question) && (
         <div className="mt-3">
-          <RecordButton locked={locked} onRecord={onRecord} />
+          <RecordButton locked={locked} onRecord={() => onRecord(open)} />
         </div>
       )}
       <div className={FOOTER}>

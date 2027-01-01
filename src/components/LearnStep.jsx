@@ -239,6 +239,7 @@ export default function LearnStep({
   content, open, pack, sounds, step, options, feedback, paused, onDone: finish, onNext, onSent,
 }) {
   const [recording, setRecording] = useState(false);
+  const [withModel, setWithModel] = useState(true);
   const ms = useStepTimer(paused || recording);
   // Önceki adımın düğmesine iki kez dokunmak bu adımı yanıtlamasın.
   const [locked, setLocked] = useState(true);
@@ -258,7 +259,11 @@ export default function LearnStep({
   );
 
   if (step.k === "dinle") return <Listen pack={pack} step={step} onDone={onDone} locked={locked} />;
-  const shared = { item, locked, hasSound: sounds.has(item.id), onRecord: () => setRecording(true) };
+  const shared = { item, locked, hasSound: sounds.has(item.id), onRecord: (model = true) => {
+      setWithModel(model);
+      setRecording(true);
+    },
+  };
   return (
     <>
       {step.k === "tanit" && item.type === "kural" ? (
@@ -293,6 +298,7 @@ export default function LearnStep({
         <RecordDialog
           item={spoken}
           text={spoken.text ?? wordText(pack, spoken.ref)}
+          withModel={withModel}
           onSent={onSent}
           onClose={() => setRecording(false)}
         />

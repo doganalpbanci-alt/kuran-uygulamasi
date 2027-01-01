@@ -56,7 +56,12 @@ test('cezim dersi: kural kaynağıyla ve vurgulu örneklerle tanıtılır; hecel
   await expect(page.getByText(rule.body)).toHaveCount(0)
   expect(audioRequests).toEqual([])
 
-  await page.getByRole('button', { name: 'Kontrol et' }).click()
+  // Çift dokunuş, aynı yere gelen değerlendirme düğmesine basmaz.
+  await page.getByRole('button', { name: 'Kontrol et' }).dblclick()
+  expect((await current(page)).p).toBe(0)
+  await page.getByRole('button', { name: 'Hata bildir' }).click()
+  await page.getByRole('button', { name: 'Kaydet', exact: true }).click()
+  expect(JSON.parse((await records(page))['quran-app:learn-reports'])[0].item).toBe(`kural-cezm ${refOf(rule, step)}`)
   const { syllables } = analyze(text)
   await expect(page.locator('[data-parts]')).toHaveAttribute('data-parts', syllables.map((s) => `${s.start}-${s.end}`).join())
   // Kelime tek parça metin olarak kalır.

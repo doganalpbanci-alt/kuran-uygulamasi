@@ -75,7 +75,7 @@ export function markedParts(item, text) {
 
 const JOIN = "\u200d";
 /** Kendinden sonraki harfe bağlanmayanlar (Unicode ArabicShaping.txt). */
-const NO_JOIN = "اءؤةدذرزوى";
+const NO_JOIN = "اءؤةدذرزو";
 
 // Seçenek sorulan kurallar ve doğru yanıt olabilecek harf.
 const ANSWER = {

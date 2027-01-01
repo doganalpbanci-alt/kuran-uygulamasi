@@ -53,7 +53,9 @@ function keyIsRight(name, question, analysis, sounds) {
   const k = at(question.answer)
   if (name === 'hemze') {
     const others = question.options.filter((o) => o.id !== question.answer).map((o) => analysis.letters[at(o.id)])
-    return 'اءؤئـ'.includes(analysis.letters[k].ch) && others.every((l) => !'اءؤئـ'.includes(l.ch))
+    // Hemze sayısı, Medine okunuşundaki hemze sayısıyla aynı olmalı.
+    const count = analysis.letters.filter((l) => l.hamza).length
+    return count === sounds.hamzas && 'اءؤئـ'.includes(analysis.letters[k].ch) && others.every((l) => !'اءؤئـ'.includes(l.ch))
   }
   const longAt = (i) => { const s = analysis.syllables.findIndex((x) => x.from === i); return s >= 0 && sounds[s].long }
   return longAt(k) && question.options.every((o) => o.id === question.answer || !longAt(at(o.id)))
@@ -76,9 +78,11 @@ for (const item of items.filter((it) => it.stage <= 2 && (it.ref || it.examples)
     sounds.raClosed = []
     let n = -1
     for (const x of phonemes(medina(ref), 'medina')) { if (x.c === 'ر' && (!x.v || x.s)) sounds.raClosed[n] = !x.v || sounds.raClosed[n]; if (x.v) n++ }
+    sounds.hamzas = phonemes(medina(ref), 'medina').filter((x) => x.c === 'ء').length
     const mine = computed(analysis)
     // Ayet başında Türkiye yazımı vasıl elifini harekesiyle yazar; Medine yazımı harekesini yazmaz.
     if (text[0] === 'ا' && medina(ref).startsWith('\u0671')) {
+      sounds.hamzas++
       sounds.unshift(mine[0])
       sounds.raClosed.unshift(sounds.raClosed[-1])
     }

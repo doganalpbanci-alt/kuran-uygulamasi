@@ -95,7 +95,7 @@ aynı olduğu için seçenek sorulmaz. Kural sorusunda süre dereceyi etkilemez.
 
 **Kalkale:** cezimli ق ط ب ج د bulunan kelimede "bu sesi kâriden dinleyip aynısını yap" yazar.
 
-**Kayıt ve hoca:** kural sorusunda kaydedilen, ekrandaki kelimedir (`kelime-s-a-k`). Hoca "tekrar çalış" derse kelime değil kuralı yeniden sorulur.
+**Hata bildirimi** kural sorusunda kelimenin adresini de yazar. **Kayıt ve hoca:** kontrol etmeden yapılan kayıtta yalnızca kendi sesi çalar. Kural sorusunda kaydedilen, ekrandaki kelimedir (`kelime-s-a-k`). Hoca "tekrar çalış" derse kelime değil kuralı yeniden sorulur.
 
 Gerçek paketle denetim (paket ve çıktılar depoya girmez):
 ```bash
