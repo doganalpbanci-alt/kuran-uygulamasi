@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { openCurriculum } from '../../src/lib/learn/curriculum.js'
 import { openContent, wordText } from '../../src/lib/learn/content.js'
-import { exampleAt, ruleQuestion } from '../../src/lib/learn/rules.js'
+import { refOf, ruleQuestion, spanOf } from '../../src/lib/learn/rules.js'
 import { createState, finishStep, startLesson } from '../../src/lib/learn/progress.js'
 import { ruleWords } from '../data/uydurma-kurallar.js'
 
@@ -39,6 +39,14 @@ export const PACK = (() => {
   })
 })()
 
+/** Aynı paket, ilk 11 surenin yerinde doğru sayıda harften kurulu anlamsız kelimelerle. */
+export const SURAH_PACK = (() => {
+  const pack = JSON.parse(PACK)
+  const { verses } = JSON.parse(readFileSync(new URL('../../src/data/ilk-sureler.json', import.meta.url), 'utf8'))
+  for (const [key, { letters }] of Object.entries(verses)) pack.verses[key] = letters.map((n) => `${'بَ'.repeat(n)} `)
+  return JSON.stringify(pack)
+})()
+
 export const manifestFor = (text) => ({
   metin: { version: '2026-01-02', sha256: createHash('sha256').update(text).digest('hex') },
 })
@@ -70,8 +78,9 @@ export function recordAtRule(id, pack = PACK) {
   if (!starts.has(pack)) {
     const open = openContent(content, JSON.parse(pack))
     const found = new Map()
+    const rules = content.items.filter((it) => it.type === 'kural').length
     let state = createState(20458)
-    for (let d = 0; d < 200; d++) {
+    for (let d = 0; d < 260 && found.size < rules; d++) {
       state = startLesson(open, state, evening(d), 'gunluk')
       while (state.lesson) {
         const step = state.lesson.steps[state.lesson.at]
@@ -89,13 +98,20 @@ export const lessonOf = (page) =>
 
 export const wordIn = (pack, ref) => wordText(typeof pack === 'string' ? JSON.parse(pack) : pack, ref)
 
+/** Kural adımında seçenekle sorulan soru; yoksa null. */
+export const questionOf = (item, step, pack = PACK) => {
+  const ref = refOf(item, step)
+  const data = typeof pack === 'string' ? JSON.parse(pack) : pack
+  return ruleQuestion(item, wordText(data, ref), spanOf(item, ref, data))
+}
+
 /** Ekrandaki adımı yapar. `right` yanlışsa ilk yanlış seçeneğe ya da "Okuyamadım"a dokunur. */
 export async function doStep(page, right = true, pack = PACK) {
   const { steps, at } = await lessonOf(page)
   const step = steps[at]
   const type = byId.get(step.i)?.type
   const item = byId.get(step.i)
-  const question = type === 'kural' && step.k === 'soru' && ruleQuestion(item, wordIn(pack, exampleAt(item, step.p)))
+  const question = type === 'kural' && step.k === 'soru' && questionOf(item, step, pack)
   if (question) {
     const option = right
       ? page.locator(`[data-option="${question.answer}"]`)

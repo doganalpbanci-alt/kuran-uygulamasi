@@ -15,16 +15,16 @@ describe('yayımlanan içerik', () => {
   const items = curriculum.items
   const byId = new Map(items.map((it) => [it.id, it]))
 
-  it('biçime uyar, "deneme" etiketlidir ve ilk iki basamağı, ekranı olan türlerle taşır', () => {
+  it('biçime uyar, "deneme" etiketlidir ve ilk üç basamağı, ekranı olan türlerle taşır', () => {
     expect(validateContent(curriculum)).toEqual([])
     expect(curriculum.trial).toBe(true)
     expect([...new Set(items.map((it) => it.type))].sort()).toEqual(['harf', 'hece', 'kelime', 'kural'])
-    expect([...new Set(items.map((it) => it.stage))]).toEqual([1, 2])
-    expect(curriculum.lessons).toHaveLength(22)
+    expect([...new Set(items.map((it) => it.stage))]).toEqual([1, 2, 3])
+    expect(curriculum.lessons).toHaveLength(35)
     expect(items.filter((it) => it.type === 'harf')).toHaveLength(28)
     expect(items.filter((it) => it.type === 'hece')).toHaveLength(84)
     expect(items.filter((it) => it.type === 'kelime' && it.stage === 1)).toHaveLength(56)
-    expect(items.filter((it) => it.type === 'kural')).toHaveLength(15)
+    expect(items.filter((it) => it.type === 'kural')).toHaveLength(28)
   })
 
   it('harf ve hareke kodları kimlikle aynıdır', () => {

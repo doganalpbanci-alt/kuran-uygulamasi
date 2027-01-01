@@ -1,7 +1,7 @@
 import { expect, openSettings, records, test } from './fixtures'
-import { introExamples, refOf } from '../../src/lib/learn/rules.js'
+import { introExamples, refOf, spanOf } from '../../src/lib/learn/rules.js'
 import { analyze } from '../../src/lib/learn/syllables.js'
-import { KEY, PACK, content, doStep, evening, lessonOf, manifestFor, recordAtRule, wordIn } from './learn-fixture'
+import { KEY, PACK, content, doStep, evening, lessonOf, manifestFor, questionOf, recordAtRule, wordIn } from './learn-fixture'
 
 // Mikrofon taklittir.
 test.use({
@@ -125,10 +125,47 @@ test('hocaya sorulacak derste not görünür; kural kelimesi kaydedilir ve hocay
   expect(state.items['kural-med-isareti'].card.due).toBe(state.lesson.day)
 })
 
-// Üç parça birlikte yürür; biri yavaşlarsa hangi kuralda olduğu görünür.
-for (const part of [0, 1, 2]) {
+test('tenvinden geçiş: kelime yanındakiyle gösterilir, heceler iki kelimeye yayılır', async ({ page, context }) => {
+  await openRule(page, context, 'kural-tenvin-gecis')
+  const rule = byId.get('kural-tenvin-gecis')
+  const pack = JSON.parse(PACK)
+  await expect(page.locator('[data-parts] [lang="ar"]')).toHaveText(introExamples(rule).map((ref) => spanOf(rule, ref, pack).text))
+  await page.getByRole('button', { name: 'Devam', exact: true }).click()
+  const span = spanOf(rule, refOf(rule, await current(page)), pack)
+  expect(span.to).toBe(span.from + 1)
+  await expect(page.locator('[lang="ar"]').first()).toHaveText(span.text)
+  await expect(page.getByText('Soluk yazılan, yanındaki kelimedir; birlikte oku.')).toBeVisible()
+  await page.getByRole('button', { name: 'Kontrol et' }).click()
+  const { syllables } = analyze(span.text)
+  expect(syllables.some((s) => s.nun)).toBe(true)
+  await expect(page.locator('[data-parts]')).toHaveAttribute('data-parts', syllables.map((s) => `${s.start}-${s.end}`).join())
+  // Hece çizgileri yazının dışına taşmaz.
+  const box = await page.locator('[data-parts]').boundingBox()
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width)
+})
+
+test('takının lâmı ve durak işareti: yanıt denetlenir, önceki dersin kelimeleri araya karışır', async ({ page, context }) => {
+  await openRule(page, context, 'kural-el-semsi')
+  await expect(page.getByText('hoca kontrolü bekliyor')).toBeVisible()
+  await doStep(page)
+  const answers = []
+  while (answers.length < 5) {
+    const step = await current(page)
+    if (step.i !== 'kural-el-semsi') { await doStep(page); continue }
+    const { options, answer } = questionOf(byId.get(step.i), step)
+    await expect(page.locator('[data-option]')).toHaveText(options.map((o) => o.label))
+    answers.push(answer)
+    await doStep(page)
+  }
+  expect(new Set(answers)).toEqual(new Set(['okunmaz', 'okunur']))
+  expect(JSON.parse((await records(page))[KEY]).items['kural-el-semsi'].w).toEqual([1, 1, 1, 1, 1])
+})
+
+// Parçalar birlikte yürür; biri yavaşlarsa hangi kuralda olduğu görünür.
+for (const part of Array.from({ length: Math.ceil(rules.length / 5) }, (_, i) => i)) {
   const list = rules.slice(part * 5, part * 5 + 5)
-  test(`${part * 5 + 1}-${part * 5 + 5}. kurallar ekranda açılır, soruları yanıtlanır`, async ({ page, context }) => {
+  test(`${part * 5 + 1}-${part * 5 + list.length}. kurallar ekranda açılır, soruları yanıtlanır`, async ({ page, context }) => {
     await openRule(page, context, list[0].id)
     for (const rule of list) {
       const { day, record } = recordAtRule(rule.id)
@@ -149,8 +186,8 @@ for (const part of [0, 1, 2]) {
   })
 }
 
-test('paket yokken 2. basamak kapalıdır, nedeni yazar; ders yine tamamlanır', async ({ page }) => {
-  const { day, record } = recordAtRule('kural-sedde')
+test('paket yokken 2. ve 3. basamak ile sure okuma kapalıdır, nedeni yazar; ders yine tamamlanır', async ({ page }) => {
+  const { day, record } = recordAtRule('kural-zamir')
   await page.clock.setFixedTime(evening(day + 30)) // Harf tekrarlarının zamanı gelmiş olsun.
   await page.goto('./')
   await page.evaluate(([key, value]) => {
@@ -159,8 +196,10 @@ test('paket yokken 2. basamak kapalıdır, nedeni yazar; ders yine tamamlanır',
   }, [KEY, record])
   await page.reload()
   await page.getByRole('button', { name: /^Öğren/ }).click()
-  await expect(page.getByText('2. basamaktaki okuma kuralları da paketsiz açılmaz')).toBeVisible()
-  await page.getByRole('button', { name: /^Kısa ders/ }).click()
+  await expect(page.getByText('2. ve 3. basamaktaki okuma kuralları da paketsiz açılmaz')).toBeVisible()
+  await expect(page.getByText('Sure okuma kapalı: ayetler yalnızca onaylı metin paketiyle gösterilir.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sure oku' })).toHaveCount(0)
+  await page.getByRole('button', { name: /^(Kısa ders|Derse başla)/ }).last().click()
   while (await lessonOf(page)) {
     expect(['harf', 'hece']).toContain(byId.get((await current(page)).i).type)
     await doStep(page)

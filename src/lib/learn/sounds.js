@@ -502,6 +502,34 @@ export async function saveTake(id, samples) {
   }
   return wav;
 }
+
+/**
+ * Ayet kaydı: ilk kayıt değişmeden saklanır, son kayıt yenisiyle değişir.
+ * { first, last }: { wav, day } ya da null; tek kayıt varsa o ilk kayıttır.
+ */
+const firstId = (id) => `${id}-ilk`;
+export async function getVerseTakes(id) {
+  const [first, last] = await Promise.all([firstId(id), id].map((key) => db.get("takes", key)));
+  return { first: first ?? null, last: last ?? null };
+}
+export async function saveVerseTake(id, samples, day) {
+  const wav = toWav(samples, RATE);
+  try {
+    // İlk kayıt okunamıyorsa üstüne yazılmaz; hata söylenir.
+    const { first } = await getVerseTakes(id);
+    await db.put("takes", { id: first ? id : firstId(id), wav, day });
+  } catch {
+    throw new SoundError("Kaydın saklanamadı (depolama dolu ya da kapalı olabilir).");
+  }
+  return getVerseTakes(id);
+}
+/** Son kaydı, o yoksa ilk kaydı siler. */
+export async function deleteVerseTake(id) {
+  const { last } = await getVerseTakes(id);
+  await db.remove("takes", last ? id : firstId(id));
+  return getVerseTakes(id);
+}
+
 export const deleteTake = (id) => db.remove("takes", id);
 export const countTakes = () => db.keys("takes").then((k) => k.length, () => 0);
 export const deleteTakes = () => db.clear("takes");

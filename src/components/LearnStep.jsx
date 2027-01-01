@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { verseClip } from "../lib/learn/audio";
-import { POSITIONS, promptShape, shapeAt, wordText } from "../lib/learn/content";
+import { POSITIONS, promptShape, shapeAt } from "../lib/learn/content";
 import { introOf, lessonOf } from "../lib/learn/curriculum";
 import { placeName } from "../lib/learn/place";
-import { refOf, wordItem } from "../lib/learn/rules";
+import { refOf, spanOf, wordItem } from "../lib/learn/rules";
 import { teacherClip } from "../lib/learn/sounds";
 import { useSoundPlayer } from "../hooks/useSoundPlayer";
 import RecordDialog from "./RecordDialog";
@@ -254,8 +254,13 @@ export default function LearnStep({
   // Kelimede ve kural sorusunda kaydedilen, ekrandaki kelimedir. Kayıt penceresi
   // ögeyi izler; her çizimde yeni nesne verilirse süren kayıt kesilirdi.
   const spoken = useMemo(
-    () => (!item || item.text ? item : step.k === "soru" ? wordItem(refOf(item, step)) : null),
-    [item, step],
+    () => {
+      if (!item || item.text) return item;
+      if (step.k !== "soru") return null;
+      const { text, clip } = spanOf(item, refOf(item, step), pack);
+      return { ...wordItem(refOf(item, step)), shown: text, clip };
+    },
+    [item, step, pack],
   );
 
   if (step.k === "dinle") return <Listen pack={pack} step={step} onDone={onDone} locked={locked} />;
@@ -297,7 +302,7 @@ export default function LearnStep({
       {recording && (
         <RecordDialog
           item={spoken}
-          text={spoken.text ?? wordText(pack, spoken.ref)}
+          text={spoken.text ?? spoken.shown}
           withModel={withModel}
           onSent={onSent}
           onClose={() => setRecording(false)}

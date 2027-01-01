@@ -12,6 +12,8 @@ import {
 import { refOf, sentItem } from "../lib/learn/rules";
 import { FORGOT, REMEMBERED, dateOf, dayOf } from "../lib/learn/schedule";
 import { teacherStatus } from "../lib/learn/sounds";
+import { verseOfId } from "../lib/learn/surahs";
+import { placeName } from "../lib/learn/place";
 import {
   MAX_NOTE, addReport, addSent, getReports, getSent, loadState, removeSent, saveState,
 } from "../lib/learn/store";
@@ -20,6 +22,7 @@ import LearnStep from "./LearnStep";
 import { TEACHER_CHECK } from "./LearnParts";
 import { Arabic, LessonTitle } from "./LearnText";
 import OfflineToggle from "./OfflineToggle";
+import SurahPractice from "./SurahPractice";
 
 const content = openCurriculum(curriculum);
 
@@ -145,6 +148,7 @@ export default function LearnScreen({ onBack }) {
     return loadState(now, dayOf(now));
   });
   const [inLesson, setInLesson] = useState(false);
+  const [inSurahs, setInSurahs] = useState(false);
   // Yanıt hemen kaydedilir; ekran "Devam"a kadar yanıtlanan adımda kalır.
   const [answered, setAnswered] = useState(null); // { lesson, options, chosen }
   const [error, setError] = useState(null);
@@ -321,6 +325,18 @@ export default function LearnScreen({ onBack }) {
     );
   }
 
+  if (inSurahs && state && pack.state === "ready") {
+    return (
+      <SurahPractice
+        content={content}
+        state={state}
+        pack={pack.data}
+        onSent={(id) => addSent(id, dayOf(new Date()))}
+        onBack={() => setInSurahs(false)}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-full flex-col px-5 py-4">
       <div className="flex items-center justify-between">
@@ -359,6 +375,10 @@ export default function LearnScreen({ onBack }) {
           pack={pack}
           sounds={sounds}
           onBegin={begin}
+          onSurahs={() => {
+            setInSurahs(true);
+            window.scrollTo(0, 0);
+          }}
           onAskAgain={(id) => commit(askAgain(state, id, new Date()))}
         />
       )}
@@ -384,12 +404,13 @@ function SentList({ open, pack, onAskAgain }) {
   const [list, setList] = useState(getSent);
   const [message, setMessage] = useState(null);
   const close = (id, again) => {
-    if (again && !onAskAgain(sentItem(open, id).asked)) return; // Kaydedilemedi; hata üstte yazar.
+    const verse = verseOfId(id);
+    if (again && !verse && !onAskAgain(sentItem(open, id).asked)) return; // Kaydedilemedi; hata üstte yazar.
     removeSent(id);
     setList(getSent());
-    setMessage(again ? "Sıradaki derste yeniden sorulacak." : "Listeden çıkarıldı.");
+    setMessage(!again ? "Listeden çıkarıldı." : verse ? `${placeName(...verse.split(":"))}: İlk sureler bölümünden yeniden çalış.` : "Sıradaki derste yeniden sorulacak.");
   };
-  const shown = list.filter(({ id }) => sentItem(open, id));
+  const shown = list.filter(({ id }) => verseOfId(id) || sentItem(open, id));
   if (!shown.length && !message) return null;
   return (
     <section className={CARD}>
@@ -397,12 +418,13 @@ function SentList({ open, pack, onAskAgain }) {
       {shown.length > 0 && <p className={`mt-1 ${NOTE}`}>Hoca yanıt verince ne dediğini işaretle.</p>}
       <ul className="mt-2 flex flex-col gap-3">
         {shown.map(({ id, day }) => {
-          const { item } = sentItem(open, id);
-          const text = item.text ?? (pack && wordText(pack, item.ref));
+          const verse = verseOfId(id);
+          const item = verse ? null : sentItem(open, id).item;
+          const text = item && (item.text ?? (pack && wordText(pack, item.ref)));
           return (
             <li key={id}>
               <p className="flex items-center justify-between text-sm text-ink-900 dark:text-cream-100">
-                {text ? <Arabic className="text-3xl">{text}</Arabic> : `Kelime ${item.ref}`}
+                {verse ? placeName(...verse.split(":")) : text ? <Arabic className="text-3xl">{text}</Arabic> : `Kelime ${item.ref}`}
                 <span className={NOTE}>{formatDay(day)}</span>
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -427,7 +449,7 @@ function SentList({ open, pack, onAskAgain }) {
 }
 
 /** Dersten önceki ve sonraki özet. */
-function Overview({ open, state, now, pack, sounds, onBegin, onAskAgain }) {
+function Overview({ open, state, now, pack, sounds, onBegin, onSurahs, onAskAgain }) {
   const today = dayOf(now);
   const resumable = canResume(state, now);
   const daily = resumable ? null : previewLesson(open, state, now, "gunluk");
@@ -500,6 +522,24 @@ function Overview({ open, state, now, pack, sounds, onBegin, onAskAgain }) {
         <LessonAudio open={open} steps={resumable ? state.lesson.steps : steps} />
       </section>
 
+      <section className={CARD}>
+        <h2 className="text-base font-semibold text-ink-900 dark:text-cream-100">İlk sureler</h2>
+        {pack.state === "ready" ? (
+          <>
+            <p className="mt-1 text-sm text-ink-900 dark:text-cream-100">
+              Fâtiha ve son on sureyi kârinin arkasından, sonra kendi başına oku.
+            </p>
+            <button type="button" onClick={onSurahs} className={`${OUTLINE} mt-3`}>
+              Sure oku
+            </button>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-ink-900 dark:text-cream-100">
+            Sure okuma kapalı: ayetler yalnızca onaylı metin paketiyle gösterilir.
+          </p>
+        )}
+      </section>
+
       <SentList open={open} pack={pack.data} onAskAgain={onAskAgain} />
 
       {topic && (
@@ -522,11 +562,11 @@ function Overview({ open, state, now, pack, sounds, onBegin, onAskAgain }) {
           {records.length} öge çalışılıyor, {records.filter(isLearned).length} öge öğrenildi.
         </p>
         <p className={`mt-2 ${NOTE}`}>
-          Deneme: 28 harf, üç hareke ve 15 okuma kuralı. {soundNote(sounds)}
+          Deneme: 28 harf, üç hareke ve {open.items.filter((it) => it.type === "kural").length} okuma kuralı. {soundNote(sounds)}
         </p>
         {pack.state !== "ready" && (
           <p className="mt-2 text-sm text-ink-900 dark:text-cream-100">
-            {PACK_NOTES[pack.state]} 2. basamaktaki okuma kuralları da
+            {PACK_NOTES[pack.state]} 2. ve 3. basamaktaki okuma kuralları da
             paketsiz açılmaz.
           </p>
         )}

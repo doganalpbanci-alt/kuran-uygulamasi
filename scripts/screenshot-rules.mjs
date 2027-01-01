@@ -1,20 +1,21 @@
-// 2. basamağın 15 kural dersini telefon boyutunda, açık ve koyu temada gösterir:
+// 2. ve 3. basamağın 28 kural dersini telefon boyutunda, açık ve koyu temada gösterir:
 //
-//   npm run build && node scripts/screenshot-rules.mjs [paket.json]
+//   npm run build && node scripts/screenshot-rules.mjs [paket.json] [--yalniz=goruntu|bicim]
 //
 // Her kural için: tanıtım, soru, yanıttan sonra heceler. Görüntüler ve hepsinin
 // yan yana durduğu sayfalar .cache/goruntu/kural/ altına yazılır; gerçek metin
 // içerdikleri için depoya girmez. Paketin onayı yalnızca bu tarayıcıda taklit edilir.
-// Ayrıca gizlenen öge ve renklendirmenin harf biçimini değiştirip değiştirmediği denetlenir.
+// Ayrıca gizlenen öge, renklendirmenin harf biçimini değiştirip değiştirmediği ve ekrana sığmayan kelime denetlenir.
 import { mkdir, readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium, devices } from '@playwright/test'
 import { preview } from 'vite'
-import { openContent, wordText } from '../src/lib/learn/content.js'
+import { openContent } from '../src/lib/learn/content.js'
+import { paintRoom, spanOf, spanSize } from '../src/lib/learn/rules.js'
 import { KEY, content, evening, lessonOf, manifestFor, recordAtRule } from '../tests/e2e/learn-fixture.js'
 
 const cache = new URL('../.cache/', import.meta.url)
-const file = process.argv[2] ?? new URL(`paket/${(await readdir(new URL('paket/', cache))).find((f) => f.endsWith('.json'))}`, cache)
+const file = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? new URL(`paket/${(await readdir(new URL('paket/', cache))).find((f) => f.endsWith('.json'))}`, cache)
 const pack = await readFile(file, 'utf8')
 const open = openContent(content, JSON.parse(pack))
 console.log(`Gizlenen öge: ${open.rejected.length}`)
@@ -78,27 +79,36 @@ async function shoot(theme) {
   await context.close()
 }
 
+const SIZES = [72, 60, 48, 36, 30, 24, 20] // LearnWord.jsx'teki yazı boyları, piksel
+const ROOM = 412 - 40 // Pixel 7 genişliği, ekranın iki yan boşluğu çıkınca
 /**
  * Boyama harflerin biçimini değiştiriyor mu? Her kelime düz renkle ve ekrandaki gibi yazının
- * içinden geçen boyayla, ikisi de siyah çizilip nokta nokta karşılaştırılır.
+ * içinden geçen boyayla, ikisi de siyah çizilip nokta nokta karşılaştırılır (1-2 nokta, kenar yumuşatmasıdır).
  */
 async function compareShapes(part, of) {
-  const page = await browser.newPage({ viewport: { width: 700, height: 300 } })
+  const page = await browser.newPage({ viewport: { width: 900, height: 260 } })
   await page.goto(server.resolvedUrls.local[0])
   const data = JSON.parse(pack)
-  const refs = content.items.filter((it) => it.stage === 2).flatMap((it) => it.examples ?? it.ref).filter((_, i) => i % of === part)
-  const draw = (text, painted) => page.evaluate(async ({ text, painted }) => {
-    const style = "display:inline-block;padding:.3em .25em .35em;font:72px/1.9 'Turkiye Mushafi';"
+  const spans = content.items.filter((it) => it.stage > 1)
+    .flatMap((it) => [...(it.examples ?? [it.ref]), ...(it.contrast ?? [])].map((ref) => spanOf(it, ref, data)))
+    .filter((_, i) => i % of === part)
+  const draw = (text, size, painted) => page.evaluate(async ({ text, size, painted, top, bottom }) => {
+    const style = `display:inline-block;white-space:nowrap;padding:${top}em .25em ${bottom}em;font:${size}px/1.9 'Turkiye Mushafi';`
       + (painted ? 'color:transparent;background:linear-gradient(to right,#000 0 90px,#000 90px) text' : 'color:#000')
-    document.body.innerHTML = `<div style="background:#fff;padding:20px"><span lang="ar" dir="rtl" style="${style}"></span></div>`
+    document.body.innerHTML = `<div style="background:#fff;padding:20px;width:max-content"><span lang="ar" dir="rtl" style="${style}"></span></div>`
     document.querySelector('span').textContent = text
-    await document.fonts.load("72px 'Turkiye Mushafi'", text)
-  }, { text, painted })
+    await document.fonts.load(`${size}px 'Turkiye Mushafi'`, text)
+    return document.querySelector('span').getBoundingClientRect().width
+  }, { text, size, painted, ...paintRoom(text) })
+  const wide = []
   const changed = []
-  for (const ref of refs) {
+  for (const span of spans) {
     const shots = []
+    const ref = span.clip
+    const size = SIZES[spanSize(span)]
     for (const painted of [false, true]) {
-      await draw(wordText(data, ref), painted)
+      const width = await draw(span.text, size, painted)
+      if (!painted && width > ROOM && span.to - span.from < 2) wide.push(`${ref} (${Math.round(width)})`)
       shots.push((await page.screenshot()).toString('base64'))
     }
     const pixels = await page.evaluate(async (list) => {
@@ -110,16 +120,22 @@ async function compareShapes(part, of) {
       }))
       return x.reduce((n, v, i) => n + (i % 4 === 0 && Math.abs(v - y[i]) > 64 ? 1 : 0), 0)
     }, shots)
-    if (pixels) changed.push(`${ref} (${pixels})`)
+    if (pixels > 2) changed.push(`${ref} (${pixels})`)
   }
-  return { changed, count: refs.length }
+  return { changed, wide, count: spans.length }
 }
 
+const only = process.argv.find((a) => a.startsWith('--yalniz='))?.slice(9)
 try {
-  const parts = Promise.all([0, 1, 2].map((i) => compareShapes(i, 3)))
-  await Promise.all([shoot('light'), shoot('dark'), parts])
-  const changed = (await parts).flatMap((p) => p.changed)
-  console.log(`Boyanınca biçimi değişen kelime: ${changed.length} / ${(await parts).reduce((n, p) => n + p.count, 0)}${changed.length ? `: ${changed.join(', ')}` : ''}`)
+  const parts = only === 'goruntu' ? [] : Promise.all([0, 1, 2, 3].map((i) => compareShapes(i, 4)))
+  await Promise.all([...(only === 'bicim' ? [] : [shoot('light'), shoot('dark')]), parts])
+  const all = await parts
+  if (all.length) {
+    const changed = all.flatMap((p) => p.changed)
+    const wide = all.flatMap((p) => p.wide)
+    console.log(`Boyanınca biçimi değişen kelime ya da bölüm: ${changed.length} / ${all.reduce((n, p) => n + p.count, 0)}${changed.length ? `: ${changed.join(', ')}` : ''}`)
+    console.log(`Ekrana sığmayan: ${wide.length}${wide.length ? `: ${wide.join(', ')}` : ''}`)
+  }
 } finally {
   await browser.close()
   await server.close()

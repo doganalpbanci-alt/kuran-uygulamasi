@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { downloadFile, shareFile } from "../lib/download";
-import { wordClip } from "../lib/learn/audio";
-import { MAX_SECONDS, canRecord, startRecording } from "../lib/learn/recording";
-import { SoundError, deleteTake, getTake, saveTake, teacherClip } from "../lib/learn/sounds";
+import { verseClip, wordClip } from "../lib/learn/audio";
+import { MAX_SECONDS, MAX_VERSE_SECONDS, canRecord, startRecording } from "../lib/learn/recording";
+import { dateOf, dayOf } from "../lib/learn/schedule";
+import {
+  SoundError, deleteTake, deleteVerseTake, getTake, getVerseTakes, saveTake, saveVerseTake, teacherClip,
+} from "../lib/learn/sounds";
 import { useClipPlayer } from "../hooks/useClipPlayer";
 import { unlockSound, useSoundPlayer } from "../hooks/useSoundPlayer";
 import { Arabic } from "./LearnText";
@@ -17,16 +20,21 @@ const NOTE = "text-center text-sm text-ink-700/70 dark:text-cream-200/70";
  * Kendi sesini kaydetme ve hocanın ya da kârinin sesiyle art arda dinleme.
  * Kayıt yalnızca bu cihazda durur; kullanıcı "Hocaya gönder" derse telefonun
  * paylaş menüsüne verilir. `withModel` yanlışsa kâri sesi verilmez: öğrenci kelimeyi
- * henüz kendi okuyup kontrol etmemiştir.
+ * henüz kendi okuyup kontrol etmemiştir. Ayette ilk kayıt saklanır, son kayıt yenisiyle
+ * değişir; ikisi yan yana dinlenir.
  */
-export default function RecordDialog({ item, text, withModel = true, onSent, onClose }) {
-  const isWord = item.type === "kelime";
+const formatDay = (day) => dateOf(day).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+export default function RecordDialog({ item, text, withModel = true, onSent, onClose, closeLabel = "Derse dön" }) {
+  const isVerse = item.type === "ayet";
+  const isWord = item.type === "kelime" || isVerse; // Karşılaştırılan ses kârinindir.
+  const maxSeconds = isVerse ? MAX_VERSE_SECONDS : MAX_SECONDS;
   const sounds = useSoundPlayer();
   const reciter = useClipPlayer();
   const session = useRef(null);
   const closed = useRef(false);
   const [model, setModel] = useState(null); // hocanın WAV'ı ya da kârinin klibi
-  const [take, setTake] = useState(null);
+  const [take, setTake] = useState(null); // en son kayıt
+  const [verseTakes, setVerseTakes] = useState(null); // { first, last }; yalnızca ayette
   const [state, setState] = useState("bos"); // bos | aciliyor | kayit | isleniyor
   const [message, setMessage] = useState(null); // { error, text }
   const [offerFile, setOfferFile] = useState(false);
@@ -34,9 +42,14 @@ export default function RecordDialog({ item, text, withModel = true, onSent, onC
   useEffect(() => {
     closed.current = false;
     let cancelled = false;
-    getTake(item.id).then((t) => !cancelled && setTake(t));
+    if (isVerse) {
+      getVerseTakes(item.id).then(
+        (t) => !cancelled && showTakes(t),
+        () => !cancelled && setMessage({ error: true, text: "Kayıtların okunamadı. Pencereyi kapatıp yeniden aç." }),
+      );
+    } else getTake(item.id).then((t) => !cancelled && setTake(t));
     if (withModel) {
-      (isWord ? wordClip(item.ref) : teacherClip(item.id)).then(
+      (isVerse ? verseClip(item.key) : isWord ? wordClip(item.clip ?? item.ref).then((c) => c ?? verseClip(item.ref.replace(/:\d+$/, ""))) : teacherClip(item.id)).then(
         (m) => !cancelled && setModel(m),
         () => {},
       );
@@ -47,7 +60,20 @@ export default function RecordDialog({ item, text, withModel = true, onSent, onC
       session.current?.cancel();
       session.current = null;
     };
-  }, [item, isWord, withModel]);
+  }, [item, isWord, isVerse, withModel]);
+
+  const showTakes = (takes) => {
+    setVerseTakes(takes);
+    setTake((takes.last ?? takes.first)?.wav ?? null);
+  };
+  /** Yalnızca kendi kayıtları, sırayla; kâri çalmaz. */
+  const playTakes = async (...list) => {
+    setMessage(null);
+    reciter.stop();
+    if ((await sounds.play(list.map((t) => t.wav), 600)) === "failed" && !closed.current) {
+      setMessage({ error: true, text: "Ses çalınamadı. Yeniden dokun." });
+    }
+  };
 
   const compare = async (mine = take) => {
     setMessage(null);
@@ -69,6 +95,13 @@ export default function RecordDialog({ item, text, withModel = true, onSent, onC
     session.current = null;
     setState("isleniyor");
     try {
+      if (isVerse) {
+        const takes = await saveVerseTake(item.id, await current.stop(), dayOf(new Date()));
+        if (closed.current) return;
+        showTakes(takes);
+        setState("bos");
+        return setMessage({ text: takes.last ? "Son kaydın değişti; ilk kaydın duruyor." : "İlk kaydın saklandı." });
+      }
       const wav = await saveTake(item.id, await current.stop());
       if (closed.current) return;
       setTake(wav);
@@ -83,7 +116,7 @@ export default function RecordDialog({ item, text, withModel = true, onSent, onC
 
   useEffect(() => {
     if (state !== "kayit") return;
-    const timer = setTimeout(finish, MAX_SECONDS * 1000);
+    const timer = setTimeout(finish, maxSeconds * 1000);
     return () => clearTimeout(timer);
     // `finish` yalnızca ref ve sabit işlevler kullanır; kayıt başına bir zamanlayıcı yeter.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -112,6 +145,13 @@ export default function RecordDialog({ item, text, withModel = true, onSent, onC
     sounds.stop();
     reciter.stop();
     try {
+      if (isVerse) {
+        const which = verseTakes.last ? "Son kaydın" : "İlk kaydın";
+        if (!window.confirm(`${which} silinsin mi? Geri alınamaz.`)) return;
+        showTakes(await deleteVerseTake(item.id));
+        setOfferFile(false);
+        return setMessage({ text: `${which} silindi.` });
+      }
       await deleteTake(item.id);
       setTake(null);
       setOfferFile(false);
@@ -124,7 +164,9 @@ export default function RecordDialog({ item, text, withModel = true, onSent, onC
   const asFile = () => new File([take], `okuma-${item.id}.wav`, { type: "audio/wav" });
   const sent = (text) => {
     onSent(item.id);
-    setMessage({ text: `${text} Hoca "tekrar çalış" derse Öğren ekranındaki listeden işaretle.` });
+    setMessage({
+      text: isVerse ? `${text} Hocanın yanıtını Öğren ekranındaki listeden işaretle.` : `${text} Hoca "tekrar çalış" derse Öğren ekranındaki listeden işaretle.`,
+    });
   };
   const send = async () => {
     const result = await shareFile(asFile());
@@ -158,10 +200,12 @@ export default function RecordDialog({ item, text, withModel = true, onSent, onC
       >
         <h2 className="text-base font-semibold text-ink-900 dark:text-cream-100">Kendini kaydet</h2>
         <p className="mt-1 text-xs text-ink-700/70 dark:text-cream-200/70">
-          Kaydın yalnızca bu telefonda durur; sen göndermedikçe hiçbir yere gitmez.
+          {isVerse
+            ? "İlk kaydın saklanır, son kaydın yenisiyle değişir. Yalnızca bu telefonda dururlar, yedeğe girmezler; sen göndermedikçe hiçbir yere gitmezler."
+            : "Kaydın yalnızca bu telefonda durur; sen göndermedikçe hiçbir yere gitmez."}
         </p>
         <p className="text-center">
-          <Arabic className="text-6xl">{text}</Arabic>
+          <Arabic className={isVerse ? "text-2xl" : text.includes(" ") ? "text-4xl" : "text-6xl"}>{text}</Arabic>
         </p>
         <div className="mt-2 flex flex-col gap-2">
           {!canRecord() ? (
@@ -182,12 +226,29 @@ export default function RecordDialog({ item, text, withModel = true, onSent, onC
               {state === "aciliyor" ? "Mikrofon açılıyor…" : state === "isleniyor" ? "Hazırlanıyor…" : take ? "● Yeniden kaydet" : "● Kaydı başlat"}
             </button>
           )}
-          {state === "kayit" && <p className={NOTE}>Kaydediliyor; en çok {MAX_SECONDS} saniye.</p>}
+          {state === "kayit" && <p className={NOTE}>Kaydediliyor; en çok {maxSeconds} saniye.</p>}
           {take && state === "bos" && (
             <>
               <button type="button" onClick={() => (playing ? stopAll() : compare())} className={PRIMARY}>
                 {playing ? "■ Durdur" : model ? `▶ Önce ${modelName}, sonra sen` : "▶ Kaydını dinle"}
               </button>
+              {verseTakes?.first && (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[["İlk kaydın", verseTakes.first], ["Son kaydın", verseTakes.last]].map(([name, t]) => (
+                      <button key={name} type="button" disabled={!t || playing} onClick={() => playTakes(t)} className={`${OUTLINE} flex flex-col items-center`}>
+                        <span>▶ {name}</span>
+                        <span className="text-xs">{t ? formatDay(t.day) : "henüz yok"}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {verseTakes.last && (
+                    <button type="button" disabled={playing} onClick={() => playTakes(verseTakes.first, verseTakes.last)} className={OUTLINE}>
+                      ▶ Önce ilk, sonra son kaydın
+                    </button>
+                  )}
+                </>
+              )}
               {!model && (
                 <p className={NOTE}>
                   {withModel
@@ -200,7 +261,7 @@ export default function RecordDialog({ item, text, withModel = true, onSent, onC
                   Hocaya gönder
                 </button>
                 <button type="button" onClick={remove} className={OUTLINE}>
-                  Kaydı sil
+                  {!isVerse ? "Kaydı sil" : verseTakes?.last ? "Son kaydı sil" : "İlk kaydı sil"}
                 </button>
               </div>
             </>
@@ -235,7 +296,7 @@ export default function RecordDialog({ item, text, withModel = true, onSent, onC
             </p>
           )}
           <button type="button" onClick={onClose} className={OUTLINE}>
-            Derse dön
+            {closeLabel}
           </button>
         </div>
       </div>

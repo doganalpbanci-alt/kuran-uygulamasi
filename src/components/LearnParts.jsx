@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useClipPlayer } from "../hooks/useClipPlayer";
+import { verseClip, wordClip } from "../lib/learn/audio";
 
 /** Ders adımlarının ortak parçaları. */
 export const PRIMARY =
@@ -81,6 +82,20 @@ export function ListenButton({ load, label, quiet = false, onPlay }) {
       )}
     </div>
   );
+}
+
+/**
+ * Kelimenin ya da komşusuyla birlikte bölümün ("s:a:k-m") kâri sesi. Kesimi hiçbir
+ * kâride güvenilir değilse başka kelimenin sesi duyulmasın diye ayetin tamamı çalar.
+ */
+export function WordSound({ clip, label, ...rest }) {
+  const [whole, setWhole] = useState(false);
+  const load = async () => {
+    const found = await wordClip(clip);
+    setWhole(!found);
+    return found ?? verseClip(clip.replace(/:[^:]+$/, ""));
+  };
+  return <ListenButton load={load} label={whole ? `${label} (ayrı kesimi yok, ayetin tamamı çalar)` : label} {...rest} />;
 }
 
 export function RecordButton({ onRecord, locked }) {
