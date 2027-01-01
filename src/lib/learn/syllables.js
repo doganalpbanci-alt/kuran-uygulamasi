@@ -227,7 +227,7 @@ export const echoLetters = (text) =>
  *   "cezim" — son hareke, iki esre ya da iki ötre cezme döner; "ustun" — iki üstün tek üstüne döner;
  *   "he" — yuvarlak te cezimli he olur; "aynen" — uzatma harfiyle biter, yazıldığı gibi durulur;
  *   "harekesiz" — son harekeli vav ya da ye, harekesi okunmadan durulur.
- * Kuralın söylemediği sonlarda (âsar, çeker, zaten cezimli harf, şeddeli ye…) null.
+ * Kuralın söylemediği sonlarda (âsar, çeker, zaten cezimli ya da şeddeli harf…) null.
  */
 export function stopSound(text) {
   const letters = text ? readLetters(text) : null;
@@ -240,9 +240,10 @@ export function stopSound(text) {
     if (last.silent === "son") return before.bare && analyze(text) ? "aynen" : null;
     return analyze(text)?.letters.some((l) => l.carrier === letters.length - 1) ? "aynen" : null;
   }
-  if (!last.vowel || last.vowel === DAGGER || last.vowel === CEKER) return null;
+  // Kural şeddeli son harfi anlatmaz (ör. 111:1:5).
+  if (!last.vowel || last.shadda || last.vowel === DAGGER || last.vowel === CEKER) return null;
   if (last.ch === WAW || YA.includes(last.ch)) {
-    return !last.shadda && (FATHA + DAMMA + KASRA).includes(last.vowel) ? "harekesiz" : null;
+    return (FATHA + DAMMA + KASRA).includes(last.vowel) ? "harekesiz" : null;
   }
   return last.vowel === FATHATAN ? "ustun" : "cezim";
 }

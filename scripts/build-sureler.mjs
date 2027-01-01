@@ -31,6 +31,7 @@ function lessonsOf(s, v, w) {
   if (unknown.length) throw new Error(`${s}:${v}:${w}: dersi olmayan bilgi: ${unknown.join(', ')}`)
   const ids = new Set(skills.filter((x) => lessonOf.has(x)).map((x) => lessonOf.get(x)))
   if (skills.includes('!lil')) ids.delete('ders-el-kameri') // 107:4:2: elifsiz yazılan takıyı kaynak anlatmaz.
+  if (text.includes('\u08d1')) ids.delete('ders-med-elif') // 109:4:2: altında kasr olan elif uzatmaz.
   if (text.includes('ر')) ids.add('ders-ra') // Harekeli ranın okunuşu da bu derstedir.
   return [...ids].sort((a, b) => order.get(a) - order.get(b))
 }

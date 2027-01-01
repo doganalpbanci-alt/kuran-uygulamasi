@@ -69,7 +69,7 @@ export default function MarkedWord({ text, parts, syllables = false, className }
         className="inline-block whitespace-nowrap bg-clip-text font-(family-name:--font-arabic-tr) leading-[1.9] text-ink-900 dark:text-cream-100"
         style={{
           padding: `${room.top}em ${room.side}em ${room.bottom}em`,
-          ...(drawn && { backgroundImage: drawn.image, color: "transparent" }),
+          ...(drawn && parts.length > 0 && { backgroundImage: drawn.image, color: "transparent" }),
         }}
       >
         {text}

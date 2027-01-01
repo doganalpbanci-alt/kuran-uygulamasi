@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useClipPlayer } from "../hooks/useClipPlayer";
 import { getEntry } from "../lib/dataStore";
 import { verseClip } from "../lib/learn/audio";
-import { PLACES_SOURCE, SURAHS, openVerse, stopNote, verseCount, verseItem, verseVoice } from "../lib/learn/surahs";
+import { PLACES_SOURCE, SURAHS, openVerse, stopNote, verseCount, surahAudioUrls, verseItem, verseVoice } from "../lib/learn/surahs";
 import { isReady } from "../lib/learn/thresholds";
 import { ListenButton, NOTE, OUTLINE, PRIMARY, WordSound } from "./LearnParts";
 import { Arabic, LessonTitle } from "./LearnText";
@@ -48,7 +48,7 @@ function Choices({ title, list, value, onChange, unit }) {
 }
 
 /** Ayetin çalınması: hız, tekrar ve okunan kelimenin takibi. */
-function Player({ verseKey, step, quiet, onWord }) {
+function Player({ verseKey, step, quiet, onPlay, onWord }) {
   const { play, stop, playing, problem } = useClipPlayer();
   const [voice, setVoice] = useState(undefined); // undefined: aranıyor, null: okunamadı
   const [rate, setRate] = useState(0.75);
@@ -68,11 +68,16 @@ function Player({ verseKey, step, quiet, onWord }) {
   useEffect(() => {
     if (!playing) onWord(null);
   }, [playing, onWord]);
+  useEffect(() => () => onWord(null), [onWord]); // Basamak değişince takip de kalkar.
+  useEffect(() => {
+    if (quiet) stop();
+  }, [quiet, stop]);
   // Hız, basamak ya da ayet değişince süren ses durur; kendiliğinden yeniden başlamaz.
-  useEffect(() => stop(), [stop, step, rate, times, verseKey, quiet]);
+  useEffect(() => stop(), [stop, step, rate, times, verseKey]);
 
   const start = () => {
     if (playing) return stop();
+    onPlay();
     play({ url: voice.url, rate: step.slow ? rate : 1, times }, undefined, (ms) => {
       const at = voice.words.findIndex((w) => w && w.start <= ms && ms < w.end);
       onWord(at < 0 ? null : at);
@@ -105,7 +110,7 @@ function Player({ verseKey, step, quiet, onWord }) {
 const STATES = { ready: "✓ öğrendin", seen: "çalışıyorsun", none: "henüz gelmedi" };
 
 /** Dokunulan kelime: işaretli yerler, sonunda durma ve hangi derslerde öğrenildiği. */
-function WordPanel({ content, state, verse, verseKey, index, quiet }) {
+function WordPanel({ content, state, verse, verseKey, index, quiet, onPlay }) {
   const word = verse.words[index];
   const last = index === verse.words.length - 1;
   const stop = last ? stopNote(word.text) : null;
@@ -131,7 +136,10 @@ function WordPanel({ content, state, verse, verseKey, index, quiet }) {
               clip={clip}
               label={to ? `${from}. ve ${to}. kelimeyi birlikte dinle` : "Kelimeyi dinle"}
               quiet={quiet || (playing !== null && playing !== clip)}
-              onPlay={() => setPlaying(clip)}
+              onPlay={() => {
+                setPlaying(clip);
+                onPlay();
+              }}
             />
           );
         })}
@@ -165,6 +173,7 @@ function Verse({ content, state, pack, verseKey, onSent }) {
   const [word, setWord] = useState(null);
   const [chosen, setChosen] = useState(null);
   const [recording, setRecording] = useState(false);
+  const [source, setSource] = useState(null); // "ayet" | "kelime": son başlatılan ses; öbürü susar
   const item = useMemo(() => verseItem(verseKey), [verseKey]);
   const step = STEPS[at];
   if (!verse) return <p className={`mt-4 ${TEXT}`}>Bu ayet yüklü metin paketinde bulunamadı.</p>;
@@ -214,13 +223,13 @@ function Verse({ content, state, pack, verseKey, onSent }) {
       {step.alone ? (
         <div className="mt-3 flex flex-col gap-2">
           <button type="button" onClick={() => setRecording(true)} className={PRIMARY}>● Kendini kaydet</button>
-          <ListenButton load={() => verseClip(verseKey)} label="Okuduktan sonra kâriden kontrol et" quiet={recording} />
+          <ListenButton load={() => verseClip(verseKey)} label="Okuduktan sonra kâriden kontrol et" quiet={recording || source === "kelime"} onPlay={() => setSource("ayet")} />
         </div>
       ) : (
-        <Player verseKey={verseKey} step={step} quiet={recording} onWord={setWord} />
+        <Player verseKey={verseKey} step={step} quiet={recording || source === "kelime"} onPlay={() => setSource("ayet")} onWord={setWord} />
       )}
       {chosen !== null && (
-        <WordPanel key={chosen} content={content} state={state} verse={verse} verseKey={verseKey} index={chosen} quiet={recording || word !== null} />
+        <WordPanel key={chosen} content={content} state={state} verse={verse} verseKey={verseKey} index={chosen} quiet={recording || source === "ayet"} onPlay={() => setSource("kelime")} />
       )}
       {recording && <RecordDialog item={item} text={text} onSent={onSent} onClose={() => setRecording(false)} closeLabel="Ayete dön" />}
     </>
@@ -237,12 +246,12 @@ export default function SurahPractice({ content, state, pack, onSent, onBack }) 
   useEffect(() => {
     if (!surah) return;
     let cancelled = false;
-    Promise.all(Array.from({ length: verseCount(surah) }, (_, i) => verseVoice(`${surah}:${i + 1}`))).then(
-      (list) => !cancelled && setUrls(list.map((v) => v.url)),
-      () => !cancelled && setUrls([]),
-    );
+    const find = () => surahAudioUrls(surah).then((list) => !cancelled && setUrls(list), () => !cancelled && setUrls([]));
+    find();
+    window.addEventListener("online", find);
     return () => {
       cancelled = true;
+      window.removeEventListener("online", find);
     };
   }, [surah]);
 

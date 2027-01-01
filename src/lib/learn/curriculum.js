@@ -88,6 +88,12 @@ export function ruleInfo(content, item) {
   };
 }
 
+/** Tenvinden geçişte çift harekenin tek okunduğu; müfredattan alınır. */
+export function passNote(content) {
+  const rule = content.items.find((it) => it.id === "kural-tenvin-gecis");
+  return { text: rule.body.split(/(?<=\.) /)[0], source: sourceText(content, rule.source) };
+}
+
 /** Şeddeli harfin neden iki heceye girdiği; kaynağıyla birlikte müfredattan alınır. */
 export function sharedLetterNote(content) {
   const rule = content.items.find((it) => it.id === "kural-sedde");

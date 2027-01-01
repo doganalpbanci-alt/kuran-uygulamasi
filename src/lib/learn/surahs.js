@@ -3,6 +3,7 @@ import { getPrefs } from "../prefs";
 import { RECITERS, getReciter, getTimedWords, verseAudioUrl } from "../recitation";
 import data from "../../data/ilk-sureler.json";
 import voices from "../../data/sure-ses.json";
+import { verseClip, wordClip } from "./audio.js";
 import { stopSound } from "./syllables.js";
 
 /**
@@ -87,6 +88,17 @@ export async function verseVoice(key) {
     url: verseAudioUrl(reciter, surah, number), reciter: reciter.name, words,
     closed: words.filter((w) => !w).length, stops: voices.stops[key]?.[reciter.id] ?? [],
   };
+}
+
+/** Surede çalınabilen bütün dosyalar: ayetler ve kelime kesimleri (kesim başka kâriden gelebilir). */
+export async function surahAudioUrls(surah) {
+  const keys = Object.keys(data.verses).filter((key) => key.startsWith(`${surah}:`));
+  const clips = await Promise.all(keys.flatMap((key) => {
+    const { letters, places } = data.verses[key];
+    const spans = places.filter(([, from, , to]) => from !== to).map(([, from, , to]) => `${key}:${from}-${to}`);
+    return [verseVoice(key), verseClip(key), ...[...letters.map((_, i) => `${key}:${i + 1}`), ...spans].map(wordClip)];
+  }));
+  return [...new Set(clips.filter(Boolean).map((c) => c.url))];
 }
 
 /** Ayetin kendi kaydı ve hocaya gönderilişi bu kimlikle tutulur. */

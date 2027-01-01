@@ -134,6 +134,7 @@ describe('durunca okunuş', () => {
     ['zaten cezimli', S + A + Z + SUK, null],
     ['çeker', S + A + Z + CEK, null],
     ['âsar', S + A + Z + DAG, null],
+    ['şeddeli son harf', S + A + Z + SHD + A, null],
     ['şeddeli ye', S + A + YA + SHD + U, null],
     ['iki üstünlü ye', S + A + AN + MAKSURA, null],
     ['kelime yok', null, null],

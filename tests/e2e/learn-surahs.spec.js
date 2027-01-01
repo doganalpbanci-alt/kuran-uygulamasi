@@ -104,7 +104,16 @@ test('basamaklar: yavaş dinleme perdeyi değiştirmez, okunan kelime izlenir, �
   await page.getByRole('button', { name: '1. Dinle' }).click()
   await expect(page.getByRole('button', { name: '▶ Ayeti dinle' })).toBeVisible()
   expect(await page.evaluate(() => window.sounds)).toEqual([['112001.mp3', 0.75, true], ['112001.mp3', 0.5, true], ['112001.mp3', 1, true]])
+  // Aynı anda tek ses: kelime çalınca ayet susar; basamak değişince kelime vurgusu kalkar.
+  await page.getByRole('button', { name: '▶ Ayeti dinle' }).click()
+  await wordsOf(page).nth(0).click()
+  await page.getByRole('region', { name: 'Seçilen kelime' }).getByRole('button', { name: /dinle/ }).first().click()
+  await expect(page.getByRole('button', { name: '■ Durdur' })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: '▶ Ayeti dinle' })).toBeVisible()
+  await page.getByRole('button', { name: '▶ Ayeti dinle' }).click()
+  await expect(page.locator('[data-verse] [aria-current]')).toHaveCount(1)
   await page.getByRole('button', { name: '4. Kendin' }).click()
+  await expect(page.locator('[data-verse] [aria-current]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '● Kendini kaydet' })).toBeVisible()
 })
 

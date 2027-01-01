@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { parseRef, wordText } from "../lib/learn/content";
-import { ruleInfo, sharedLetterNote } from "../lib/learn/curriculum";
+import { passNote, ruleInfo, sharedLetterNote } from "../lib/learn/curriculum";
 import { placeName } from "../lib/learn/place";
 import { introExamples, markedInSpan, refOf, ruleOfWord, ruleQuestion, spanOf, spanSize } from "../lib/learn/rules";
 import { FORGOT, HARD, REMEMBERED } from "../lib/learn/schedule";
@@ -205,6 +205,11 @@ export function Reading({
           </p>
           {syllables && span.stop && (
             <p className={SMALL}>Heceler durmadan okuyuşa göredir; kâri sonunda durduysa son ses değişir.</p>
+          )}
+          {syllables?.some((s) => s.nun) && item.id !== "kural-tenvin-gecis" && (
+            <p className={SMALL}>
+              {passNote(content).text} (Kaynak: {passNote(content).source})
+            </p>
           )}
           {sharedNote && (
             <p className={SMALL}>
