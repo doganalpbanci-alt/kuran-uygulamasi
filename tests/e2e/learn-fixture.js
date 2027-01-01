@@ -34,14 +34,17 @@ export const manifestFor = (text) => ({
 /** Yerel saatle, `d` gün sonra akşam. Testin saat dilimi yapılandırmada sabittir. */
 export const evening = (d) => new Date(Date.UTC(2026, 0, 5 + d, 17))
 
-/** Motorla `days` günlük düzenli kullanım üretir; ekran testi oradan başlar. */
-export function recordAfter(days, pack = PACK) {
+/**
+ * Motorla `days` günlük düzenli kullanım üretir; ekran testi oradan başlar.
+ * `atReading`: ardından gelen günün dersi de ilk okuma adımına kadar yapılmıştır.
+ */
+export function recordAfter(days, pack = PACK, atReading = false) {
   const open = openContent(content, pack && JSON.parse(pack))
   let state = createState(20458) // 5 Ocak 2026
-  for (let d = 0; d < days; d++) {
+  for (let d = 0; d < days + (atReading ? 1 : 0); d++) {
     const now = evening(d)
     state = startLesson(open, state, now, 'gunluk')
-    while (state.lesson) {
+    while (state.lesson && !(d === days && state.lesson.steps[state.lesson.at].b === 'okuma')) {
       const question = state.lesson.steps[state.lesson.at].k === 'soru'
       state = finishStep(open, state, now, question ? { rating: 3, ms: 1500 } : null)
     }

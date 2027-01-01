@@ -19,7 +19,7 @@ const install = async (page) => {
   await page.getByRole('button', { name: '← Geri' }).click()
 }
 const openLearn = (page) => page.getByRole('button', { name: /^Öğren/ }).click()
-const start = (page) => page.getByRole('button', { name: /^Derse başla/ }).click()
+const start = (page) => page.getByRole('button', { name: /^Derse (başla|devam et)/ }).click()
 
 /** Düğmeler en az 44 px mi? Ders adımında ayrıca hepsi ekranın içinde mi? */
 async function expectReachable(page, scrolls = false) {
@@ -128,7 +128,7 @@ test('kelimeli ders paketten okunur, kâri kaydıyla dinlenir ve biter', async (
   await approve(context)
   await page.clock.setFixedTime(evening(6))
   await page.goto('./')
-  await seed(page, { ...ENABLED, [KEY]: recordAfter(6) })
+  await seed(page, { ...ENABLED, [KEY]: recordAfter(6, PACK, true) })
   await page.reload()
   await openLearn(page)
   await expect(page.getByText('Kelime alıştırması kapalı')).toBeVisible()
@@ -157,7 +157,7 @@ test('kelimeli ders paketten okunur, kâri kaydıyla dinlenir ve biter', async (
     await doStep(page)
   }
   expect([...seen]).toEqual(['okuma', 'dinleme'])
-  await expect(page.getByText(/^Son ders: 5 sorunun 5 tanesi doğru/)).toBeVisible()
+  await expect(page.getByText(/^Son ders: 20 sorunun 20 tanesi doğru/)).toBeVisible()
 })
 
 test('uygulama ertesi gün arkadan dönünce yeni günün dersi görünür', async ({ page }) => {
@@ -277,7 +277,7 @@ test('okunamayan ses bilgisi yeniden denenebilir', async ({ page, context }) => 
   await approve(context)
   await page.clock.setFixedTime(evening(6))
   await page.goto('./')
-  await seed(page, { ...ENABLED, [KEY]: recordAfter(6) })
+  await seed(page, { ...ENABLED, [KEY]: recordAfter(6, PACK, true) })
   await page.reload()
   await install(page)
   await context.route('**/data/surah-*.json*', (route) => route.abort())
@@ -307,7 +307,7 @@ test.describe('çevrimdışı', () => {
     await page.clock.setFixedTime(evening(6))
     await page.goto('./')
     await page.evaluate(() => navigator.serviceWorker.ready)
-    await seed(page, { ...ENABLED, [KEY]: recordAfter(6) })
+    await seed(page, { ...ENABLED, [KEY]: recordAfter(6, PACK, true) })
     await page.reload()
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await install(page)
@@ -357,7 +357,7 @@ test.describe('çevrimdışı', () => {
     // İlk kelime çevrimiçiyken yapıldı; kalan dördünün birinin sesi eksik.
     expect(heard).toEqual(['kelime-36-3-2', 'kelime-80-5-2', 'kelime-26-215-3'])
     expect(missing).toBe(1)
-    await expect(page.getByText(/^Son ders: 5 sorunun 5 tanesi doğru/)).toBeVisible()
+    await expect(page.getByText(/^Son ders: 20 sorunun 20 tanesi doğru/)).toBeVisible()
     await context.setOffline(false)
   })
 })
