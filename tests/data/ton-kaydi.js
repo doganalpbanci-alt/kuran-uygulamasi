@@ -55,7 +55,7 @@ export function render(list, { noise = 0.002, lead = 800, seed = 7 } = {}) {
 }
 
 /** Sıfırdan geçişlerden ölçülen frekans; 12 Hz'lik basamağa yuvarlanır. */
-function frequency(part, peak) {
+function frequency(part, peak, rate) {
   let sign = 0
   let first = -1
   let last = 0
@@ -70,19 +70,19 @@ function frequency(part, peak) {
     }
     sign = next
   }
-  return n ? Math.round(((n / 2) * RATE) / (last - first) / 12) * 12 : 0
+  return n ? Math.round(((n / 2) * rate) / (last - first) / 12) * 12 : 0
 }
 
 /**
  * Parçadaki ton (Hz): kesilen sesin gerçekte hangisi olduğu buradan ölçülür.
  * Başı ile sonu aynı ton değilse (birleşmiş iki ses) -1.
  */
-export function pitch(samples) {
+export function pitch(samples, rate = RATE) {
   const peak = samples.reduce((m, x) => Math.max(m, Math.abs(x)), 0)
   const loud = (x) => Math.abs(x) > peak * 0.5
   const from = samples.findIndex(loud)
   const to = samples.findLastIndex(loud)
-  const size = Math.round(RATE * 0.1)
-  const head = frequency(samples.subarray(from, from + size), peak)
-  return frequency(samples.subarray(to - size, to), peak) === head ? head : -1
+  const size = Math.round(rate * 0.1)
+  const head = frequency(samples.subarray(from, from + size), peak, rate)
+  return frequency(samples.subarray(to - size, to), peak, rate) === head ? head : -1
 }
