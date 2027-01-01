@@ -34,6 +34,19 @@ const TAG_LABELS = {
   gun_ici: "Gün İçi",
 };
 
+const GRADE_LABELS = {
+  sahih: "Sahih",
+  "hasen-sahih": "Hasen sahih",
+  hasen: "Hasen",
+  ihtilafli: "Tartışmalı",
+  zayif: "Zayıf",
+};
+
+/** Hadisin derecesi; veride yoksa null. */
+export function gradeLabel(item) {
+  return GRADE_LABELS[item.grade] ?? null;
+}
+
 export function tagLabel(tag) {
   return TAG_LABELS[tag] ?? tag;
 }

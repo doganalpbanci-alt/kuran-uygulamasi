@@ -62,6 +62,35 @@ const GROUPS = [
     ],
   },
   {
+    title: "Dualar ve zikirler",
+    items: [
+      {
+        name: "Arapça hadis metinleri ve dereceleri",
+        source: "Kütüb-i Sitte, hadith-api derlemesi",
+        url: "https://github.com/fawazahmed0/hadith-api",
+        permission: "Derleme kamu malı olarak sunulur (Unlicense).",
+      },
+      {
+        name: "Türkçe anlamlar",
+        source: "HadeethEnc.com",
+        url: "https://hadeethenc.com/tr",
+        permission: "Kısa alıntı; kaynağı her duanın altında yazar. Ayrıca izin alınmadı.",
+      },
+      {
+        name: "Türkçe anlamlar",
+        source: "Hısnu'l-Müslim, IslamHouse.com (çev. İsmail Yaşa)",
+        url: "https://islamhouse.com/tr",
+        permission: "Kısa alıntı; kaynağı her duanın altında yazar. Ayrıca izin alınmadı.",
+      },
+      {
+        name: "Türkçe anlamlar ve okunuşlar",
+        source: "İslam ve İhsan (Riyâzü's-Sâlihîn, Erkam Yayınları)",
+        url: "https://www.islamveihsan.com",
+        permission: "Kısa alıntı; kaynağı her duanın altında yazar. Ayrıca izin alınmadı.",
+      },
+    ],
+  },
+  {
     title: "Mealler ve sesler",
     items: [
       {
@@ -110,7 +139,7 @@ export default function SourcesScreen({ onBack }) {
             {group.title}
           </h2>
           {group.items.map((item) => (
-            <div key={item.name} className="mt-3 text-xs leading-relaxed text-ink-700 dark:text-cream-200/80">
+            <div key={item.url + item.name} className="mt-3 text-xs leading-relaxed text-ink-700 dark:text-cream-200/80">
               <h3 className="text-sm text-ink-900 dark:text-cream-100">{item.name}</h3>
               <p>
                 Kaynak:{" "}

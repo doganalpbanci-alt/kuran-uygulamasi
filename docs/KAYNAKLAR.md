@@ -14,6 +14,15 @@ Alıntılar 2026-12-28'de kaynağın kendi sayfasından okundu. Bu bir hukuk gö
 | **Shaikh Hamdullah Mushaf yazı tipi** | Depoya ve pakete konmaz. | Dosyanın içindeki lisans: "property of Muhammet Abay. You may not be reproduced, modified without the express written approval". |
 | **Scheherazade New 4.500** | `src/assets/` içinde, değiştirilmeden (alt küme ya da biçim dönüşümü yok; "Scheherazade" adı saklıdır). | SIL Open Font License 1.1, `public/lisanslar/`. |
 
+## Sabah ve akşam duaları (2027-01-01)
+
+| Veri | Kullanım | İzin |
+|---|---|---|
+| fawazahmed0/hadith-api | Kütüb-i Sitte'nin Arapça metni ve dereceleri | Unlicense (kamu malı) |
+| HadeethEnc.com, IslamHouse Hısnu'l-Müslim (çev. İsmail Yaşa), islamveihsan.com (Riyâzü's-Sâlihîn, Erkam) | Sekiz kısa duanın Türkçe anlamı ve bazı okunuşlar | Ayrı izin alınmadı; kısa alıntı, kaynağı her duanın altında yazılı |
+
+Seçim, dereceler ve elenenler: `docs/SABAH-AKSAM.md`.
+
 ## Daha önceden gelenler
 quran.com verisinin izni bilinen bir sorundur (E1 işi). Açık Kuran, everyayah ve mp3quran'ın izin
 koşulları doğrulanmadı.

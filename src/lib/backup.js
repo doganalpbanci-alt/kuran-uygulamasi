@@ -175,9 +175,9 @@ export function getLastBackupDate() {
 /** Kaybedilecek kayıt varsa ve yedek yoksa ya da eskiyse. */
 export function isBackupDue(now = new Date()) {
   try {
-    // Ayarlar yeniden seçilebilir, paketler dosyasından yüklenir; geri kalan her kayıt, sonradan
-    // eklenecek bölümlerinki de dahil, yedeğe değer.
-    const ignored = [PREFIX + "prefs", PREFIX + "packages", LAST_BACKUP_KEY];
+    // Ayarlar yeniden seçilebilir, paketler dosyasından yüklenir, sabah/akşam sayaçları günlüktür;
+    // geri kalan her kayıt, sonradan eklenecek bölümlerinki de dahil, yedeğe değer.
+    const ignored = [PREFIX + "prefs", PREFIX + "packages", PREFIX + "adhkar", LAST_BACKUP_KEY];
     if (Object.keys(readRecords()).every((key) => ignored.includes(key))) {
       return false;
     }

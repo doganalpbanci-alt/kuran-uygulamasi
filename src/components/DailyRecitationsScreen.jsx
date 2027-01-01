@@ -8,7 +8,9 @@ import {
   quranGroupEntries,
   resolveRoutineRefs,
 } from "../lib/dailyRecitations";
+import { ADHKAR_PERIODS } from "../lib/adhkar";
 import { routineItemsForTag, removeFromRoutineTag } from "../lib/routine";
+import SourceLine from "./SourceLine";
 
 function Meta({ item }) {
   return (
@@ -18,14 +20,6 @@ function Meta({ item }) {
         {item.repeat}
       </span>
     </div>
-  );
-}
-
-function Source({ item }) {
-  return (
-    <p className="mt-2 text-[11px] leading-relaxed text-ink-700/45 dark:text-cream-200/40">
-      Kaynak: {item.source}
-    </p>
   );
 }
 
@@ -57,7 +51,7 @@ function QuranItem({ item, onOpenSurah }) {
             Veri hazırlanıyor, kısa süre sonra tekrar deneyin.
           </p>
         )}
-        <Source item={item} />
+        <SourceLine item={item} />
       </li>
     );
   }
@@ -86,7 +80,7 @@ function QuranItem({ item, onOpenSurah }) {
             Veri hazırlanıyor, kısa süre sonra tekrar deneyin.
           </p>
         )}
-        <Source item={item} />
+        <SourceLine item={item} />
       </button>
     </li>
   );
@@ -107,7 +101,7 @@ function DhikrItem({ item, onOpenDhikr }) {
           <span className="shrink-0 text-teal-700 dark:text-gold-500">→</span>
         </div>
         <Meta item={item} />
-        <Source item={item} />
+        <SourceLine item={item} />
       </button>
     </li>
   );
@@ -146,6 +140,7 @@ export default function DailyRecitationsScreen({
   onOpenAdd,
   onOpenSurah,
   onOpenDhikr,
+  onOpenAdhkar,
 }) {
   const [category, setCategory] = useState(DAILY_CATEGORIES[0].id);
   const [timeFilter, setTimeFilter] = useState("all");
@@ -200,10 +195,28 @@ export default function DailyRecitationsScreen({
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-ink-700/60 dark:text-cream-200/60">
-        Sahih hadislerde belirtilen okunması tavsiye edilen sure ve dualar.
-        Her öğenin altında kaynağı belirtilir. "Rutinim" sekmesinde sabah,
-        gece ve gün içi için kendi okuma rutinini oluşturabilirsin.
+        Hadislerde okunması tavsiye edilen sure ve dualar. Her öğenin altında
+        kaynağı, incelendiyse hadisin derecesi de yazar. "Rutinim" sekmesinde
+        sabah, gece ve gün içi için kendi okuma rutinini oluşturabilirsin.
       </p>
+
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        {ADHKAR_PERIODS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => onOpenAdhkar(p.id)}
+            className="rounded-2xl border border-teal-600/15 bg-white/60 px-4 py-4 text-left shadow-sm transition hover:border-teal-600/40 dark:border-cream-200/15 dark:bg-white/5"
+          >
+            <span aria-hidden="true" className="text-xl">
+              {p.icon}
+            </span>
+            <span className="mt-1 block text-base font-semibold text-ink-900 dark:text-cream-100">
+              {p.title}
+            </span>
+          </button>
+        ))}
+      </div>
 
       {/* Ana kategori: Günlük Okumalar (Kur'an) / Dualar (hadis) / Rutinim */}
       <div

@@ -1,3 +1,35 @@
+import SourceLine from "./SourceLine";
+
+function DhikrText({ text }) {
+  return (
+    <>
+      <p
+        dir="rtl"
+        lang="ar"
+        className="text-right font-[var(--font-arabic)] text-[calc(1.75rem*var(--font-scale,1))] leading-[2.2] text-ink-900 dark:text-cream-100"
+      >
+        {text.arabic}
+      </p>
+
+      <p className="mt-5 font-[var(--font-reading)] text-[calc(1rem*var(--font-scale,1))] leading-relaxed text-ink-700/80 dark:text-cream-200/70">
+        {text.transliteration}
+      </p>
+
+      <p className="mt-4 font-[var(--font-reading)] text-[calc(1rem*var(--font-scale,1))] leading-relaxed text-ink-900 dark:text-cream-100">
+        {text.meaning}
+      </p>
+    </>
+  );
+}
+
+function PeriodLabel({ children }) {
+  return (
+    <h2 className="mb-2 text-sm font-semibold text-teal-700 dark:text-gold-500">
+      {children}
+    </h2>
+  );
+}
+
 /**
  * Hadis kaynaklı tek bir zikir/dua için detay ekranı. Kur'an tabanlı
  * öğeler (İhlâs, Âyetü'l-Kürsî vb.) buraya değil, mevcut ReadingScreen'e
@@ -29,21 +61,15 @@ export default function DhikrDetailScreen({ item, onBack }) {
       </div>
 
       <div className="mt-6 flex-1 px-1">
-        <p
-          dir="rtl"
-          lang="ar"
-          className="text-right font-[var(--font-arabic)] text-[calc(1.75rem*var(--font-scale,1))] leading-[2.2] text-ink-900 dark:text-cream-100"
-        >
-          {item.arabic}
-        </p>
+        {item.evening && <PeriodLabel>Sabah</PeriodLabel>}
+        <DhikrText text={item} />
 
-        <p className="mt-5 font-[var(--font-reading)] text-[calc(1rem*var(--font-scale,1))] leading-relaxed text-ink-700/80 dark:text-cream-200/70">
-          {item.transliteration}
-        </p>
-
-        <p className="mt-4 font-[var(--font-reading)] text-[calc(1rem*var(--font-scale,1))] leading-relaxed text-ink-900 dark:text-cream-100">
-          {item.meaning}
-        </p>
+        {item.evening && (
+          <div className="mt-8">
+            <PeriodLabel>Akşam</PeriodLabel>
+            <DhikrText text={item.evening} />
+          </div>
+        )}
 
         {item.virtue && (
           <p className="mt-3 font-[var(--font-reading)] text-[calc(0.9rem*var(--font-scale,1))] italic leading-relaxed text-ink-700/60 dark:text-cream-200/55">
@@ -52,9 +78,9 @@ export default function DhikrDetailScreen({ item, onBack }) {
         )}
       </div>
 
-      <p className="mt-6 border-t border-teal-600/10 pt-3 text-xs leading-relaxed text-ink-700/50 dark:border-cream-200/10 dark:text-cream-200/45">
-        Kaynak: {item.source}
-      </p>
+      <div className="mt-6 border-t border-teal-600/10 pt-1 dark:border-cream-200/10">
+        <SourceLine item={item} />
+      </div>
     </div>
   );
 }

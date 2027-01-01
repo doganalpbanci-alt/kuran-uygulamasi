@@ -8,6 +8,7 @@ import SettingsScreen from "./components/SettingsScreen";
 import SourcesScreen from "./components/SourcesScreen";
 import BookmarksScreen from "./components/BookmarksScreen";
 import DailyRecitationsScreen from "./components/DailyRecitationsScreen";
+import AdhkarScreen from "./components/AdhkarScreen";
 import AddDailyItemScreen from "./components/AddDailyItemScreen";
 import DhikrDetailScreen from "./components/DhikrDetailScreen";
 import LearnScreen from "./components/LearnScreen";
@@ -231,6 +232,9 @@ export default function App() {
   // Rutine sure/dua ekleme ekranının hangi vakit için açıldığı.
   const [addRoutineTag, setAddRoutineTag] = useState(null);
 
+  // Sabah/Akşam ekranında açık vakit ve Kur'an'dan dönünce gösterilecek kart.
+  const [adhkar, setAdhkar] = useState({ period: "sabah", focusId: null });
+
   useEffect(() => {
     checkAndNotify();
     const interval = setInterval(checkAndNotify, 60 * 1000);
@@ -313,6 +317,25 @@ export default function App() {
     );
   }
 
+  if (screen === "adhkar") {
+    return (
+      <AdhkarScreen
+        period={adhkar.period}
+        focusId={adhkar.focusId}
+        onChangePeriod={(period) => setAdhkar({ period, focusId: null })}
+        onBack={() => {
+          // Uzun sayfanın kaydırması kısa listeye taşınıp onu sondan açmasın.
+          window.scrollTo(0, 0);
+          setScreen("daily");
+        }}
+        onOpenSurah={(id, itemId) => {
+          setAdhkar({ ...adhkar, focusId: itemId });
+          openSurah(id, null, "adhkar");
+        }}
+      />
+    );
+  }
+
   if (screen === "daily-add" && addRoutineTag) {
     return (
       <AddDailyItemScreen
@@ -329,6 +352,10 @@ export default function App() {
         onOpenAdd={(tag) => {
           setAddRoutineTag(tag);
           setScreen("daily-add");
+        }}
+        onOpenAdhkar={(period) => {
+          setAdhkar({ period, focusId: null });
+          setScreen("adhkar");
         }}
         onOpenSurah={(id) => openSurah(id, null, "daily")}
         onOpenDhikr={(item) => {

@@ -79,9 +79,11 @@ başına ayrı dosya olduğundan kısmi bölümlerde de sorunsuz çalışır.
 
 ## Günlük Okumalar
 
-Ana ekrandaki 📿 ile açılır. Sahih hadislerde okunması tavsiye edilen
-17 öğelik sabit bir liste — `src/data/daily-recitations.json`. Ekranda
-iki sekme var:
+Ana ekrandaki 📿 ile açılır. Hadislerde okunması tavsiye edilen 25 öğelik
+sabit bir liste — `src/data/daily-recitations.json`. En üstteki **Sabah
+Duaları** ve **Akşam Duaları** düğmeleri o vaktin dualarını sırayla, tekrar
+sayaçlarıyla gösterir (`AdhkarScreen`, `src/lib/adhkar.js`); hangi duanın neden
+alındığı ya da alınmadığı: `docs/SABAH-AKSAM.md`. Altında sekmeler var:
 
 - **Günlük Okumalar** — Kur'an tabanlı 5 öğe (`category: "okumalar"`,
   `type: "quran"` / `"quran-group"`): İhlâs+Felâk+Nâs, Âyetü'l-Kürsî
@@ -94,11 +96,12 @@ iki sekme var:
   Kur'an metnini yeniden yazmamak, doğrulanmış bir hattan beslenmek için.
   Bir öğenin verisi henüz çekilmemişse (`getEntry` bulamazsa)
   ekran çökmek yerine "Veri hazırlanıyor" gösterip devre dışı bırakır.
-- **Dualar** — 12 hadis kaynaklı zikir/dua (`category: "dualar"`,
+- **Dualar** — 20 hadis kaynaklı zikir/dua (`category: "dualar"`,
   `type: "dhikr"`): Sayyidü'l-İstiğfâr, korunma duası, rıza duası,
   afiyet duası, sabah rızık/ilim/amel duası, işlerin kolaylaşması
   duası, sıkıntı ve borçtan korunma duası, evden çıkış duası, yatış
-  duası, sübhânallâhi ve bihamdihî, kelime-i tevhid, "cennet hazinesi".
+  duası, sübhânallâhi ve bihamdihî, kelime-i tevhid, "cennet hazinesi" ve
+  sabah-akşam için eklenen sekiz dua.
   Bunlar Kur'an değil; kendi `arabic`/`transliteration`/`meaning`
   alanlarını taşıyıp ayrı bir `DhikrDetailScreen`'de gösterilir.
 
@@ -106,29 +109,17 @@ Her öğe bir veya daha fazla `tags` taşır: `sabah_rutini`, `gece_rutini`,
 `namaz_sonrasi`, `gun_ici`. Ekranın üstündeki vakit çipleri (**Tümü /
 Sabah Rutini / Gece Rutini / Gün İçi**) yalnızca aktif sekmedeki
 öğeleri filtreler; `namaz_sonrasi` bilinçli olarak ayrı bir çip değil
-(kullanıcı isteğiyle) — o etiketi taşıyan öğeler (Âyetü'l-Kürsî, Haşr
-son 3 âyet) yalnızca kart üzerindeki metinde ("Namaz sonrası…") görünür,
-"Tümü" ile veya diğer eşleşen etiketleriyle (`gece_rutini`/`sabah_rutini`)
-listelenebilirler.
+(kullanıcı isteğiyle) — o etiketi taşıyan Âyetü'l-Kürsî yalnızca
+kart üzerindeki metinde ("namaz sonrası") görünür, "Tümü" ile veya diğer
+etiketleriyle (`gece_rutini`/`sabah_rutini`) listelenir.
 
 Metinler tek kaynaktan (kullanıcının verdiği hadis atfı) değil, her biri
 için bağımsız aramayla (mümkün olduğunda iki farklı kaynaktan) çapraz
-doğrulandı. Doğrulama bir gerçek sorun çıkardı: **Rıza Duası**'nın
-"…ve rasûlâ" ile biten hâli hiçbir hadiste birebir geçmiyor, ve
-"sabah/akşam" olarak bilinen rivayet (İbn Mâce) zayıf (dai'f) kabul
-ediliyor. Uygulamadaki metin bunun yerine yalnızca akşama özgü, daha
-sağlam Tirmizî rivayetini ("...nebiyyen" ile biten, hasen-garîb) kullanır
-ve kaynak alanında bu derecelendirme açıkça belirtilir
-(`"Tirmizî, De'avât, 13 (hasen-garîb)"`) — ekrandaki "Sabah" etiketi
-yalnızca vakit filtresi içindir, hadisin akşama özgü olduğu gerçeği
-değişmez. Diğer on bir zikir/dua sahih olarak doğrulandı; ikisinde
-(Korunma ve Afiyet duaları, Ebû Dâvûd'un Edeb kitabındaki 101 ve 110
-numaralı babları) metin ve hadis sahihliği teyit edildi ama bab
-numarası farklı baskı/konkordans farkları yüzünden bağımsızca
-doğrulanamadı — yanlış olduklarına dair bir bulgu da yok. Sonradan
-eklenen iki dua da (işlerin kolaylaşması — İbn Hibbân, es-Sahîh IX/311;
-sıkıntı ve borçtan korunma — Buhârî, De'avât 35) aynı titizlikle
-doğrulandı; ikisi de sahih.
+doğrulandı. Derecesi incelenen öğelerde `grade`/`gradeNote` ekranda yazar.
+**Rıza Duası**'nın "…ve rasûlâ" ile biten hâli incelenen hadislerde birebir
+geçmediği için "nebiyyen" ile biten lafız kullanılır; derecesi tartışmalı
+olarak işaretlidir. İşlerin kolaylaşması (İbn Hibbân, es-Sahîh IX/311) ve
+sıkıntı-borç (Buhârî, De'avât 35) duaları sahih olarak doğrulandı.
 
 ## Kur'an tabanlı öğeler ve sekme
 
