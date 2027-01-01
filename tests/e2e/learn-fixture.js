@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { openCurriculum } from '../../src/lib/learn/curriculum.js'
-import { openContent } from '../../src/lib/learn/content.js'
+import { openContent, wordText } from '../../src/lib/learn/content.js'
+import { exampleAt, ruleQuestion } from '../../src/lib/learn/rules.js'
 import { createState, finishStep, startLesson } from '../../src/lib/learn/progress.js'
+import { ruleWords } from '../data/uydurma-kurallar.js'
 
 export const KEY = 'quran-app:learn'
 export const content = openCurriculum(
@@ -19,12 +21,18 @@ const byId = new Map(content.items.map((it) => [it.id, it]))
  * hecelerinin ters dizilmesiyle kurulmuş harf dizileri; ayetin öbür kelimeleri anlamsız dolgu.
  */
 export const PACK = (() => {
+  const words = new Map([
+    ...content.items
+      .filter((it) => it.type === 'kelime' && it.needs.every((id) => byId.get(id).text))
+      .map((it) => [it.ref, [...it.needs].reverse().map((id) => byId.get(id).text).join('')]),
+    ...ruleWords(content.items),
+  ])
   const verses = {}
-  for (const it of content.items.filter((x) => x.type === 'kelime')) {
-    const [s, v, w] = it.ref.split(':').map(Number)
-    verses[`${s}:${v}`] = Array.from({ length: w + 1 }, (_, i) =>
-      i === w - 1 ? `${[...it.needs].reverse().map((id) => byId.get(id).text).join('')} ` : 'بَدَ ',
-    )
+  for (const [ref, text] of words) {
+    const [s, v, w] = ref.split(':').map(Number)
+    const units = (verses[`${s}:${v}`] ??= [])
+    while (units.length <= w) units.push('بَدَ ')
+    units[w - 1] = `${text} `
   }
   return JSON.stringify({
     type: 'quran-app-package', kind: 'metin', format: 1, version: '2026-01-02', source: 'uydurma', verses,
@@ -56,15 +64,49 @@ export function recordAfter(days, pack = PACK, atReading = false, source = conte
   return JSON.stringify({ v: 1, ...state })
 }
 
+/** Hep doğru yanıtla ilerleyip `id` kuralının tanıtıldığı adımda duran kayıt: { day, record }. */
+const starts = new Map()
+export function recordAtRule(id, pack = PACK) {
+  if (!starts.has(pack)) {
+    const open = openContent(content, JSON.parse(pack))
+    const found = new Map()
+    let state = createState(20458)
+    for (let d = 0; d < 200; d++) {
+      state = startLesson(open, state, evening(d), 'gunluk')
+      while (state.lesson) {
+        const step = state.lesson.steps[state.lesson.at]
+        if (step.k === 'tanit' && open.get(step.i).type === 'kural') found.set(step.i, { day: d, record: JSON.stringify({ v: 1, ...state }) })
+        state = finishStep(open, state, evening(d), step.k === 'soru' ? { rating: 3, ms: 1500 } : null)
+      }
+    }
+    starts.set(pack, found)
+  }
+  return starts.get(pack).get(id)
+}
+
 export const lessonOf = (page) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key))?.lesson ?? null, KEY)
 
+export const wordIn = (pack, ref) => wordText(typeof pack === 'string' ? JSON.parse(pack) : pack, ref)
+
 /** Ekrandaki adımı yapar. `right` yanlışsa ilk yanlış seçeneğe ya da "Okuyamadım"a dokunur. */
-export async function doStep(page, right = true) {
+export async function doStep(page, right = true, pack = PACK) {
   const { steps, at } = await lessonOf(page)
   const step = steps[at]
   const type = byId.get(step.i)?.type
-  if (step.k === 'soru' && type === 'kelime') {
+  const item = byId.get(step.i)
+  const question = type === 'kural' && step.k === 'soru' && ruleQuestion(item, wordIn(pack, exampleAt(item, step.p)))
+  if (question) {
+    const option = right
+      ? page.locator(`[data-option="${question.answer}"]`)
+      : page.locator(`[data-option]:not([data-option="${question.answer}"])`).first()
+    await option.click()
+    await page.getByRole('button', { name: 'Devam', exact: true }).click()
+  } else if (step.k === 'soru' && (type === 'kelime' || type === 'kural')) {
+    // Test kelimeyi kendi açtıysa düğme artık yoktur.
+    const check = page.getByRole('button', { name: 'Kontrol et' })
+    await check.or(page.getByRole('button', { name: 'Okudum' })).waitFor()
+    if (await check.count()) await check.click()
     await page.getByRole('button', { name: right ? 'Okudum' : 'Okuyamadım' }).click()
   } else {
     if (step.k === 'soru') {

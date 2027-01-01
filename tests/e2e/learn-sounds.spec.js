@@ -628,9 +628,22 @@ test('kelimede önce kâri sonra kendi sesi; hocanın "tekrar çalış" dediği 
   await page.getByRole('button', { name: /^Öğren/ }).click()
   await page.getByRole('button', { name: /^Derse devam et/ }).click()
   const { steps, at } = await lessonOf(page)
-  await page.getByRole('button', { name: 'Kendini kaydet' }).click()
-  await page.getByRole('button', { name: 'Kaydı başlat' }).click()
-  await page.waitForTimeout(1200)
+  const before0 = audioRequests.length
+  // Kontrol etmeden kaydedilirse kâri çalmaz, yalnızca kendi sesi.
+  const take = async () => {
+    await page.getByRole('button', { name: /Kendini kaydet/ }).click()
+    await page.getByRole('button', { name: /Kaydı başlat|Yeniden kaydet/ }).click()
+    await page.waitForTimeout(1200)
+  }
+  await take()
+  await page.getByRole('button', { name: 'Kaydı bitir' }).click()
+  await expect(page.getByText('Kâri sesi, kelimeyi kontrol edince açılır.')).toBeVisible()
+  await expect.poll(async () => (await page.evaluate(() => window.played.length))).toBe(1)
+  expect(audioRequests.length).toBe(before0)
+  await page.evaluate(() => { window.played = [] })
+  await page.getByRole('button', { name: 'Derse dön' }).click()
+  await page.getByRole('button', { name: 'Kontrol et' }).click()
+  await take()
   await page.getByRole('button', { name: 'Kaydı bitir' }).click()
   await expect.poll(() => audioRequests.length).toBeGreaterThan(0)
   await expect.poll(async () => (await page.evaluate(() => window.played.length))).toBe(1)

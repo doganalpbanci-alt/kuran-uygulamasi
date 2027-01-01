@@ -149,6 +149,7 @@ test('kelimeli ders paketten okunur, kâri kaydıyla dinlenir ve biter', async (
       const [, s, v, w] = step.i.split('-').map(Number)
       const text = JSON.parse(PACK).verses[`${s}:${v}`][w - 1].trim()
       await expect(page.locator('[lang="ar"]')).toHaveText(text)
+      await expect(page.getByRole('button', { name: 'Kâriden dinle' })).toHaveCount(0)
     }
     if (step.k === 'dinle') {
       const [s, v] = step.v.split(':')
@@ -308,12 +309,13 @@ test('okunamayan ses bilgisi yeniden denenebilir', async ({ page, context }) => 
   await context.route('**/data/surah-*.json*', (route) => route.abort())
   await openLearn(page)
   await start(page)
+  await page.getByRole('button', { name: 'Kontrol et' }).click()
   await expect(page.getByText('Ses bilgisi bu cihazda yok')).toBeVisible()
   await page.getByRole('button', { name: 'Sesi yeniden dene' }).click()
   await expect(page.getByText('Ses bilgisi bu cihazda yok')).toBeVisible()
   await context.unroute('**/data/surah-*.json*')
   await page.getByRole('button', { name: 'Sesi yeniden dene' }).click()
-  await expect(page.getByRole('button', { name: /Dinle/ })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Kâriden dinle' })).toBeEnabled()
 })
 
 test.describe('çevrimdışı', () => {
@@ -366,13 +368,14 @@ test.describe('çevrimdışı', () => {
       const { steps, at } = await lessonOf(page)
       const step = steps[at]
       if (step.b === 'okuma') {
-        await page.getByRole('button', { name: 'Dinle', exact: false }).click()
+        await page.getByRole('button', { name: 'Kontrol et' }).click()
+        await page.getByRole('button', { name: 'Kâriden dinle' }).click()
         if (step.i === 'kelime-20-125-3') {
           await expect(page.getByText('Bu ses indirilmemiş ve internet yok')).toBeVisible()
           missing++
         } else {
           await expect(page.getByRole('button', { name: 'Durdur' })).toBeVisible()
-          await expect(page.getByRole('button', { name: /Dinle/ })).toBeVisible()
+          await expect(page.getByRole('button', { name: 'Kâriden dinle' })).toBeVisible()
           await expect(page.getByText(/indirilmemiş|çalınamadı/)).toHaveCount(0)
           heard.push(step.i)
         }

@@ -1,14 +1,15 @@
-// 1. basamak kelimelerinin kâri kaydındaki başını ve sonunu ses enerjisiyle denetler;
+// Açık basamaklardaki ders kelimelerinin (okuma ve kural örnekleri) kâri kaydındaki başını ve sonunu ses enerjisiyle denetler;
 // ayrıca sınırları öbür kârilerle karşılaştırır.
 //
-//   node scripts/check-word-audio.mjs [--yaz]
+//   node scripts/check-word-audio.mjs [--yaz] [--kelime=1:1:1,1:1:2]
 //
-// Ayet kayıtları .cache/kari/'ye indirilir (~190 MB); depoya konmaz. ffmpeg gerekir.
-// --yaz: şüpheli kelimeleri src/data/kelime-ses.json'a yazar; ders onları çalmaz.
+// Ayet kayıtları .cache/kari/'ye indirilir (1 ve 2. basamak için ~1,5 GB); depoya konmaz. ffmpeg gerekir.
+// --yaz: denetlenen kelimeleri ve şüpheli kesimlerini src/data/kelime-ses.json'a yazar; ders şüpheliyi çalmaz.
+// --kelime: yalnızca verilen adresler; --yaz ile listeye eklenir (bütün müfredat ~15 dk sürer).
 // Ölçütler ve sınırları: docs/MUFREDAT.md → Sesler.
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -26,16 +27,30 @@ const FRAME = 10 // ms
 const pad = (n) => String(n).padStart(3, '0')
 const { items } = openCurriculum(await json('src/data/mufredat.json'))
 const { reciters } = await json('src/data/index.json')
-const words = items.filter((it) => it.type === 'kelime').map((it) => it.ref.split(':').map(Number))
+const lessonRefs = items.flatMap((it) => it.examples ?? it.ref ?? [])
+const only = process.argv.find((a) => a.startsWith('--kelime='))?.slice(9).split(',')
+const words = (only ?? lessonRefs).map((ref) => ref.split(':').map(Number))
+
+/** Ayet kaydının yereldeki yolu; yoksa indirilir. Yarım inen dosya kalmasın diye önce geçici ada yazılır. */
+async function download(reciter, surah, verse) {
+  const path = fileURLToPath(new URL(`${reciter.id}-${pad(surah)}${pad(verse)}.mp3`, cache))
+  for (let attempt = 1; !existsSync(path); attempt++) {
+    try {
+      const res = await fetch(`${reciter.audio_base}${pad(surah)}${pad(verse)}.mp3`)
+      if (!res.ok) throw new Error(`${reciter.id} ${surah}:${verse}: ${res.status}`)
+      await writeFile(`${path}.yarim`, Buffer.from(await res.arrayBuffer()))
+      await rename(`${path}.yarim`, path)
+    } catch (err) {
+      if (attempt === 4) throw err
+      await new Promise((done) => setTimeout(done, attempt * 2000))
+    }
+  }
+  return path
+}
 
 /** Ayetin 10 ms'lik ses düzeyleri (dB) ve örnekleri. */
 async function listen(reciter, surah, verse) {
-  const path = fileURLToPath(new URL(`${reciter.id}-${pad(surah)}${pad(verse)}.mp3`, cache))
-  if (!existsSync(path)) {
-    const res = await fetch(`${reciter.audio_base}${pad(surah)}${pad(verse)}.mp3`)
-    if (!res.ok) throw new Error(`${reciter.id} ${surah}:${verse}: ${res.status}`)
-    await writeFile(path, Buffer.from(await res.arrayBuffer()))
-  }
+  const path = await download(reciter, surah, verse)
   const { stdout } = await run('ffmpeg', ['-v', 'error', '-i', path, '-ac', '1', '-ar', String(RATE), '-f', 's16le', '-'],
     { encoding: 'buffer', maxBuffer: 1 << 28 })
   const pcm = new Int16Array(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + (stdout.length & ~1)))
@@ -183,6 +198,9 @@ async function check([surah, number, word]) {
 // Hesap uzundur: kelimeler işlemciler arasında paylaştırılır.
 let rows
 if (isMainThread) {
+  const verses = [...new Set(words.map(([s, v]) => `${s}:${v}`))].flatMap((key) => reciters.map((r) => [r, ...key.split(':').map(Number)]))
+  const fetchNext = async () => { while (verses.length) await download(...verses.pop()) }
+  await Promise.all(Array.from({ length: 8 }, fetchNext))
   const parts = Array.from({ length: availableParallelism() }, (_, i) => i)
   rows = (await Promise.all(parts.map((part) => new Promise((done, fail) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: { part, of: parts.length }, argv: process.argv.slice(2) })
@@ -209,9 +227,12 @@ console.log(`Öbür kârilere göre kayma: ortanca ${median(offs)} ms, %90 ${qua
 const order = words.map((w) => w.join(':'))
 const safe = (ref) => (byRef.get(ref) ?? []).filter((r) => !r.doubts.length).length
 console.log(`Güvenilir kesimi en az olan kelimeler: ${[...order].sort((a, b) => safe(a) - safe(b)).slice(0, 6).map((r) => `${r} (${safe(r)})`).join(', ')}`)
+if (only) for (const ref of order) console.log(`  ${ref}: ${safe(ref)} güvenilir kesim`)
 console.log(`Hiç güvenilir kesimi olmayan: ${order.filter((r) => !safe(r)).join(', ') || 'yok'}`)
 if (process.argv.includes('--yaz') && !shift) {
-  const list = Object.fromEntries(order.map((ref) => [ref, (byRef.get(ref) ?? []).filter((r) => r.doubts.length).map((r) => r.reciter).sort((a, b) => a - b)]).filter(([, l]) => l.length))
-  const head = { format: 1, note: 'scripts/check-word-audio.mjs üretir: kesimi şüpheli kelime → kâri numaraları. Ders bu kesimleri çalmaz.' }
+  const old = only ? (await json('src/data/kelime-ses.json')).doubtful : {}
+  const fresh = Object.fromEntries(order.map((ref) => [ref, (byRef.get(ref) ?? []).filter((r) => r.doubts.length).map((r) => r.reciter).sort((a, b) => a - b)]))
+  const list = Object.fromEntries(lessonRefs.map((ref) => [ref, fresh[ref] ?? old[ref]]).filter(([, l]) => l))
+  const head = { format: 1, note: 'scripts/check-word-audio.mjs üretir: denetlenen kelime → kesimi şüpheli kâri numaraları. Ders bu kesimleri ve listede olmayan kelimeyi çalmaz.' }
   await writeFile(new URL('src/data/kelime-ses.json', root), `${JSON.stringify(head).slice(0, -1)},\n"doubtful": {\n${Object.entries(list).map(([k, l]) => `  ${JSON.stringify(k)}: ${JSON.stringify(l)}`).join(',\n')}\n}}\n`)
 }

@@ -13,6 +13,8 @@ Dersi kuran ve ilerlemeyi saklayan bölümün içerik ve kayıt biçimi. Yöntem
 | `progress.js` | Dersi başlatma, adım bitirme, yarım ders, özet günlük |
 | `store.js` | localStorage, bozuk kayıt, hata bildirimi |
 | `curriculum.js` | Müfredatın açık basamağı (`openStage`), ders başlığı, açıklama ve kaynak metni |
+| `syllables.js` | Heceleme: işaretlerden hece, uzayan harf, hemze, ra; emin değilse null |
+| `rules.js` | Kural dersleri: tanıtım ve soru kelimeleri, işaretin yeri, yanıtı hesaplanan sorular |
 | `audio.js` | Kâri kaydındaki yer; kesimi şüpheli kâri atlanır |
 | `teacher.js` | Hoca kaydını bölme (saf hesap) |
 | `sounds.js`, `recording.js` | Hoca ve kendi kayıtları: IndexedDB, onaylar, mikrofon |
@@ -20,7 +22,7 @@ Dersi kuran ve ilerlemeyi saklayan bölümün içerik ve kayıt biçimi. Yöntem
 Motor saate bakmaz: `now` hep dışarıdan verilir. Ekran: `LearnScreen.jsx`, `LearnStep.jsx`.
 
 ## İçerik biçimi (`src/data/mufredat.json`)
-Uygulama müfredatın `SETTINGS.openStage` basamağına kadarını kullanır (şimdi 1). 28.12.2026'da yayımlanan ilk
+Uygulama müfredatın `SETTINGS.openStage` basamağına kadarını kullanır (şimdi 2). 28.12.2026'da yayımlanan ilk
 içerik `tests/data/ogren-2026-12-28.json`'da saklanır; test, hiçbir kimliğinin kaybolmadığını denetler. Müfredattaki ek
 alanlar (`letters`, `lessons`, `signs`, `rare`): `docs/MUFREDAT.md`.
 
@@ -56,8 +58,8 @@ Türe göre alanlar:
 - Liste sırası öğretim sırasıdır: ön koşulu hazır ilk ögenin parçası açılır.
 - Bir ögenin ilk dersi en kısa "yeni" süresine (180 sn) sığmalıdır; test denetler.
 - `tests/unit/learn-content.test.js` biçimi, kaynakları, döngüleri ve adresleri denetler.
-- **Ekranı olan türler `harf`, `hece`, `kelime`dir.** `kural` ve `anlam` motorda hazır, ekranı yok;
-  test bu türlerin içeriğe erken girmesini engeller. Onları ekleyen oturum `LearnStep.jsx`'e ekranını yazar.
+- **Ekranı olan türler `harf`, `hece`, `kelime`, `kural`dır** (`LearnStep.jsx`; kelime ve kural `LearnWord.jsx`). `anlam`
+  motorda hazır, ekranı yok; test içeriğe erken girmesini engeller.
 
 ### Metin kapısı
 Kelimenin metni yalnızca onaylı paketten okunur. Öge şu hâllerde gizlenir ve ekranda sayısı söylenir:
@@ -68,6 +70,39 @@ bağlı ögeler de onunla birlikte gizlenir.
 
 Gerçek paketle hangi kelimelerin gizlendiğini görmek ve ekran görüntüsü almak:
 `npm run build && node scripts/screenshot-learn.mjs paket.json`
+
+## Kural dersleri ve heceleme
+**Ders:** tanıtımda açıklama, kaynak ve işareti vurgulanan ilk `ruleIntroWords` (3) örnek gösterilir; bunlar hiçbir soruda
+çıkmaz. Sorular kalan örneklerdendir. Öğrenci önce kendi okur ya da soruyu yanıtlar; heceler, kâri sesi ve kuralın metni ancak
+ondan sonra açılır, ses kendiliğinden çalmaz. Kural metni yalnızca müfredattan gelir; `hoca` işaretli derste "hoca kontrolü bekliyor" yazar.
+
+**Örnekler biterse** (kural öğrenilmeden 17 kelime geçtiyse) sorular baştan alınır, tanıtımdakiler yine çıkmaz; yoksa öğrenci o
+kuralda kilitlenirdi. Haftalık ölçüme kural yalnızca hiç sorulmamış en az 5 kelimesi varsa girer.
+
+**Heceleme** (`analyze`): harekeli harf heceyi başlatır; cezimli harf, şeddenin ilk sesi ve uzatma harfi önceki heceye katılır.
+Tanınmayan tek işaret, harekesi olmayan ve uzatmayan harf, uzun sesten sonra med işaretsiz cezim ya da şedde (okunmayan elif
+olabilir), yeri belirsiz med işareti gibi her durumda null döner: kelime bütün gösterilir, otomatik soru sorulmaz. Hesap tek
+kelimeye bakar; komşu kelime yüzünden değişen okunuşu bilmez, öyle kelimeler müfredata seçilmez. Sure ekranında (07)
+kullanılacaksa bu sınır ayrıca ele alınmalıdır.
+
+**Gösterim** (`MarkedWord.jsx`): kelime tek parça metindir; renk yazının içinden geçirilir. Bu yüzden harf eklenmez, birleşim ve biçim
+değişmez. Alt çizgiler hecelerin yerini renksiz de gösterir; şeddeli harfin altında iki hecenin çizgisi birden durur.
+
+**Otomatik denetlenen sorular:** ra (kalın/ince), hemze (hangi harf), uzatan elif, vav, ye/çeker ve âsar (hangi harf uzuyor). Uzayan
+başka harf, şeddeli harf, cezimli vav/ye ve sondaki he yanlış seçenek olarak gösterilmez. İkiden az seçenek kalan kelime ve öteki
+dokuz kural okuma ve kendini değerlendirmeyle sorulur. Yuvarlak te, lâm-elif ve vav/ye şeklindeki elifte yanıt her kelimede
+aynı olduğu için seçenek sorulmaz. Kural sorusunda süre dereceyi etkilemez.
+
+**Kalkale:** cezimli ق ط ب ج د bulunan kelimede "bu sesi kâriden dinleyip aynısını yap" yazar.
+
+**Hata bildirimi** kural sorusunda kelimenin adresini de yazar. **Kayıt ve hoca:** kontrol etmeden yapılan kayıtta yalnızca kendi sesi çalar. Kural sorusunda kaydedilen, ekrandaki kelimedir (`kelime-s-a-k`). Hoca "tekrar çalış" derse kelime değil kuralı yeniden sorulur.
+
+Gerçek paketle denetim (paket ve çıktılar depoya girmez):
+```bash
+node scripts/check-rules.mjs            # heceler ve yanıt anahtarları, Medine yazımından ayrı hesapla
+npm run build && node scripts/screenshot-rules.mjs   # 15 dersin görüntüsü; boyanınca biçimi değişen kelime
+node scripts/simulate-learn.mjs --karsilastir        # birikim ve ayar denemeleri
+```
 
 ## Ders nasıl kurulur
 - **Günlük ders:** ısınma (zamanı gelen tekrar), yeni, okuma, anlama, dinleme. Süreler basamağa göre
@@ -147,7 +182,7 @@ sesin (sürtünmeli harfler) başı kısalabilir; hoca dinlerken buna da bakmal�
 çalınmaz. Yeni kayıt yüklenince satırlar yeniden kontrol bekler; kullanıcı yeni sesi doğrulayana kadar derste önceki hoca onaylı parça çalar. Sesler yedeğe girmez ve hiçbir isteğe konmaz (`tests/e2e/learn-sounds.spec.js` bütün istekleri denetler).
 "Hocaya dinlet" dışında hocanın sesi cihazdan çıkmaz. "Hocaya gönder" kullanıcının kendi kaydını telefonun paylaş menüsüne verir.
 
-**Kelime** sesi kâri kaydındandır; kesimlerin denetimi `docs/MUFREDAT.md` → Sesler.
+**Kelime** sesi kâri kaydındandır; şüpheli kesim ve hiç denetlenmemiş kelime çalınmaz. Kesimlerin denetimi `docs/MUFREDAT.md` → Sesler.
 
 ## Kayıt biçimi
 Gün sayıları 1970-01-01'den bu yana yerel takvim günüdür:

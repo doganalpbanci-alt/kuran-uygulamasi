@@ -16,9 +16,10 @@ const NOTE = "text-center text-sm text-ink-700/70 dark:text-cream-200/70";
 /**
  * Kendi sesini kaydetme ve hocanın ya da kârinin sesiyle art arda dinleme.
  * Kayıt yalnızca bu cihazda durur; kullanıcı "Hocaya gönder" derse telefonun
- * paylaş menüsüne verilir.
+ * paylaş menüsüne verilir. `withModel` yanlışsa kâri sesi verilmez: öğrenci kelimeyi
+ * henüz kendi okuyup kontrol etmemiştir.
  */
-export default function RecordDialog({ item, text, onSent, onClose }) {
+export default function RecordDialog({ item, text, withModel = true, onSent, onClose }) {
   const isWord = item.type === "kelime";
   const sounds = useSoundPlayer();
   const reciter = useClipPlayer();
@@ -34,17 +35,19 @@ export default function RecordDialog({ item, text, onSent, onClose }) {
     closed.current = false;
     let cancelled = false;
     getTake(item.id).then((t) => !cancelled && setTake(t));
-    (isWord ? wordClip(item.ref) : teacherClip(item.id)).then(
-      (m) => !cancelled && setModel(m),
-      () => {},
-    );
+    if (withModel) {
+      (isWord ? wordClip(item.ref) : teacherClip(item.id)).then(
+        (m) => !cancelled && setModel(m),
+        () => {},
+      );
+    }
     return () => {
       cancelled = true;
       closed.current = true;
       session.current?.cancel();
       session.current = null;
     };
-  }, [item, isWord]);
+  }, [item, isWord, withModel]);
 
   const compare = async (mine = take) => {
     setMessage(null);
@@ -185,7 +188,13 @@ export default function RecordDialog({ item, text, onSent, onClose }) {
               <button type="button" onClick={() => (playing ? stopAll() : compare())} className={PRIMARY}>
                 {playing ? "■ Durdur" : model ? `▶ Önce ${modelName}, sonra sen` : "▶ Kaydını dinle"}
               </button>
-              {!model && <p className={NOTE}>Karşılaştıracak {modelName} sesi yok; yalnızca kendi kaydın çalınır.</p>}
+              {!model && (
+                <p className={NOTE}>
+                  {withModel
+                    ? `Karşılaştıracak ${modelName} sesi yok; yalnızca kendi kaydın çalınır.`
+                    : "Kâri sesi, kelimeyi kontrol edince açılır."}
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={send} className={OUTLINE}>
                   Hocaya gönder

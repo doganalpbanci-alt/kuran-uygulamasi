@@ -1,4 +1,5 @@
 import { POSITIONS } from "./content.js";
+import { unseenWords } from "./rules.js";
 import { isDue } from "./schedule.js";
 import { SETTINGS } from "./settings.js";
 import { isLearned, isReady } from "./thresholds.js";
@@ -125,6 +126,8 @@ export function planLesson(open, state, day, kind) {
           (it) =>
             !due.includes(it) &&
             it.type !== "kelime" &&
+            // Kural yalnızca hiç görülmemiş kelimelerle ölçülür.
+            (it.type !== "kural" || unseenWords(it, state.items[it.id]) >= SETTINGS.ruleWordsPerReview) &&
             // Araya giren soru, öğrenilmemiş anlamın 7 günlük arasını bozardı.
             (it.type !== "anlam" || isLearned(state.items[it.id])),
         )

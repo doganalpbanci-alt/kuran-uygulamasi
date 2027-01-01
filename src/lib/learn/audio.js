@@ -4,6 +4,7 @@ import { RECITERS, getReciter, verseAudioUrl } from "../recitation";
 import { wordAudio } from "../words";
 import checked from "../../data/kelime-ses.json";
 import { parseRef } from "./content.js";
+import { introExamples, refOf } from "./rules.js";
 
 /**
  * Derste çalınan sesler; yalnızca kâri kaydı. Seçili kâride kelimenin zamanı
@@ -20,7 +21,8 @@ export async function wordClip(ref) {
   const { surah, verse: number, word } = parseRef(ref);
   const verse = await findVerse(surah, number);
   if (!verse) return null;
-  const doubtful = checked.doubtful[ref] ?? [];
+  const doubtful = checked.doubtful[ref];
+  if (!doubtful) return null; // Kesimleri denetlenmemiş kelime çalınmaz.
   for (const reciter of candidates()) {
     if (doubtful.includes(reciter.id)) continue;
     const clip = wordAudio(reciter, surah, verse, word - 1);
@@ -39,10 +41,11 @@ export async function verseClip(key) {
 /** Dersin bütün ses dosyaları, önceden indirmek için. */
 export async function lessonAudioUrls(open, steps) {
   const clips = await Promise.all(
-    steps.map((s) => {
-      if (s.k === "dinle") return verseClip(s.v);
-      const ref = open.get(s.i).ref;
-      return ref ? wordClip(ref) : null;
+    steps.flatMap((s) => {
+      if (s.k === "dinle") return [verseClip(s.v)];
+      const item = open.get(s.i);
+      if (item.text) return [];
+      return (s.k === "tanit" ? introExamples(item) : [refOf(item, s)]).map(wordClip);
     }),
   );
   return [...new Set(clips.filter(Boolean).map((c) => c.url))];

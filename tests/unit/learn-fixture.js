@@ -1,5 +1,6 @@
 import data from '../../src/data/mufredat.json'
 import published from '../data/ogren-2026-12-28.json'
+import { ruleWords } from '../data/uydurma-kurallar'
 import { openCurriculum } from '../../src/lib/learn/curriculum'
 
 /** Uygulamadaki ders içeriği. */
@@ -21,15 +22,15 @@ export function packOf(words) {
   return { verses }
 }
 
-/** Örnek içeriğin adreslerine, ön koşul hecelerinin ters dizilmesiyle uydurma kelimeler koyar. */
+/** Örnek içeriğin adreslerine, ön koşul hecelerinin ters dizilmesiyle uydurma kelimeler koyar; kurallarınki uydurma-kurallar.js'tendir. */
 export function packFor(data) {
   const byId = new Map(data.items.map((it) => [it.id, it]))
+  const spelled = data.items.filter((it) => it.type === 'kelime' && it.needs.every((id) => byId.get(id).text))
   return packOf(
-    Object.fromEntries(
-      data.items
-        .filter((it) => it.type === 'kelime')
-        .map((it) => [it.ref, [...it.needs].reverse().map((id) => byId.get(id).text).join('')]),
-    ),
+    Object.fromEntries([
+      ...spelled.map((it) => [it.ref, [...it.needs].reverse().map((id) => byId.get(id).text).join('')]),
+      ...ruleWords(data.items),
+    ]),
   )
 }
 

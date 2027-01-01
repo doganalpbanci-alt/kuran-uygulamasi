@@ -103,7 +103,7 @@ Harf adları Latin harfiyle yazılmadı: açılabilen MEB/Diyanet kaynaklarında
 | 5 | 1 | **5. harf grubu: ح ذ ش ط** | Dört yeni harf; başta, ortada, sonda yazılışları ve üç harekeyle okunuşları. | Harfi ve heceyi dinle, doğru yazılışı seç. Sonra kelimeyi hecele ve oku. | 8 okuma (11:119:3, 91:12:1, 3:18:1, 4:13:5, 29:4:2, 78:38:10, 12:4:9, 25:52:2) | MEB Hazırlık 31, 34; Tecvidli 9 |
 | 6 | 1 | **6. harf grubu: ج خ ص ز** | Dört yeni harf; başta, ortada, sonda yazılışları ve üç harekeyle okunuşları. | Harfi ve heceyi dinle, doğru yazılışı seç. Sonra kelimeyi hecele ve oku. | 8 okuma (4:5:6, 87:2:2, 87:19:1, 17:15:12, 4:52:9, 7:154:6, 3:95:2, 26:193:1) | MEB Hazırlık 31, 34; Tecvidli 9 |
 | 7 | 1 | **7. harf grubu: ض ث غ ظ** | Dört yeni harf; başta, ortada, sonda yazılışları ve üç harekeyle okunuşları. | Harfi ve heceyi dinle, doğru yazılışı seç. Sonra kelimeyi hecele ve oku. | 8 okuma (6:8:9, 11:24:1, 12:22:2, 18:87:4, 10:47:7, 2:17:2, 4:93:9, 30:41:1) | MEB Hazırlık 31, 34; Tecvidli 9 |
-| 8 | 2 | **Cezim** | Harfin üstündeki küçük yuvarlak işarettir. Cezimli harfin kendi harekesi yoktur: önceki harfe bağlanarak okunur, sonuna sesli harf eklenmez. | Kelimeyi oku: cezimli harfi önceki harfe bağladın mı, arkasına ses ekledin mi? | 20 örnek (106:4:6, 109:1:1, 109:6:1, 107:5:2…) + 6 okuma | MEB Hazırlık 46; Tecvidli 13 |
+| 8 | 2 | **Cezim** | Harfin üstündeki küçük yuvarlak işarettir. Cezimli harfin kendi harekesi yoktur: önceki harfe bağlanarak okunur, sonuna sesli harf eklenmez. | Kelimeyi oku: cezimli harfi önceki harfe bağladın mı, arkasına ses ekledin mi? | 20 örnek (106:4:6, 109:1:1, 109:6:1, 2:6:7…) + 6 okuma | MEB Hazırlık 46; Tecvidli 13 |
 | 9 | 2 | **Ra harfinin kalın ve ince okunuşu** | Ra üstün ve ötreyle kalın, esreyle ince okunur. Ra cezimliyse önceki harfe bakılır: üstün ya da ötreyse kalın, esreyse ince okunur. Birkaç kelimede iki okuyuş da olur. | Bu kelimedeki ra kalın mı, ince mi? Neden? | 20 örnek (4:156:4, 6:14:15, 2:121:11, 105:3:1…) + 6 okuma | Tecvidli 29; MEB Hazırlık 35 |
 | 10 | 2 | **Yuvarlak te** | Kelime sonunda te harfi yuvarlak da yazılır; buna yuvarlak te ya da kapalı ta denir. Kelimede durulursa he gibi ve cezimli okunur. | Kelimenin sonundaki harf hangisi? Kelimeyi geçerek oku. | 20 örnek (106:2:2, 2:211:11, 3:107:6, 11:119:8…) + 6 okuma | MEB Hazırlık 49; Tecvidli 31 |
 | 11 | 2 | **Hemzenin yazılışları** ⚑ | Harekeli elife hemze denir. Yerine göre uzun (elif gibi) ya da kısa yazılır. Kısa hemze vavın, noktasız bir dişin ya da iki harf arasındaki çizginin üstünde de yazılır. Elif cezimliyse uzatmaz: her cezimli harf gibi önceki harfe bağlanır. | Hemzeyi bul ve kelimeyi oku. | 20 örnek (3:91:11, 10:40:3, 6:63:11, 6:90:9…) + 6 okuma | MEB 5 125; MEB Hazırlık 65, 90, 92; Tecvidli 9, 13, 23 |
@@ -229,18 +229,20 @@ Kaynakta anlatımı bulunmayan ya da tek kaynağa dayanan yerler. Hepsi kontrol 
 - Kelime, ayet içinde okunduğu için komşusuna göre değişebilir. Sonu değişen kelimeler (ihfâ, idğam, kısalan uzatma, ayet
   sonunda durma) ilgili kuraldan önce örnek seçilmedi.
 - Cezimli ق ط ب ج د kâri kaydında hafif sıçrayarak duyulur (kalkale, Tecvidli s. 39). Öğretimi 10. oturumdadır; cezim
-  dersinden başlayarak örneklerde geçer, 06'da "kâriyi taklit et" notu konmalıdır.
+  dersinden başlayarak örneklerde geçer; o kelimelerde "bu sesi kâriden dinleyip aynısını yap" notu çıkar.
 
-### Kelime kesimlerinin denetimi (1. basamak)
-`node scripts/check-word-audio.mjs --yaz`, 56 kelimenin 12 kârideki 670 kesimini iki ölçütle denetler:
+### Kelime kesimlerinin denetimi (1. ve 2. basamak)
+`node scripts/check-word-audio.mjs --yaz`, 446 kelimenin 12 kârideki kesimlerini iki ölçütle denetler:
 - **Kayma:** Aynı ayetin kârileri tınıya göre hizalanır; sınır, öbür kârilerin gösterdiği yerden 150 ms'den uzaksa
-  şüphelidir. Kesimlerin ortanca kayması 20 ms, %90'ı en çok 130 ms. Zamanlar bilerek 250 ms kaydırılınca 670 kesimin
-  tamamı yakalandı.
+  şüphelidir. Kesimlerin ortanca kayması 20 ms, %90'ı en çok 140 ms. 1. basamakta zamanlar bilerek 250 ms kaydırılınca
+  670 kesimin tamamı yakalandı.
 - **Enerji:** Sınırda ses, kelimenin en yüksek düzeyinin en az 6 dB altına inmiyorsa komşu kelimenin sesi duyulabilir.
 
-Sonuç: 269 kesim şüpheli (kayma 94, baş 77, son 152; bir kesim birden çok nedene girebilir). Liste `src/data/kelime-ses.json`'dadır; ders bu
-kesimleri çalmaz, güvenilir kesimi olan ilk kâriye geçer. Her kelimenin en az bir güvenilir kesimi var; en azı 80:42:2 ve
-80:1:1 (birer kâri). Denetim makineyledir, kulakla dinlenmedi.
+İlk çalıştırmada 5338 kesimin 2133'ü şüpheli çıktı (kayma 854, baş 791, son 877; bir kesim birden çok nedene girebilir).
+2. basamakta hiç güvenilir kesimi olmayan 7 kelime, aynı kuralın başka kelimeleriyle değiştirildi (107:5:2 → 2:6:7, 2:201:13 → 11:25:2,
+2:152:4 → 2:202:7, 7:52:6 → 36:79:9, 7:65:2 → 19:50:8, 2:13:6 → 10:97:4, 7:129:12 → 19:70:6). Liste `src/data/kelime-ses.json`'dadır; ders
+şüpheli kesimi ve listede olmayan kelimeyi çalmaz, güvenilir kesimi olan ilk kâriye geçer. Her kelimenin en az bir güvenilir kesimi
+var. Denetim makineyledir, kulakla dinlenmedi.
 
 ## Günlük yeni kelime sınırı
 **Günde en çok 4 yeni okuma kelimesi** (`SETTINGS.newWordsPerDay`). Karar öncesi, motorun kendisiyle, bu müfredatla benzetim:
