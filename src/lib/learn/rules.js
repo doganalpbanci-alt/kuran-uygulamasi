@@ -90,18 +90,18 @@ export function spanOf(item, ref, pack) {
 /** Bölümün yazı boyu sırası (0 en büyük): telefonda tek satıra sığsın diye harf sayısına göre küçülür. */
 export function spanSize({ from, to, text }, big = true) {
   const letters = text.replace(/\P{L}/gu, "").length;
-  const step = from === to ? (letters > 10 ? 1 : 0) : letters > 20 ? 4 : letters > 14 ? 3 : letters > 10 ? 2 : 1;
+  const step = from === to ? (letters > 10 ? 1 : 0) : letters > 20 ? 4 : letters > 14 ? 3 : letters > 9 ? 2 : 1;
   return step + (big ? 0 : 2);
 }
 
 /**
- * Renk yazının içinden geçirilirken kutunun dışında kalan işaret görünmez olurdu: yukarıdaki durak işareti ile
+ * Renk yazının içinden geçirilirken kutunun dışında kalan işaret görünmez olurdu: yukarıdaki ve yana taşan durak işareti ile
  * satırın çok altındaki küçük nun için bırakılan boşluk (em).
  */
-export const paintRoom = (text) => ({
-  top: [...text].some((c) => PAUSES.includes(c)) ? 0.55 : 0.3,
-  bottom: text.includes(PASS) ? 0.95 : 0.35,
-});
+export function paintRoom(text) {
+  const pause = [...text].filter((c) => PAUSES.includes(c)).length; // İki işaret üst üste durabilir.
+  return { top: [0.3, 0.55][pause] ?? 1, bottom: text.includes(PASS) ? 0.95 : 0.35, side: pause ? 0.45 : 0.25 };
+}
 
 /** Tek kelimenin kendisi: ses kaydı ve hocaya gönderilenler bu kimlikle tutulur. */
 export const wordItem = (ref) => ({ id: `kelime-${ref.replaceAll(":", "-")}`, type: "kelime", ref });

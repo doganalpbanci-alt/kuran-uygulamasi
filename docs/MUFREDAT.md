@@ -103,35 +103,48 @@ Harf adları Latin harfiyle yazılmadı: açılabilen MEB/Diyanet kaynaklarında
 | 5 | 1 | **5. harf grubu: ح ذ ش ط** | Dört yeni harf; başta, ortada, sonda yazılışları ve üç harekeyle okunuşları. | Harfi ve heceyi dinle, doğru yazılışı seç. Sonra kelimeyi hecele ve oku. | 8 okuma (11:119:3, 91:12:1, 3:18:1, 4:13:5, 29:4:2, 78:38:10, 12:4:9, 25:52:2) | MEB Hazırlık 31, 34; Tecvidli 9 |
 | 6 | 1 | **6. harf grubu: ج خ ص ز** | Dört yeni harf; başta, ortada, sonda yazılışları ve üç harekeyle okunuşları. | Harfi ve heceyi dinle, doğru yazılışı seç. Sonra kelimeyi hecele ve oku. | 8 okuma (4:5:6, 87:2:2, 87:19:1, 17:15:12, 4:52:9, 7:154:6, 3:95:2, 26:193:1) | MEB Hazırlık 31, 34; Tecvidli 9 |
 | 7 | 1 | **7. harf grubu: ض ث غ ظ** | Dört yeni harf; başta, ortada, sonda yazılışları ve üç harekeyle okunuşları. | Harfi ve heceyi dinle, doğru yazılışı seç. Sonra kelimeyi hecele ve oku. | 8 okuma (6:8:9, 11:24:1, 12:22:2, 18:87:4, 10:47:7, 2:17:2, 4:93:9, 30:41:1) | MEB Hazırlık 31, 34; Tecvidli 9 |
-| 8 | 2 | **Cezim** | Harfin üstündeki küçük yuvarlak işarettir. Cezimli harfin kendi harekesi yoktur: önceki harfe bağlanarak okunur, sonuna sesli harf eklenmez. | Kelimeyi oku: cezimli harfi önceki harfe bağladın mı, arkasına ses ekledin mi? | 20 örnek (106:4:6, 109:1:1, 109:6:1, 2:6:7…) + 6 okuma | MEB Hazırlık 46; Tecvidli 13 |
-| 9 | 2 | **Ra harfinin kalın ve ince okunuşu** | Ra üstün ve ötreyle kalın, esreyle ince okunur. Ra cezimliyse önceki harfe bakılır: üstün ya da ötreyse kalın, esreyse ince okunur. Birkaç kelimede iki okuyuş da olur. | Bu kelimedeki ra kalın mı, ince mi? Neden? | 20 örnek (4:156:4, 6:14:15, 2:121:11, 105:3:1…) + 6 okuma | Tecvidli 29; MEB Hazırlık 35 |
-| 10 | 2 | **Yuvarlak te** | Kelime sonunda te harfi yuvarlak da yazılır; buna yuvarlak te ya da kapalı ta denir. Kelimede durulursa he gibi ve cezimli okunur. | Kelimenin sonundaki harf hangisi? Kelimeyi geçerek oku. | 20 örnek (106:2:2, 2:211:11, 3:107:6, 11:119:8…) + 6 okuma | MEB Hazırlık 49; Tecvidli 31 |
-| 11 | 2 | **Hemzenin yazılışları** ⚑ | Harekeli elife hemze denir. Yerine göre uzun (elif gibi) ya da kısa yazılır. Kısa hemze vavın, noktasız bir dişin ya da iki harf arasındaki çizginin üstünde de yazılır. Elif cezimliyse uzatmaz: her cezimli harf gibi önceki harfe bağlanır. | Hemzeyi bul ve kelimeyi oku. | 20 örnek (3:91:11, 10:40:3, 6:63:11, 6:90:9…) + 6 okuma | MEB 5 125; MEB Hazırlık 65, 90, 92; Tecvidli 9, 13, 23 |
-| 12 | 2 | **Uzatan elif** | Harekesiz ve cezimsiz elif, kendinden önceki üstünlü harfi bir elif miktarı uzatır. Bu, bir parmağı kaldırma süresi kadardır. İnce harf "e-a" arası, kalın harf "a" sesiyle uzar. | Hangi harf uzuyor? Kelimeyi uzatarak oku. | 20 örnek (109:2:3, 110:3:6, 110:1:1, 83:13:5…) + 6 okuma | MEB Hazırlık 51, 52; Tecvidli 19 |
-| 13 | 2 | **Lâm-elif** | Lâm ile elif yan yana gelince birleşik yazılır. Bu ayrı bir harf değildir, iki harfin birleşmesidir. | Bu şekilde hangi iki harf var? Kelimeyi oku. | 20 örnek (107:3:1, 88:17:1, 83:4:1, 107:5:4…) + 6 okuma | MEB Elif Ba 10; Tecvidli 6 |
-| 14 | 2 | **Uzatan vav** | Harekesiz vav, kendinden önceki ötreli harfi bir elif miktarı uzatır. İnce harf "u-ü" arası, kalın harf "u" sesiyle uzar. | Hangi harf uzuyor? Kelimeyi uzatarak oku. | 20 örnek (2:23:16, 113:1:2, 82:12:1, 89:24:1…) + 6 okuma | MEB Hazırlık 51, 53; Tecvidli 19 |
-| 15 | 2 | **Uzatan ye ve çeker** | Harekesiz ye, kendinden önceki esreli harfi bir elif miktarı uzatır. Uzatan yeden önce genellikle esre yerine çeker yazılır. Çeker, harfin altındaki dik çizgidir; o da harfi bir elif miktarı uzatır. | Çekeri bul. Hangi harf uzuyor? Kelimeyi oku. | 20 örnek (105:2:4, 78:24:3, 110:2:5, 85:11:8…) + 6 okuma | MEB Hazırlık 54, 56; MEB 5 90 |
-| 16 | 2 | **Şedde** | Şeddeli harf iki kez okunur: ilki cezimli gibi önceki harfe bağlanır, ikincisi kendi harekesiyle okunur. Önceki harfin harekesi uzatılmaz. | Şeddeli harfi iki kez duyurarak oku. | 20 örnek (108:3:1, 1:2:3, 78:5:1, 110:3:3…) + 6 okuma | MEB Hazırlık 47; Tecvidli 16 |
-| 17 | 2 | **Tenvin: iki üstün** | Tenvin, harekenin sonuna "n" sesi ekler; bu ses yazıda harf olarak görünmez. İki üstün ince harfe "en", kalın harfe "an" sesi verir. Yuvarlak te ve hemze dışında elif desteğiyle yazılır. | Kelimenin sonundaki sesi söyle ve kelimeyi geçerek oku. | 20 örnek (105:3:3, 7:64:13, 18:20:12, 4:93:15…) + 6 okuma | MEB Hazırlık 48, 49; Tecvidli 24 |
-| 18 | 2 | **Tenvin: iki esre** | Esreli okuyuşun sonuna "n" sesi ekler. İnce harfe "in" sesi verir; kalın harfte "ın-in" arası bir ses duyulur. | Kelimenin sonundaki sesi söyle ve kelimeyi geçerek oku. | 20 örnek (78:29:2, 80:40:2, 21:106:5, 32:13:5…) + 6 okuma | MEB Hazırlık 48, 50; Tecvidli 24 |
-| 19 | 2 | **Tenvin: iki ötre** | Ötreli okuyuşun sonuna "n" sesi ekler. İnce harfe "un-ün" arası, kalın harfe "un" sesi verir. | Kelimenin sonundaki sesi söyle ve kelimeyi geçerek oku. | 20 örnek (2:225:13, 4:26:13, 12:39:5, 2:7:11…) + 6 okuma | MEB Hazırlık 48, 51; Tecvidli 24 |
-| 20 | 2 | **Âsar** | Harfin üstündeki küçük dik çizgidir. Harfi bir elif miktarı uzatır; arkasında uzatma harfi olması gerekmez. | Âsarı bul. Hangi harf uzuyor? Kelimeyi oku. | 20 örnek (78:39:1, 87:18:2, 2:73:4, 32:13:7…) + 6 okuma | MEB Hazırlık 56; Tecvidli 23 |
-| 21 | 2 | **Vav ve ye şeklinde yazılan elif** | Uzatan elif bazı kelimelerde vav ya da noktasız ye şeklinde yazılır. Yazı vav ya da yedir, okunuş elif gibi uzatmadır. | Burada vav ya da ye kendi sesiyle mi okunuyor, uzatıyor mu? Kelimeyi oku. | 20 örnek (107:3:3, 9:103:11, 78:39:7, 53:20:1…) + 6 okuma | MEB Hazırlık 55; MEB Elif Ba 29 |
-| 22 | 2 | **Med işareti** ⚑ | Harfin üstündeki yatay işarettir. Bu harf genellikle bir eliften daha uzun okunur. Uzunluğu med çeşidine ve okuma hızına göre değişir; ölçüyü kâriden dinleyerek al. | İşareti bul. Kelimeyi, kârinin uzattığı kadar uzatarak oku. | 20 örnek (109:3:4, 109:2:1, 110:1:2, 108:1:1…) + 6 okuma | Tecvidli 23; Öğreniyorum 18; MEB Hazırlık 68 |
-| 23 | 3 | **Okunmayan elif: başta** | Harekesiz elif bazı yerlerde yazılır ama okunmaz. Elif lâm takısının elifi, önüne bir harf gelince okunmaz. Örneklerdeki kelimelerin başında da böyledir: ses doğrudan sonraki harfe bağlanır. | Hangi elif okunmuyor? Kelimeyi, önündeki sesle bağlayarak oku. | 20 örnek (90:19:1, 107:1:2, 19:16:1, 96:1:2…) + 6 okuma | MEB Hazırlık 60, 61 |
-| 24 | 3 | **Elif lâm takısı: lâm okunur** | Kelimenin başındaki elif lâm takısından sonra kamerî harflerden biri gelirse lâm cezimli okunur. Kamerî harfler on dörttür. | Takının lâmı okunuyor mu? Nereden anladın? | 20 örnek (78:37:3, 1:2:1, 103:3:7, 85:2:1…) + 6 okuma | MEB Hazırlık 59; MEB Elif Ba 31; Tecvidli 38 |
-| 25 | 3 | **Elif lâm takısı: lâm okunmaz** ⚑ | Takıdan sonra şemsî harflerden biri gelirse lâm yazılır ama okunmaz; sonraki harf şeddeli okunur. | Takının lâmı okunuyor mu? Nereden anladın? | 20 örnek (91:3:1, 110:2:2, 1:3:1, 90:17:7…) + 6 okuma | MEB Hazırlık 59; MEB Elif Ba 31; Tecvidli 37 |
-| 26 | 3 | **Allah lafzı** | Allah lafzındaki şeddeli lâm, önceki harf üstünlü ya da ötreliyse kalın, esreliyse ince okunur. | Lâm burada kalın mı, ince mi? Neden? | 14 örnek (1:2:2, 112:2:1, 85:8:7, 12:73:2…) + 4 okuma | Tecvidli 28; MEB Hazırlık 35 |
-| 27 | 3 | **Zamir** | Kelimenin sonuna eklenen he harfidir. Önceki harf harekeliyse bir elif miktarı uzatılır; önceki harf cezimli ya da uzatma harfiyse uzatılmaz. He kelimenin kendi harfiyse zamir değildir. | Zamir uzatılır mı? Önceki harfe bakarak söyle. | 20 örnek (112:4:3, 110:3:5, 78:15:2, 111:2:3…) + 6 okuma | MEB Hazırlık 59; Tecvidli 27 |
-| 28 | 3 | **Okunmayan elif: sonda** | Bazı kelimelerin sonunda, vavdan sonra bir elif yazılır. Bu elifin okunuşa etkisi yoktur. | Sondaki elif okunuyor mu? Kelimeyi oku. | 20 örnek (78:27:2, 83:29:7, 79:12:1, 84:22:3…) + 6 okuma | MEB Hazırlık 60, 61; MEB Elif Ba 33 |
-| 29 | 3 | **Med ve kasr kelimeleri** | Bazı kelimelerde harfin altında küçük "med" ya da "kasr" yazısı bulunur. Med, o harfin uzatılacağını; kasr, uzatılmayacağını gösterir. Uygulamada med içi dolu, kasr içi boş halkayla görünür. | Altında işaret olan harf uzar mı, uzamaz mı? | 20 örnek (3:23:5, 109:4:2, 84:7:3, 80:42:1…) + 6 okuma | MEB Hazırlık 60; Tecvidli 23 |
-| 30 | 3 | **Tenvinden sonra geçiş** | Tenvinli kelimeden sonra cezimli ya da şeddeli harf gelirse tenvin tek harekeye iner, araya esreli bir nun eklenerek geçilir. Bu nun satırın altında küçük yazılır. | Küçük nunu bul ve iki kelimeyi bağlayarak oku. | 11 örnek (15:61:4, 7:8:2, 19:61:2, 7:177:2…) + 4 okuma | Tecvidli 30 |
-| 31 | 3 | **Kelimede durmak** ⚑ | Durulan kelimenin son harekesi, iki esresi ya da iki ötresi cezme döner. İki üstün tek üstüne döner. Yuvarlak te, cezimli he olur. Son harf harekeli vav ya da ye ise harekesi okunmadan durulur. Kelime uzatma harfiyle bitiyorsa yazıldığı gibi durulur. | Bu kelimede dur: son harf nasıl okunur? | 20 örnek (2:23:20, 4:82:13, 112:4:5, 69:14:6…) + 6 okuma | Tecvidli 31 |
-| 32 | 3 | **Durak işaretleri: durmanın öne çıktığı yerler** ⚑ | Mim: mutlaka durulur, geçilirse anlam bozulabilir. Tı, cim ve kıf: durmak da geçmek de caizdir, durmak daha iyidir. Ayn: geçmek caizdir, durmak daha iyidir. | İşareti oku: durmak mı daha iyi, geçmek mi? | 20 örnek (16:41:15, 85:9:5, 16:115:12, 20:21:4…) + 6 okuma | Tecvidli 40 |
-| 33 | 3 | **Durak işaretleri: geçmenin öne çıktığı yerler** ⚑ | Ze, sad ve kaf: durmak caizdir, geçmek daha iyidir. Lâm-elif: ayet sonu dışında durulmaz; nefes yetmeyip durulursa önceki uygun kelimeden yeniden başlanır. | İşareti oku: durmak mı daha iyi, geçmek mi? | 20 örnek (38:4:5, 2:223:3, 21:3:6, 1:7:4…) + 6 okuma | Tecvidli 40 |
+| 8 | 2 | **Cezim** | Harfin üstündeki küçük yuvarlak işarettir. Cezimli harfin kendi harekesi yoktur: önceki harfe bağlanarak okunur, sonuna sesli harf eklenmez. | Kelimeyi oku: cezimli harfi önceki harfe bağladın mı, arkasına ses ekledin mi? | 40 örnek (106:4:6, 109:1:1, 109:6:1, 2:6:7…) + 6 okuma | MEB Hazırlık 46; Tecvidli 13 |
+| 9 | 2 | **Ra harfinin kalın ve ince okunuşu** | Ra üstün ve ötreyle kalın, esreyle ince okunur. Ra cezimliyse önceki harfe bakılır: üstün ya da ötreyse kalın, esreyse ince okunur. Birkaç kelimede iki okuyuş da olur. | Bu kelimedeki ra kalın mı, ince mi? Neden? | 40 örnek (4:156:4, 6:14:15, 2:121:11, 105:3:1…) + 6 okuma | Tecvidli 29; MEB Hazırlık 35 |
+| 10 | 2 | **Yuvarlak te** | Kelime sonunda te harfi yuvarlak da yazılır; buna yuvarlak te ya da kapalı ta denir. Kelimede durulursa he gibi ve cezimli okunur. | Kelimenin sonundaki harf hangisi? Kelimeyi geçerek oku. | 32 örnek (106:2:2, 2:211:11, 3:107:6, 11:119:8…) + 6 okuma | MEB Hazırlık 49; Tecvidli 31 |
+| 11 | 2 | **Hemzenin yazılışları** ⚑ | Harekeli elife hemze denir. Yerine göre uzun (elif gibi) ya da kısa yazılır. Kısa hemze vavın, noktasız bir dişin ya da iki harf arasındaki çizginin üstünde de yazılır. Elif cezimliyse uzatmaz: her cezimli harf gibi önceki harfe bağlanır. | Hemzeyi bul ve kelimeyi oku. | 40 örnek (3:91:11, 10:40:3, 6:63:11, 6:90:9…) + 6 okuma | MEB 5 125; MEB Hazırlık 65, 90, 92; Tecvidli 9, 13, 23 |
+| 12 | 2 | **Uzatan elif** | Harekesiz ve cezimsiz elif, kendinden önceki üstünlü harfi bir elif miktarı uzatır. Bu, bir parmağı kaldırma süresi kadardır. İnce harf "e-a" arası, kalın harf "a" sesiyle uzar. | Hangi harf uzuyor? Kelimeyi uzatarak oku. | 40 örnek (109:2:3, 110:3:6, 110:1:1, 83:13:5…) + 6 okuma | MEB Hazırlık 51, 52; Tecvidli 19 |
+| 13 | 2 | **Lâm-elif** | Lâm ile elif yan yana gelince birleşik yazılır. Bu ayrı bir harf değildir, iki harfin birleşmesidir. | Bu şekilde hangi iki harf var? Kelimeyi oku. | 40 örnek (107:3:1, 88:17:1, 83:4:1, 107:5:4…) + 6 okuma | MEB Elif Ba 10; Tecvidli 6 |
+| 14 | 2 | **Uzatan vav** | Harekesiz vav, kendinden önceki ötreli harfi bir elif miktarı uzatır. İnce harf "u-ü" arası, kalın harf "u" sesiyle uzar. | Hangi harf uzuyor? Kelimeyi uzatarak oku. | 40 örnek (2:23:16, 113:1:2, 82:12:1, 89:24:1…) + 6 okuma | MEB Hazırlık 51, 53; Tecvidli 19 |
+| 15 | 2 | **Uzatan ye ve çeker** | Harekesiz ye, kendinden önceki esreli harfi bir elif miktarı uzatır. Uzatan yeden önce genellikle esre yerine çeker yazılır. Çeker, harfin altındaki dik çizgidir; o da harfi bir elif miktarı uzatır. | Çekeri bul. Hangi harf uzuyor? Kelimeyi oku. | 40 örnek (105:2:4, 78:24:3, 110:2:5, 85:11:8…) + 6 okuma | MEB Hazırlık 54, 56; MEB 5 90 |
+| 16 | 2 | **Şedde** | Şeddeli harf iki kez okunur: ilki cezimli gibi önceki harfe bağlanır, ikincisi kendi harekesiyle okunur. Önceki harfin harekesi uzatılmaz. | Şeddeli harfi iki kez duyurarak oku. | 40 örnek (108:3:1, 1:2:3, 78:5:1, 110:3:3…) + 6 okuma | MEB Hazırlık 47; Tecvidli 16 |
+| 17 | 2 | **Tenvin: iki üstün** | Tenvin, harekenin sonuna "n" sesi ekler; bu ses yazıda harf olarak görünmez. İki üstün ince harfe "en", kalın harfe "an" sesi verir. Yuvarlak te ve hemze dışında elif desteğiyle yazılır. | Kelimenin sonundaki sesi söyle ve kelimeyi geçerek oku. | 40 örnek (105:3:3, 7:64:13, 18:20:12, 4:93:15…) + 6 okuma | MEB Hazırlık 48, 49; Tecvidli 24 |
+| 18 | 2 | **Tenvin: iki esre** | Esreli okuyuşun sonuna "n" sesi ekler. İnce harfe "in" sesi verir; kalın harfte "ın-in" arası bir ses duyulur. | Kelimenin sonundaki sesi söyle ve kelimeyi geçerek oku. | 40 örnek (78:29:2, 80:40:2, 21:106:5, 32:13:5…) + 6 okuma | MEB Hazırlık 48, 50; Tecvidli 24 |
+| 19 | 2 | **Tenvin: iki ötre** | Ötreli okuyuşun sonuna "n" sesi ekler. İnce harfe "un-ün" arası, kalın harfe "un" sesi verir. | Kelimenin sonundaki sesi söyle ve kelimeyi geçerek oku. | 40 örnek (2:225:13, 4:26:13, 12:39:5, 2:7:11…) + 6 okuma | MEB Hazırlık 48, 51; Tecvidli 24 |
+| 20 | 2 | **Âsar** | Harfin üstündeki küçük dik çizgidir. Harfi bir elif miktarı uzatır; arkasında uzatma harfi olması gerekmez. | Âsarı bul. Hangi harf uzuyor? Kelimeyi oku. | 40 örnek (78:39:1, 87:18:2, 2:73:4, 32:13:7…) + 6 okuma | MEB Hazırlık 56; Tecvidli 23 |
+| 21 | 2 | **Vav ve ye şeklinde yazılan elif** | Uzatan elif bazı kelimelerde vav ya da noktasız ye şeklinde yazılır. Yazı vav ya da yedir, okunuş elif gibi uzatmadır. | Burada vav ya da ye kendi sesiyle mi okunuyor, uzatıyor mu? Kelimeyi oku. | 40 örnek (107:3:3, 9:103:11, 78:39:7, 53:20:1…) + 6 okuma | MEB Hazırlık 55; MEB Elif Ba 29 |
+| 22 | 2 | **Med işareti** ⚑ | Harfin üstündeki yatay işarettir. Bu harf genellikle bir eliften daha uzun okunur. Uzunluğu med çeşidine ve okuma hızına göre değişir; ölçüyü kâriden dinleyerek al. | İşareti bul. Kelimeyi, kârinin uzattığı kadar uzatarak oku. | 40 örnek (109:3:4, 109:2:1, 110:1:2, 108:1:1…) + 6 okuma | Tecvidli 23; Öğreniyorum 18; MEB Hazırlık 68 |
+| 23 | 3 | **Okunmayan elif: başta** | Harekesiz elif bazı yerlerde yazılır ama okunmaz. Elif lâm takısının elifi, önüne bir harf gelince okunmaz. Örneklerdeki kelimelerin başında da böyledir: ses doğrudan sonraki harfe bağlanır. | Hangi elif okunmuyor? Kelimeyi, önündeki sesle bağlayarak oku. | 40 örnek (90:19:1, 107:1:2, 19:16:1, 96:1:2…) + 6 okuma | MEB Hazırlık 60, 61 |
+| 24 | 3 | **Elif lâm takısı: lâm okunur** | Kelimenin başındaki elif lâm takısından sonra kamerî harflerden biri gelirse lâm cezimli okunur. Kamerî harfler on dörttür. | Takının lâmı okunuyor mu? Nereden anladın? | 40 örnek (78:37:3, 1:2:1, 103:3:7, 85:2:1…) + 6 okuma | MEB Hazırlık 59; MEB Elif Ba 31; Tecvidli 38 |
+| 25 | 3 | **Elif lâm takısı: lâm okunmaz** ⚑ | Takıdan sonra şemsî harflerden biri gelirse lâm yazılır ama okunmaz; sonraki harf şeddeli okunur. | Takının lâmı okunuyor mu? Nereden anladın? | 40 örnek + 14 karışık (91:3:1, 110:2:2, 1:3:1, 90:17:7…) + 6 okuma | MEB Hazırlık 59; MEB Elif Ba 31; Tecvidli 37 |
+| 26 | 3 | **Allah lafzı** | Allah lafzındaki şeddeli lâm, önceki harf üstünlü ya da ötreliyse kalın, esreliyse ince okunur. | Lâm burada kalın mı, ince mi? Neden? | 40 örnek (1:2:2, 112:2:1, 85:8:7, 12:73:2…) + 4 okuma | Tecvidli 28; MEB Hazırlık 35 |
+| 27 | 3 | **Zamir** | Kelimenin sonuna eklenen he harfidir. Önceki harf harekeliyse bir elif miktarı uzatılır; önceki harf cezimli ya da uzatma harfiyse uzatılmaz. He kelimenin kendi harfiyse zamir değildir. | Zamir uzatılır mı? Önceki harfe bakarak söyle. | 40 örnek (112:4:3, 110:3:5, 78:15:2, 111:2:3…) + 6 okuma | MEB Hazırlık 59; Tecvidli 27 |
+| 28 | 3 | **Okunmayan elif: sonda** | Bazı kelimelerin sonunda, vavdan sonra bir elif yazılır. Bu elifin okunuşa etkisi yoktur. | Sondaki elif okunuyor mu? Kelimeyi oku. | 40 örnek (78:27:2, 83:29:7, 79:12:1, 84:22:3…) + 6 okuma | MEB Hazırlık 60, 61; MEB Elif Ba 33 |
+| 29 | 3 | **Med ve kasr kelimeleri** | Bazı kelimelerde harfin altında küçük "med" ya da "kasr" yazısı bulunur. Med, o harfin uzatılacağını; kasr, uzatılmayacağını gösterir. Uygulamada med içi dolu, kasr içi boş halkayla görünür. | Altında işaret olan harf uzar mı, uzamaz mı? | 40 örnek (3:23:5, 109:4:2, 84:7:3, 80:42:1…) + 6 okuma | MEB Hazırlık 60; Tecvidli 23 |
+| 30 | 3 | **Tenvinden sonra geçiş** | Tenvinli kelimeden sonra cezimli ya da şeddeli harf gelirse tenvin tek harekeye iner, araya esreli bir nun eklenerek geçilir. Bu nun satırın altında küçük yazılır. | Küçük nunu bul ve iki kelimeyi bağlayarak oku. | 15 örnek (15:61:4, 7:8:2, 19:61:2, 7:177:2…) + 4 okuma | Tecvidli 30 |
+| 31 | 3 | **Kelimede durmak** ⚑ | Durulan kelimenin son harekesi, iki esresi ya da iki ötresi cezme döner. İki üstün tek üstüne döner. Yuvarlak te, cezimli he olur. Son harf harekeli vav ya da ye ise harekesi okunmadan durulur. Kelime uzatma harfiyle bitiyorsa yazıldığı gibi durulur. | Bu kelimede dur: son harf nasıl okunur? | 40 örnek (2:23:20, 4:82:13, 112:4:5, 69:14:6…) + 6 okuma | Tecvidli 31 |
+| 32 | 3 | **Durak işaretleri: durmanın öne çıktığı yerler** ⚑ | Mim: mutlaka durulur, geçilirse anlam bozulabilir. Tı, cim ve kıf: durmak da geçmek de caizdir, durmak daha iyidir. Ayn: geçmek caizdir, durmak daha iyidir. | İşareti oku: durmak mı daha iyi, geçmek mi? | 40 örnek (16:41:15, 85:9:5, 16:115:12, 20:21:4…) + 6 okuma | Tecvidli 40 |
+| 33 | 3 | **Durak işaretleri: geçmenin öne çıktığı yerler** ⚑ | Ze, sad ve kaf: durmak caizdir, geçmek daha iyidir. Lâm-elif: ayet sonu dışında durulmaz; nefes yetmeyip durulursa önceki uygun kelimeden yeniden başlanır. | İşareti oku: durmak mı daha iyi, geçmek mi? | 40 örnek + 14 karışık (38:4:5, 2:223:3, 21:3:6, 1:7:4…) + 6 okuma | Tecvidli 40 |
 | 34 | 3 | **Durak işaretleri: karşılıklı üç nokta** | Üç nokta art arda iki yerde bulunur. Birinde durulur, öbüründe durulmaz. | İlk üç noktada durduysan ikincide ne yaparsın? | 15 örnek (84:15:1, 97:5:1, 2:2:5, 2:2:4…) + 4 okuma | Tecvidli 40 |
 | 35 | 3 | **Hurûf-ı mukattaa** | Yirmi dokuz surenin başında, kelime oluşturmayan harfler bulunur. Harekesiz yazılır ve harflerin adlarıyla tek tek okunur. | Harfleri adlarıyla, kârinin uzattığı gibi oku. | 12 örnek (40:1:1, 10:1:1, 29:1:1, 26:1:1…) + 4 okuma | MEB Hazırlık 61, 62; Tecvidli 30 |
 <!-- /dersler -->
+
+### Örnek sayıları
+Kural başına hedef 40 örnektir (06'da 20). Hedefe ulaşılamayan kurallarda Kur'an'da bu derse uyan, adı geçen ölçütleri (yalnızca
+öğretilenle okunma, en çok 60 saniyelik ayet, en az 3 kâride zaman, güvenilir kesim) sağlayan başka farklı kelime yoktur:
+
+| Kural | Örnek | Neden |
+|---|---|---|
+| Yuvarlak te (10) | 32 | Ders erkendir; az işaretle okunan başka kelime kalmadı |
+| Tenvinden sonra geçiş (30) | 15 | Metinde küçük nun 34 yerde; kalanı başka bilgi ister ya da uzun ayettedir |
+| Karşılıklı üç nokta (34) | 15 | Kalanlar ayet sonunda ya da 60 saniyeden uzun ayettedir |
+| Hurûf-ı mukattaa (35) | 12 | Birbirinden farklı 14 yazılış var; 2'si okumada |
+
+Ders 25 ve 33'e, yanıt okumadan bilinmesin diye önceki dersin 14'er yeni kelimesi karıştırıldı (`docs/OGRENME-MOTORU.md` → Kural dersleri).
 
 ### İstenen konular hangi derste
 | Konu | Ders |
@@ -243,6 +256,35 @@ Kaynakta anlatımı bulunmayan ya da tek kaynağa dayanan yerler. Hepsi kontrol 
 2:152:4 → 2:202:7, 7:52:6 → 36:79:9, 7:65:2 → 19:50:8, 2:13:6 → 10:97:4, 7:129:12 → 19:70:6). Liste `src/data/kelime-ses.json`'dadır; ders
 şüpheli kesimi ve listede olmayan kelimeyi çalmaz, güvenilir kesimi olan ilk kâriye geçer. Her kelimenin en az bir güvenilir kesimi
 var. Denetim makineyledir, kulakla dinlenmedi.
+
+### 3. basamak, yeni örnekler ve 11 sure (07)
+Aynı ölçütlerle 1264 aday kelime ve bölüm (15126 kesim, 6017'si şüpheli), ardından 11 surenin 230 kelimesi ve birleşme yerleri
+denetlendi. Yenilikler: ayet başına bir kez hizalanır; iki kelimelik bölümde kâri arada durmuşsa (250 ms sessizlik) kesim şüphelidir;
+ayetin son kelimesinde ve ardından durulan kelimede bitiş kayması sayılmaz (sessizliğin neresine konsa doğrudur; erken kesilirse
+enerji ölçütü yakalar). Gücü: 11 surede zamanlar bilerek 200 ms kaydırılınca 2745 kesimin 2708'i (%98,7) yakalandı.
+1. ve 2. basamağın yayımlanmış sonuçları yinelenmedi.
+
+**Güvenilir kesimi olmayan**, ayetin tamamı çalan yerler: 96:1:2, 2:129:11, 16:11:5, 83:13:3, 2:2:4-5, 42:2:1 (3. basamağın 06'dan
+önceki örnekleri; sırası değişmesin diye kaldı); 11 surede 107:5:2, 109:4:4, 110:3:4, 111:5:4, 111:5:3-4.
+
+**Kelime takibi kapalı kelime** (11 surenin 230 kelimesinden; yerleri `src/data/sure-ses.json` → `off`):
+
+| Kâri | Kapalı |
+|---|---|
+| AbdulBaset AbdulSamad (Murattal) | 35 |
+| AbdulBaset AbdulSamad (Mujawwad) | 107 |
+| Abdur-Rahman as-Sudais | 25 |
+| Abu Bakr al-Shatri | 20 |
+| Hani ar-Rifai | 29 |
+| Mahmoud Khalil Al-Husary (Muallim) | 24 |
+| Mahmoud Khalil Al-Husary | 19 |
+| Mishari Rashid al-`Afasy | 29 |
+| Mohamed Siddiq al-Minshawi (Murattal) | 33 |
+| Mohamed Siddiq al-Minshawi (Mujawwad) | 121 |
+| Sa`ud ash-Shuraym | 16 |
+| Mohamed al-Tablawi | 55 |
+
+Varsayılan kâride (Mishari Rashid al-`Afasy): 1:6:1, 106:1:1, 106:3:3, 106:3:4, 106:4:4, 106:4:5, 108:1:1, 108:1:2, 109:2:1, 109:2:2, 109:3:2, 109:3:4, 109:3:5, 109:4:1, 109:4:2, 109:4:3, 109:4:4, 110:1:3, 110:1:4, 111:1:2, 111:1:3, 111:2:1, 111:5:4, 111:5:5, 114:1:4, 114:2:1, 114:2:2, 114:5:4, 114:5:5.
 
 ## Günlük yeni kelime sınırı
 **Günde en çok 4 yeni okuma kelimesi** (`SETTINGS.newWordsPerDay`). Karar öncesi, motorun kendisiyle, bu müfredatla benzetim:

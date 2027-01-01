@@ -66,9 +66,9 @@ export default function MarkedWord({ text, parts, syllables = false, className }
         ref={word}
         lang="ar"
         dir="rtl"
-        className="inline-block whitespace-nowrap bg-clip-text px-[0.25em] font-(family-name:--font-arabic-tr) leading-[1.9] text-ink-900 dark:text-cream-100"
+        className="inline-block whitespace-nowrap bg-clip-text font-(family-name:--font-arabic-tr) leading-[1.9] text-ink-900 dark:text-cream-100"
         style={{
-          paddingTop: `${room.top}em`, paddingBottom: `${room.bottom}em`,
+          padding: `${room.top}em ${room.side}em ${room.bottom}em`,
           ...(drawn && { backgroundImage: drawn.image, color: "transparent" }),
         }}
       >

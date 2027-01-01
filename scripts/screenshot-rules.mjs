@@ -19,6 +19,7 @@ const file = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? new URL(`
 const pack = await readFile(file, 'utf8')
 const open = openContent(content, JSON.parse(pack))
 console.log(`Gizlenen öge: ${open.rejected.length}`)
+const SURAHS = JSON.parse(await readFile(new URL('../src/data/ilk-sureler.json', import.meta.url), 'utf8'))
 const rules = content.items.filter((it) => it.type === 'kural')
 
 const out = new URL('goruntu/kural/', cache)
@@ -86,14 +87,16 @@ const ROOM = 412 - 40 // Pixel 7 genişliği, ekranın iki yan boşluğu çıkı
  * içinden geçen boyayla, ikisi de siyah çizilip nokta nokta karşılaştırılır (1-2 nokta, kenar yumuşatmasıdır).
  */
 async function compareShapes(part, of) {
-  const page = await browser.newPage({ viewport: { width: 900, height: 260 } })
+  const page = await browser.newPage({ viewport: { width: 900, height: 320 } })
   await page.goto(server.resolvedUrls.local[0])
   const data = JSON.parse(pack)
   const spans = content.items.filter((it) => it.stage > 1)
     .flatMap((it) => [...(it.examples ?? [it.ref]), ...(it.contrast ?? [])].map((ref) => spanOf(it, ref, data)))
+    // Sure ekranının kelimeleri de aynı bileşenle boyanır.
+    .concat(Object.keys(SURAHS.verses).flatMap((key) => data.verses[key].map((u, i) => ({ text: u.trim(), clip: `${key}:${i + 1}`, from: i, to: i }))))
     .filter((_, i) => i % of === part)
-  const draw = (text, size, painted) => page.evaluate(async ({ text, size, painted, top, bottom }) => {
-    const style = `display:inline-block;white-space:nowrap;padding:${top}em .25em ${bottom}em;font:${size}px/1.9 'Turkiye Mushafi';`
+  const draw = (text, size, painted) => page.evaluate(async ({ text, size, painted, top, bottom, side }) => {
+    const style = `display:inline-block;white-space:nowrap;padding:${top}em ${side}em ${bottom}em;font:${size}px/1.9 'Turkiye Mushafi';`
       + (painted ? 'color:transparent;background:linear-gradient(to right,#000 0 90px,#000 90px) text' : 'color:#000')
     document.body.innerHTML = `<div style="background:#fff;padding:20px;width:max-content"><span lang="ar" dir="rtl" style="${style}"></span></div>`
     document.querySelector('span').textContent = text
