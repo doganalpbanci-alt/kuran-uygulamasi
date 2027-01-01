@@ -85,7 +85,7 @@ export function needs(pack, corpus, s, v, w) {
       const maddah = [prev, cl[k], next].some((c) => has(c, M.madda))
       if (k === 0) add('vasil')
       else if (has(prev, M.fathatan)) {
-        if (prev[0] === 'ء') add('!hemze-elif') // kaynak: hemzede elif desteği olmaz
+        if (prev[0] === 'ء' || has(prev, M.hamzaAbove)) add('!hemze-elif') // kaynak: hemzede elif desteği olmaz
         return
       }      else if (next && !maddah && (has(next, M.sukun) || has(next, M.shadda) || (next[0] === 'ل' && bare(next)))) add('vasil')
       else if (has(prev, M.fatha) || has(prev, M.dagger)) add('med-elif')

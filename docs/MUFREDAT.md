@@ -112,7 +112,7 @@ Harf adları Latin harfiyle yazılmadı: açılabilen MEB/Diyanet kaynaklarında
 | 14 | 2 | **Uzatan vav** | Harekesiz vav, kendinden önceki ötreli harfi bir elif miktarı uzatır. İnce harf "u-ü" arası, kalın harf "u" sesiyle uzar. | Hangi harf uzuyor? Kelimeyi uzatarak oku. | 20 örnek (2:23:16, 113:1:2, 82:12:1, 89:24:1…) + 6 okuma | MEB Hazırlık 51, 53; Tecvidli 19 |
 | 15 | 2 | **Uzatan ye ve çeker** | Harekesiz ye, kendinden önceki esreli harfi bir elif miktarı uzatır. Uzatan yeden önce genellikle esre yerine çeker yazılır. Çeker, harfin altındaki dik çizgidir; o da harfi bir elif miktarı uzatır. | Çekeri bul. Hangi harf uzuyor? Kelimeyi oku. | 20 örnek (105:2:4, 78:24:3, 110:2:5, 85:11:8…) + 6 okuma | MEB Hazırlık 54, 56; MEB 5 90 |
 | 16 | 2 | **Şedde** | Şeddeli harf iki kez okunur: ilki cezimli gibi önceki harfe bağlanır, ikincisi kendi harekesiyle okunur. Önceki harfin harekesi uzatılmaz. | Şeddeli harfi iki kez duyurarak oku. | 20 örnek (108:3:1, 1:2:3, 78:5:1, 110:3:3…) + 6 okuma | MEB Hazırlık 47; Tecvidli 16 |
-| 17 | 2 | **Tenvin: iki üstün** | Tenvin, harekenin sonuna "n" sesi ekler; bu ses yazıda harf olarak görünmez. İki üstün ince harfe "en", kalın harfe "an" sesi verir. Yuvarlak te ve hemze dışında elif desteğiyle yazılır. | Kelimenin sonundaki sesi söyle ve kelimeyi geçerek oku. | 20 örnek (105:3:3, 18:71:14, 7:64:13, 18:20:12…) + 6 okuma | MEB Hazırlık 48, 49; Tecvidli 24 |
+| 17 | 2 | **Tenvin: iki üstün** | Tenvin, harekenin sonuna "n" sesi ekler; bu ses yazıda harf olarak görünmez. İki üstün ince harfe "en", kalın harfe "an" sesi verir. Yuvarlak te ve hemze dışında elif desteğiyle yazılır. | Kelimenin sonundaki sesi söyle ve kelimeyi geçerek oku. | 20 örnek (105:3:3, 7:64:13, 18:20:12, 4:93:15…) + 6 okuma | MEB Hazırlık 48, 49; Tecvidli 24 |
 | 18 | 2 | **Tenvin: iki esre** | Esreli okuyuşun sonuna "n" sesi ekler. İnce harfe "in" sesi verir; kalın harfte "ın-in" arası bir ses duyulur. | Kelimenin sonundaki sesi söyle ve kelimeyi geçerek oku. | 20 örnek (78:29:2, 80:40:2, 21:106:5, 32:13:5…) + 6 okuma | MEB Hazırlık 48, 50; Tecvidli 24 |
 | 19 | 2 | **Tenvin: iki ötre** | Ötreli okuyuşun sonuna "n" sesi ekler. İnce harfe "un-ün" arası, kalın harfe "un" sesi verir. | Kelimenin sonundaki sesi söyle ve kelimeyi geçerek oku. | 20 örnek (2:225:13, 4:26:13, 12:39:5, 2:7:11…) + 6 okuma | MEB Hazırlık 48, 51; Tecvidli 24 |
 | 20 | 2 | **Âsar** | Harfin üstündeki küçük dik çizgidir. Harfi bir elif miktarı uzatır; arkasında uzatma harfi olması gerekmez. | Âsarı bul. Hangi harf uzuyor? Kelimeyi oku. | 20 örnek (78:39:1, 87:18:2, 2:73:4, 32:13:7…) + 6 okuma | MEB Hazırlık 56; Tecvidli 23 |
@@ -125,7 +125,7 @@ Harf adları Latin harfiyle yazılmadı: açılabilen MEB/Diyanet kaynaklarında
 | 27 | 3 | **Zamir** | Kelimenin sonuna eklenen he harfidir. Önceki harf harekeliyse bir elif miktarı uzatılır; önceki harf cezimli ya da uzatma harfiyse uzatılmaz. He kelimenin kendi harfiyse zamir değildir. | Zamir uzatılır mı? Önceki harfe bakarak söyle. | 20 örnek (112:4:3, 110:3:5, 78:15:2, 111:2:3…) + 6 okuma | MEB Hazırlık 59; Tecvidli 27 |
 | 28 | 3 | **Okunmayan elif: sonda** | Bazı kelimelerin sonunda, vavdan sonra bir elif yazılır. Bu elifin okunuşa etkisi yoktur. | Sondaki elif okunuyor mu? Kelimeyi oku. | 20 örnek (78:27:2, 83:29:7, 79:12:1, 84:22:3…) + 6 okuma | MEB Hazırlık 60, 61; MEB Elif Ba 33 |
 | 29 | 3 | **Med ve kasr kelimeleri** | Bazı kelimelerde harfin altında küçük "med" ya da "kasr" yazısı bulunur. Med, o harfin uzatılacağını; kasr, uzatılmayacağını gösterir. Uygulamada med içi dolu, kasr içi boş halkayla görünür. | Altında işaret olan harf uzar mı, uzamaz mı? | 20 örnek (3:23:5, 109:4:2, 84:7:3, 80:42:1…) + 6 okuma | MEB Hazırlık 60; Tecvidli 23 |
-| 30 | 3 | **Tenvinden sonra geçiş** | Tenvinli kelimeden sonra cezimli ya da şeddeli harf gelirse tenvin tek harekeye iner, araya esreli bir nun eklenerek geçilir. Bu nun satırın altında küçük yazılır. | Küçük nunu bul ve iki kelimeyi bağlayarak oku. | 12 örnek (15:61:4, 7:8:2, 19:61:2, 7:177:2…) + 4 okuma | Tecvidli 30 |
+| 30 | 3 | **Tenvinden sonra geçiş** | Tenvinli kelimeden sonra cezimli ya da şeddeli harf gelirse tenvin tek harekeye iner, araya esreli bir nun eklenerek geçilir. Bu nun satırın altında küçük yazılır. | Küçük nunu bul ve iki kelimeyi bağlayarak oku. | 11 örnek (15:61:4, 7:8:2, 19:61:2, 7:177:2…) + 4 okuma | Tecvidli 30 |
 | 31 | 3 | **Kelimede durmak** ⚑ | Durulan kelimenin son harekesi, iki esresi ya da iki ötresi cezme döner. İki üstün tek üstüne döner. Yuvarlak te, cezimli he olur. Son harf harekeli vav ya da ye ise harekesi okunmadan durulur. Kelime uzatma harfiyle bitiyorsa yazıldığı gibi durulur. | Bu kelimede dur: son harf nasıl okunur? | 20 örnek (2:23:20, 4:82:13, 112:4:5, 69:14:6…) + 6 okuma | Tecvidli 31 |
 | 32 | 3 | **Durak işaretleri: durmanın öne çıktığı yerler** ⚑ | Mim: mutlaka durulur, geçilirse anlam bozulabilir. Tı, cim ve kıf: durmak da geçmek de caizdir, durmak daha iyidir. Ayn: geçmek caizdir, durmak daha iyidir. | İşareti oku: durmak mı daha iyi, geçmek mi? | 20 örnek (16:41:15, 85:9:5, 16:115:12, 20:21:4…) + 6 okuma | Tecvidli 40 |
 | 33 | 3 | **Durak işaretleri: geçmenin öne çıktığı yerler** ⚑ | Ze, sad ve kaf: durmak caizdir, geçmek daha iyidir. Lâm-elif: ayet sonu dışında durulmaz; nefes yetmeyip durulursa önceki uygun kelimeden yeniden başlanır. | İşareti oku: durmak mı daha iyi, geçmek mi? | 20 örnek (38:4:5, 2:223:3, 21:3:6, 1:7:4…) + 6 okuma | Tecvidli 40 |
@@ -141,6 +141,9 @@ Harf adları Latin harfiyle yazılmadı: açılabilen MEB/Diyanet kaynaklarında
 | Uzatma harfleri · çeker · med işareti | 12, 14, 15 · 15 · 22 |
 | Lâm-elif · hemze · yuvarlak te · noktasız ye | 13 · 11 · 10 · 21 (sondaki noktasız yazılış ayrıca 2) |
 | Elif lâm · zamir · hurûf-ı mukattaa | 24, 25 · 27 · 35 |
+
+Vakf dersinde, harekeli vav ya da ye ile biten kelimenin örneği yoktur: böyle yalnızca iki ayet sonu var ve ikisi de durak
+işareti taşıyor (20:88:12, 75:26:4).
 
 ## Nadir işaretler sayfası
 Ders değildir; metinde karşılaşınca açılacak tek sayfadır. En çok on yer yazıldı.
@@ -213,9 +216,9 @@ Kaynakta anlatımı bulunmayan ya da tek kaynağa dayanan yerler. Hepsi kontrol 
 5. Çekerle biten kelimede durmak: Tecvidli s. 31 yalnızca üstün, esre, ötre ve tenvini sayar; örneklere alınmadı.
 6. 11:42'deki küçük mim: kaynak o yeri idğam örneği olarak verir (Tecvidli s. 37), işaretin kendisini anlatmaz.
 7. 104:2'nin başındaki küçük nun: önceki ayete bağlanınca okunur; kaynak ayet başını ayrıca anlatmaz.
-8. İki üstünle biten noktasız ye (ör. 2:2:6) ve takının lâmıyla birleşen tek şeddeli lâm (ör. 81:17:1): kaynak
+8. İki üstünle biten noktasız ye (ör. 2:2:6), elif desteğiyle yazılan çizgi üstündeki hemze (ör. 18:71:14) ve takının lâmıyla birleşen tek şeddeli lâm (ör. 81:17:1): kaynak
    anlatmaz; örneklere alınmadı.
-9. Aynı kelimede iki durak işareti (ör. 105:4:4) ve ayet sonundaki lâm-elif durağı: kaynak ayet içini ve tek işareti
+9. Aynı kelimede iki durak işareti (ör. 105:4:4; üç noktanın yanındakiler dışında) ve ayet sonundaki lâm-elif durağı: kaynak ayet içini ve tek işareti
    anlatır; örneklere alınmadı.
 
 ## Sesler

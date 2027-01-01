@@ -17,7 +17,7 @@ ekranları bozulmaz. Oturumların tam planı ve "bitti" ölçütleri:
 | 01 | [Test ve yedekleme](handoff/HANDOFF-01.md) | deploy | bitti |
 | 02 | [Doğrulanmış metin ve kelime verisi](handoff/HANDOFF-02.md) | deploy | aktif |
 | 03 | [Öğrenme motoru](handoff/HANDOFF-03.md) | deploy | bitti |
-| 04 | [Okuma müfredatı Ar-Ge'si](handoff/HANDOFF-04.md) | yok | aktif |
+| 04 | [Okuma müfredatı Ar-Ge'si](handoff/HANDOFF-04.md) | yok | bitti |
 | 05 | Harfler | deploy | taslak |
 | 06 | Okuma kuralları | deploy | taslak |
 | 07 | İlk sureleri okumak | deploy | taslak |
