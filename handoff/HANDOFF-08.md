@@ -87,3 +87,9 @@ Liste `src/data/anlam.json`, kurallar `docs/ANLAM-VERISI.md`, koşullar `docs/KA
 - Kelime yazılı onay sayfası: `node scripts/build-hoca-anlam.mjs --yazili` → `.cache/hoca/` (depoya girmez).
 
 **Hocaya sorulacaklar:** `docs/hoca/anlam-kontrol.pdf` 1. bölüm.
+
+**P kararları (2 Ocak 2027, oturumdan sonra; 09 için geçerli)**
+- "Anlamların %90'ı" ölçütü (`isSurahLearned`) yalnızca `uygun` kelimeleri sayar; ekranda kaç kelimenin gizli olduğu da yazar.
+- Hocanın yanıtı, kelimeyi açıklayan en az bir yayımlanmış kaynakla aynı yöndeyse eksik ikinci kaynağın yerine geçer ve "hoca onayı" diye
+  kaydedilir. Kaynakların yorum bakımından ayrıldığı kelimede (ör. Kevser, Samed) hocanın seçtiği karşılık, öteki görüşlerin de bulunduğu notuyla verilir.
+- Ekranda yalnızca karşılık ve künye görünür; kaynak alıntıları gösterilmez.

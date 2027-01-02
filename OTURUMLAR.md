@@ -2,7 +2,7 @@
 
 "Sıradaki handoff'tan devam et" denince: **Sıradaki** numaralı `handoff/HANDOFF-NN.md` açılır.
 
-**Son tamamlanan:** 07 · **Sıradaki:** 08 (kullanıcı 2 Ocak 2027'de onayladı; yalnızca veri hazırlığı). 09'dan önce en az 2 haftalık kullanım durağı var. (02 yalnızca Word karşılaştırmasını bekliyor; P oturumunda yapılacak)
+**Son tamamlanan:** 08 · **Sıradaki:** kullanım durağı (en az 2 hafta), sonra 09 (02 yalnızca Word karşılaştırmasını bekliyor; P oturumunda yapılacak)
 
 ## Yön
 Uygulamaya "Öğren" bölümü ekleniyor: önce Kur'an yazısını okumak, sonra okuduğunu ve dinlediğini
