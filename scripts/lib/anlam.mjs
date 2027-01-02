@@ -99,8 +99,11 @@ export function checkMeanings(data, kelime, mealText) {
   for (const r of [...kelimeler, ...zamirler]) {
     const fail = (text) => errors.push(`${r.id ?? "?"}: ${text}`);
     common(r, fail);
-    if (!["gövde", "bütün", "birlikte"].includes(r.kapsam)) fail(`kapsam ${r.kapsam}`);
-    if ((r.kapsam === "birlikte") !== Boolean(r.birlikte?.length)) fail("birlikte adresi eksik ya da fazla");
+    for (const id of r.ekDahil ?? []) {
+      const affix = ekler.find((e) => e.id === id);
+      if (!affix) fail(`bilinmeyen ek ${id}`);
+      else if (!r.yer?.every((ref) => affix.yer.includes(ref))) fail(`${id} bu kelimede yok`);
+    }
     if (!r.kaynak?.length) fail("kaynak yok");
     for (const ref of [...(r.yer ?? []), ...(r.birlikte ?? [])]) {
       if (!places.has(ref)) fail(`adres yok: ${ref}`);
@@ -148,10 +151,11 @@ export function checkMeanings(data, kelime, mealText) {
     }
   }
 
-  const open = new Set(kelimeler.filter((r) => r.durum === "uygun").map((r) => r.madde));
+  const open = new Map(kelimeler.filter((r) => r.durum === "uygun").map((r) => [r.id, r.madde]));
   for (const r of kopru) {
     const fail = (text) => errors.push(`köprü ${r.madde} ${r.turkce}: ${text}`);
-    if (!open.has(r.madde)) fail("maddenin uygun karşılığı yok");
+    if (!r.kayit?.length) fail("kayda bağlı değil");
+    for (const id of r.kayit ?? []) if (open.get(id) !== r.madde) fail(`${id} bu maddenin uygun kaydı değil`);
     if (!isText(r.turkce) || !TURKISH.test(r.turkce)) fail("Türkçe kelime yok");
     if (!KINDS.includes(r.tur)) fail(`tür ${r.tur}`);
     if (r.tur === "kaymış" && !isText(r.not)) fail("anlam kayması açıklanmamış");

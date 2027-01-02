@@ -51,6 +51,7 @@ describe("denetim bozuk kaydı yakalar", () => {
     ["olmayan adres", (r) => (r.yer = ["1:4:9"]), "adres yok"],
     ["nedensiz gizli", (r) => Object.assign(r, { durum: "gizli", karsilik: null }), "nedeni yok"],
     ["karşılığı açık kalan gizli", (r) => Object.assign(r, { durum: "gizli", neden: "x" }), "boş olmalı"],
+    ["kelimede olmayan ek", (r) => (r.ekDahil = ["ek-se"]), "bu kelimede yok"],
     ["Arapça yazı", (r) => (r.not = "\u0628"), "Arapça yazı"],
   ])("%s", (_, change, message) => expect(broken(DAY, change).join("\n")).toContain(message));
 

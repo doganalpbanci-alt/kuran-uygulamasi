@@ -11,8 +11,9 @@ Bir kayıt ancak şunların hepsi varsa `uygun` olur; yoksa `gizli` kalır ve `n
 2. Ondan bağımsız ikinci bir kelime kaynağı aynı anlamı verir. Tek başına meal sayılmaz.
 3. Kelimenin geçtiği her ayette en az iki meal bununla çelişmez; mealdeki sözler `meal`'de durur.
 
-Bir kaynak aynı anlamı açıklayarak genişletiyorsa `not` yazılır; başka bir anlam ya da başka bir kelime veriyorsa kayıt gizlenir.
-Karşılık hiçbir zaman hafızadan yazılmaz ya da çevrilmez.
+Bir kaynak aynı anlamı açıklıyor, yorumla genişletiyor ya da kelimeye ayrı karşılık vermiyorsa `not` yazılır; farklı bir karşılık
+veriyorsa kayıt gizlenir.
+Tek başına okununca yanıltan biçim kullanılmaz ("ibadet etme" emir sanılır). Karşılık hiçbir zaman hafızadan yazılmaz ya da çevrilmez.
 
 ## Kayıtlar
 | Liste | İçerik |
@@ -22,8 +23,9 @@ Karşılık hiçbir zaman hafızadan yazılmaz ya da çevrilmez.
 | `ekler` | Ön ekler, edatlar ve bitişik zamirler; "ve" dışında karşılık verilmedi, 13. oturuma bırakıldı |
 | `kopru` | Türkçede yaşayan akrabalar. `tur: "kaymış"`: Türkçedeki anlamı ayettekinden farklı |
 
-`madde`, `kelime.json`'daki sıradır. `yer`, `sure:ayet:kelime` adresidir. `kapsam`: `gövde` (ekler katılmamış), `bütün` (ekiyle
-birlikte), `birlikte` (karşılık yandaki kelimeyi de kapsar; adresi `birlikte`'de). `soru`: hocaya sorulacak.
+`madde`, `kelime.json`'daki sıradır; `yer`, `sure:ayet:kelime` adresidir. `ekDahil`: karşılığın içinde anlamı bulunan ekler
+(`ekler` kimlikleri); listede olmayan ek karşılığa katılmamıştır. `birlikte`: karşılık yandaki bu kelimeyi de kapsar. `soru`:
+hocaya sorulacak. Köprüde `kayit`: hangi kayıtlar için geçerli olduğu (din, Fâtiha 4'te kaymış, başka yerde köprüdür).
 Kimlikler (`anlam-<madde>-<harf>`) 09'da yayımlandıktan sonra değişmez.
 
 Dosyada Arapça yazı yoktur; Arapça kaynakların sözleri Latin harfleriyle yazılır. Kaynakta gerçekten geçip geçmediğini
