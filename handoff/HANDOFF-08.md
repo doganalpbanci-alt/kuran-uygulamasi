@@ -32,13 +32,13 @@ Fâtiha ve Fîl–Nâs'taki (105-114) 127 kelimenin kaynaklı ve çapraz doğrul
 - Veri `src/data/anlam.json`'a yazılır, uygulama henüz yüklemez. Sure dersleri açılmaz, `mufredat.json` ve ayarlar değişmez.
 
 ## Yapılacaklar
-- [ ] Kaynak araştırması: erişilebilen Türkçe ve klasik kelime kaynakları, bağımsızlıkları, koşulları; seçim ve gerekçe
-- [ ] 10 kelimelik deneme (kolay, çok anlamlı, zamirli, tartışmalı karışık); yöntem tutmuyorsa burada dur ve bildir
-- [ ] 127 madde: her kaynağın karşılığı, künyesi, meal kontrolü, durum (`uygun` / `gizli`) ve nedeni
-- [ ] 230 yerin her birinin anlam kaydına ya da zamir/ek listesine bağlanması
-- [ ] Köprü ve anlamı kaymış kelimeler
-- [ ] Denetim betiği ve birim testi: kaynak sayısı, künye, adres, boş ya da Türkçe olmayan karşılık, bağlantısız yer
-- [ ] Kullanıcı ve hoca için sade onay sayfası (PDF, `docs/hoca/`): kelime adresi, karşılık, kaynaklar, doğru/düzeltme kutusu; önce şüpheliler.
+- [x] Kaynak araştırması: erişilebilen Türkçe ve klasik kelime kaynakları, bağımsızlıkları, koşulları; seçim ve gerekçe
+- [x] 10 kelimelik deneme (kolay, çok anlamlı, zamirli, tartışmalı karışık); yöntem tutmuyorsa burada dur ve bildir
+- [x] 127 madde: her kaynağın karşılığı, künyesi, meal kontrolü, durum (`uygun` / `gizli`) ve nedeni
+- [x] 230 yerin her birinin anlam kaydına ya da zamir/ek listesine bağlanması
+- [x] Köprü ve anlamı kaymış kelimeler
+- [x] Denetim betiği ve birim testi: kaynak sayısı, künye, adres, boş ya da Türkçe olmayan karşılık, bağlantısız yer
+- [x] Kullanıcı ve hoca için sade onay sayfası (PDF, `docs/hoca/`): kelime adresi, karşılık, kaynaklar, doğru/düzeltme kutusu; önce şüpheliler.
       Kelimenin yazısı olan sürüm yerelde üretilir, commit edilmez
 
 ## Kapsam dışı
