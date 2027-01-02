@@ -27,7 +27,7 @@ Tek başına okununca yanıltan biçim kullanılmaz ("ibadet etme" emir sanılı
 `madde`, `kelime.json`'daki sıradır; `yer`, `sure:ayet:kelime` adresidir. `ekDahil`: karşılığın içinde anlamı bulunan ekler
 (`ekler` kimlikleri); listede olmayan ek karşılığa katılmamıştır. `birlikte`: karşılık yandaki bu kelimeyi de kapsar. `soru`:
 hocaya sorulacak. Köprüde `kayit`: hangi kayıtlar için geçerli olduğu (din, Fâtiha 4'te kaymış, Nasr 2'de köprüdür).
-Fiil "-en, -diği" ile verildiyse ("doyuran"), ek bir önceki kelimeden gelir ve o kelime `birlikte`'dedir.
+Fiil "-en, -diği" ile verildiyse ("doyuran"), ek bir önceki kelimeden gelir; o kelime `birlikte`'de, yan yana değilse `not`'tadır.
 Kimlikler (`anlam-<madde>-<harf>`) 09'da yayımlandıktan sonra değişmez.
 
 Dosyada Arapça yazı yoktur; Arapça kaynakların sözleri Latin harfleriyle yazılır. Kaynakta gerçekten geçip geçmediğini
@@ -35,9 +35,9 @@ denetim betiği değil, üretim sırasındaki karşılaştırma ve bağımsız i
 
 ## Kaynaklar neden bağımsız
 Kaynak listesi ve izinler: `docs/KAYNAKLAR.md` → "Kelime anlamları".
-- **Müfredât** 11. yüzyıldan klasik bir sözlüktür; Türkçesi iki profesörün çevirisidir.
+- **Müfredât** 11. yüzyıldan klasik bir sözlüktür; Türkçesi iki profesörün çevirisidir. Çevirinin köşeli ayraç içindeki sözleri çevirmenlerin eki olabilir; tek dayanak yapılmadı.
 - **Tekin** çağdaş bir kelime mealidir. Açıklamalarında Müfredât'a da başvurur (kitabın tamamında 12 satırda anıyor), ama bu 11
-  surenin notlarında onu kaynak göstermez; karşılıkları da sık sık ondan ayrılır. Çevirinin köşeli ayraç içindeki sözleri çevirmenlerin eki olabilir; tek dayanak yapılmadı. Kopya değildir, yine de aynı ilim geleneğindendir.
+  surenin notlarında onu kaynak göstermez; karşılıkları da sık sık ondan ayrılır. Kopya değildir, yine de aynı ilim geleneğindendir.
 - **İbn Kuteybe** ve **Cevherî**, Râgıb'dan önce yaşadı. **es-Sirâc**, **Lane** ve **Salmoné** ayrı yazarlarındır.
 - Râgıb'ın Arapçası ile Türkçe çevirisi tek kaynaktır. Açık Kuran ve kuranmeali.com'un kendi kelime tabloları **kullanılmadı**:
   yazarı ve kökeni belirsiz, birbirlerinden alınmış olabilirler.
