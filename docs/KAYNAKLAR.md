@@ -23,6 +23,23 @@ Alıntılar 2026-12-28'de kaynağın kendi sayfasından okundu. Bu bir hukuk gö
 
 Seçim, dereceler ve elenenler: `docs/SABAH-AKSAM.md`.
 
+## Kelime anlamları (2027-01-02)
+
+`src/data/anlam.json` yalnızca 127 kelimenin kısa karşılığını, kısa alıntıyı ve künyesini içerir; sayfa, tarama ya da döküm yoktur.
+Kurallar: `docs/ANLAM-VERISI.md`. Ayrı izin alınmadı; kaynak her kaydın yanında yazılıdır.
+
+| Kaynak | Nereden okundu | Koşulu |
+|---|---|---|
+| Ahmet Tekin, *Kur'ân'ın Anlaşılmasına Doğru*, Lügatlı Tefsîrî Meal (Kelâm Yayınları, 2019) | kuranmeali.com → Download | Telif Kelâm Yayınları'nda. Kitabın künye sayfası bu siteyi kendi adresi olarak gösterir; PDF'i yayıncının verdiği kopya sayıldı |
+| Râgıb el-İsfahânî, *el-Müfredât*, çev. A. Güneş ve M. Yolcu | kuranmeali.com → el-Müfredât | Site, çevirmenlerin yayın için "muvafakat ederek" izin verdiğini yazar. Yeniden yayımlama izni değildir |
+| *Misalli Büyük Türkçe Sözlük* (Kubbealtı Lugati), İ. Ayverdi | lugatim.com | "Her hakkı mahfuzdur"; robots.txt otomatik okumayı yasaklamaz |
+| İbn Kuteybe, *Tefsîru garîbi'l-Kur'ân*; M. el-Hudayrî, *es-Sirâc* | tafsir.app | robots.txt yalnız `/embed.php`'yi kapatır; ayrı koşul bulunamadı |
+| Cevherî, *es-Sıhâh*; Lane, *Arabic-English Lexicon*; Salmoné (1889) | arabiclexicon.hawramani.com | Site: "All texts belong to the public domain" |
+
+**Kullanılmayanlar:** TDV İslâm Ansiklopedisi ve Nişanyan Sözlük otomatik okumayı reddetti (403), TDK sözlüğüne erişilemedi; hiçbirinin
+etrafından dolaşılmadı. MEB Kur'an-ı Kerim hazırlık sınıfı kitabında kelime karşılığı yok. Açık Kuran (CC BY-NC-SA 4.0) ve kuranmeali.com'un kendi kelime
+tablolarının yazarı belirsiz.
+
 ## Daha önceden gelenler
 quran.com verisinin izni bilinen bir sorundur (E1 işi). Açık Kuran, everyayah ve mp3quran'ın izin
 koşulları doğrulanmadı.

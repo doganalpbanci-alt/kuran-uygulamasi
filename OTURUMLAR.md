@@ -21,7 +21,7 @@ ekranları bozulmaz. Oturumların tam planı ve "bitti" ölçütleri:
 | 05 | [Harfler](handoff/HANDOFF-05.md) | deploy | bitti |
 | 06 | [Okuma kuralları](handoff/HANDOFF-06.md) | deploy | bitti |
 | 07 | [İlk sureleri okumak](handoff/HANDOFF-07.md) | deploy | bitti |
-| 08 | [İlk 127 kelimenin anlamları](handoff/HANDOFF-08.md) | yok | aktif |
+| 08 | [İlk 127 kelimenin anlamları](handoff/HANDOFF-08.md) | yok | bitti |
 | 09 | Sureyi anlayarak okumak | deploy | taslak |
 | 10 | Tecvid | deploy | taslak |
 | 11 | En sık 500 kelime | deploy | taslak |

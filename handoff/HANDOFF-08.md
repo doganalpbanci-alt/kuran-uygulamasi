@@ -32,29 +32,58 @@ Fâtiha ve Fîl–Nâs'taki (105-114) 127 kelimenin kaynaklı ve çapraz doğrul
 - Veri `src/data/anlam.json`'a yazılır, uygulama henüz yüklemez. Sure dersleri açılmaz, `mufredat.json` ve ayarlar değişmez.
 
 ## Yapılacaklar
-- [ ] Kaynak araştırması: erişilebilen Türkçe ve klasik kelime kaynakları, bağımsızlıkları, koşulları; seçim ve gerekçe
-- [ ] 10 kelimelik deneme (kolay, çok anlamlı, zamirli, tartışmalı karışık); yöntem tutmuyorsa burada dur ve bildir
-- [ ] 127 madde: her kaynağın karşılığı, künyesi, meal kontrolü, durum (`uygun` / `gizli`) ve nedeni
-- [ ] 230 yerin her birinin anlam kaydına ya da zamir/ek listesine bağlanması
-- [ ] Köprü ve anlamı kaymış kelimeler
-- [ ] Denetim betiği ve birim testi: kaynak sayısı, künye, adres, boş ya da Türkçe olmayan karşılık, bağlantısız yer
-- [ ] Kullanıcı ve hoca için sade onay sayfası (PDF, `docs/hoca/`): kelime adresi, karşılık, kaynaklar, doğru/düzeltme kutusu; önce şüpheliler.
+- [x] Kaynak araştırması: erişilebilen Türkçe ve klasik kelime kaynakları, bağımsızlıkları, koşulları; seçim ve gerekçe
+- [x] 10 kelimelik deneme (kolay, çok anlamlı, zamirli, tartışmalı karışık); yöntem tutmuyorsa burada dur ve bildir
+- [x] 127 madde: her kaynağın karşılığı, künyesi, meal kontrolü, durum (`uygun` / `gizli`) ve nedeni
+- [x] 230 yerin her birinin anlam kaydına ya da zamir/ek listesine bağlanması
+- [x] Köprü ve anlamı kaymış kelimeler
+- [x] Denetim betiği ve birim testi: kaynak sayısı, künye, adres, boş ya da Türkçe olmayan karşılık, bağlantısız yer
+- [x] Kullanıcı ve hoca için sade onay sayfası (PDF, `docs/hoca/`): kelime adresi, karşılık, kaynaklar, doğru/düzeltme kutusu; önce şüpheliler.
       Kelimenin yazısı olan sürüm yerelde üretilir, commit edilmez
 
 ## Kapsam dışı
 - Ders ve sure ekranında anlam göstermek (09), 500 kelime (11), dilbilgisi (13), yayın
 
 ## Bitiş noktası
-- [ ] `npm run check` geçiyor; uygulamanın davranışı değişmedi
-- [ ] 127 maddenin tamamında durum ve kaynaklar kayıtlı; `uygun` olanların hepsi üç koşulu sağlıyor
-- [ ] Kaynakların uyuşmadığı hiçbir madde `uygun` değil
-- [ ] 230 yerin hepsi bağlı; yan kelimeye kaymış, boş ya da İngilizce karşılık 0
-- [ ] Yeni bağlamdaki bir alt ajan `uygun` listesinin tamamını kaynakları kendisi açarak yeniden denetlemiş; uyuşmayan giderilmiş ya da gizlenmiş
-- [ ] Kaynakların koşulları `docs/KAYNAKLAR.md`'de
-- [ ] `/code-review` yapılmış
+- [x] `npm run check` geçiyor; uygulamanın davranışı değişmedi
+- [x] 127 maddenin tamamında durum ve kaynaklar kayıtlı; `uygun` olanların hepsi üç koşulu sağlıyor
+- [x] Kaynakların uyuşmadığı hiçbir madde `uygun` değil
+- [x] 230 yerin hepsi bağlı; yan kelimeye kaymış, boş ya da İngilizce karşılık 0
+- [x] Yeni bağlamdaki bir alt ajan `uygun` listesinin tamamını kaynakları kendisi açarak yeniden denetlemiş; uyuşmayan giderilmiş ya da gizlenmiş
+- [x] Kaynakların koşulları `docs/KAYNAKLAR.md`'de
+- [x] `/code-review` yapılmış
 
 ## Senin test adımların
 Onay sayfasını hoca arkadaşına göster; Arapça anlam onun alanı değilse bilen birine sorabilir.
 
 ## Sonuç
-*(oturum sonunda Code doldurur)*
+127 maddenin **90'ı uygun, 5'i yalnızca bazı yerlerde uygun, 32'si gizli**; 230 yerin 143'ünde karşılık var. Dört zamirden ikisi kısmen uygun.
+Liste `src/data/anlam.json`, kurallar `docs/ANLAM-VERISI.md`, koşullar `docs/KAYNAKLAR.md` → Kelime anlamları, onay sayfası `docs/hoca/anlam-kontrol.pdf`.
+
+| Bitiş maddesi | Kanıt |
+|---|---|
+| check; davranış aynı | 334 birim, 70 tarayıcı testi geçti; `src/` içinde yalnızca `anlam.json` eklendi, test uygulamanın onu yüklemediğini gösterir |
+| Durum, kaynak, üç koşul | `node scripts/check-meanings.mjs`: 127 madde, 0 hata; bozuk kayıt testleri `tests/unit/meanings.test.js` |
+| Uyuşmayan uygun yok | Bağımsız ajan iki turda baktı: yanlış anlam 0, gizlenmesi gereken 0 |
+| 230 yer bağlı; kaymış, boş, İngilizce 0 | Aynı betik; adresler ajan tarafından sözcük çözümlemesiyle karşılaştırıldı |
+| Bağımsız denetim | Kaynakları kendisi açtı. 1. tur 118 uygun kaydın tamamı; 2. tur değişen 49 kayıt ve gerisinin aynılığı. Bulgular işlendi |
+| `/code-review` | 12 bulgu; hepsi işlendi |
+
+**Kararlar**
+- Asıl iki kaynak Ahmet Tekin'in kelime meali ile Râgıb'ın *Müfredât*'ının Türkçe çevirisi; yanlarında İbn Kuteybe, es-Sirâc, es-Sıhâh, Lane, Salmoné, Kubbealtı.
+  Tekin kitabının başka yerlerinde Müfredât'a başvurur, bu surelerin notlarında başvurmaz; kopya olmadığı için bağımsız sayıldı.
+- Müfredât'ın başka maddesinde geçen ayet çevirisi, meal gibi sayıldı ve ikinci kaynak olarak kabul edilmedi. Bu yüzden anlamı bilinen bazı
+  küçük kelimeler ("muhakkak", "ey", "siz", "ki") de gizli.
+- Ekle karşılanan edatlar ("-de, -den") gizlendi; "ve" dışındaki ekler 13. oturuma kaldı.
+- 10 kelimelik deneme ayrı bir kayıt olarak saklanmadı: kaynaklar okunurken yapıldı, yöntem tuttuğu için aynı biçimle listenin tamamına geçildi.
+
+**Kalan:** yapılacak madde kalmadı. Ücretli adım olmadı; erişimi reddeden siteler (TDV, Nişanyan, TDK) kullanılmadı.
+
+**Not (P'ye)**
+- **09 için karar ister:** Her surede gizli kelime var (en az 4, en çok 14 yer). "Anlamların %90'ı" ölçütü (`isSurahLearned`) gizli
+  kelimeleri saymamalı; yoksa hiçbir sure tamamlanamaz.
+- Gizli 27 kaydın sorusu onay sayfasının başında. Hoca yanıtı ikinci kelime kaynağının yerine geçer mi, P karar vermeli.
+- Alıntılar kısa, ama Tekin, Müfredât çevirisi ve Kubbealtı telifli; yeniden yayımlama izni alınmadı. 09'da ekranda yalnızca karşılık ve künye göstermek yeterli.
+- Kelime yazılı onay sayfası: `node scripts/build-hoca-anlam.mjs --yazili` → `.cache/hoca/` (depoya girmez).
+
+**Hocaya sorulacaklar:** `docs/hoca/anlam-kontrol.pdf` 1. bölüm.
